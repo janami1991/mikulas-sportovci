@@ -4,6 +4,7 @@
 let day=true;setDay(true,0.0035);camera.far=1200;camera.updateProjectionMatrix();
 const r1=v=>Math.round(v*10)/10;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const GZ={on:false,sel:null,pts:[],arrows:[]};   /* editace tahem – viz níže */
 const ED={tab:'dum',part:null,placeRo:null,moveH:false,b:null,wall:null,road:null,obj:null,tree:null,line:null,draw:null,place:null,vi:-1};
 
 /* ===================== KAMERA (otáčení kolem bodu) ===================== */
@@ -49,11 +50,13 @@ function overlay(){over.clear();handles=[];
     const pr=partRect();if(pr){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pr.flat().concat(pr[0]),3));const l=new THREE.Line(g,lineMat(0x4fc3f7));l.renderOrder=22;over.add(l)}}
   if(ED.obj&&!OBJ_KINDS[ED.obj.k].line){const m=objMeshes.get(ED.obj.id);if(m){const bh=new THREE.BoxHelper(m,0xffc400);bh.material.depthTest=false;bh.renderOrder=20;over.add(bh)}}
   if(ED.tree){const[x,z,h]=ED.tree;over.add(poly3([[x-1.5,z-1.5],[x+1.5,z-1.5],[x+1.5,z+1.5],[x-1.5,z+1.5]],groundH(x,z),true,0xffc400))}
-  if(ED.line){const P=ED.line.pts;over.add(poly3(P,roadH,false,0xffc400));
-    P.forEach(([x,z],i)=>{const m=new THREE.Mesh(hGeo,i===ED.vi?hSel:hMat);m.position.set(x,roadH(x,z)+.3,z);m.userData.h={i};m.renderOrder=21;over.add(m);handles.push(m)});
-    for(let i=1;i<P.length;i++){const x=(P[i-1][0]+P[i][0])/2,z=(P[i-1][1]+P[i][1])/2,m=new THREE.Mesh(hGeo,hMid);m.position.set(x,roadH(x,z)+.3,z);m.userData.h={mid:i};m.renderOrder=21;over.add(m);handles.push(m)}}
+  if(ED.line){const P=ED.line.pts,cl=!!ED.line.closed,hy=cl?(x,z)=>ED.b?ED.b.gmin+.05:gyC(x,z):roadH;over.add(poly3(P,hy,cl,0xffc400));
+    P.forEach(([x,z],i)=>{const m=new THREE.Mesh(hGeo,i===ED.vi?hSel:hMat);m.position.set(x,hy(x,z)+.3,z);m.userData.h={i};m.renderOrder=21;over.add(m);handles.push(m)});
+    for(let i=1;i<=P.length;i++){if(i===P.length&&!cl)break;const q=P[i%P.length],x=(P[i-1][0]+q[0])/2,z=(P[i-1][1]+q[1])/2,m=new THREE.Mesh(hGeo,hMid);m.position.set(x,hy(x,z)+.3,z);m.userData.h={mid:i};m.renderOrder=21;over.add(m);handles.push(m);
+      if(cl){const L=Math.hypot(q[0]-P[i-1][0],q[1]-P[i-1][1]),sp=fpLabel(L.toFixed(2)+' m');sp.position.set(x,hy(x,z)+1.2,z);over.add(sp)}}}
+  if(GZ.on)gzOverlay();
   if(ED.draw&&ED.draw.pts.length)over.add(poly3(ED.draw.pts.concat(ED.draw.hover?[ED.draw.hover]:[]),roadH,false,0x4fc3f7))}
-function scaleHandles(){const s=Math.max(.25,camera.position.distanceTo(new THREE.Vector3(orbit.x,groundH(orbit.x,orbit.z),orbit.z))*.009);for(const h of handles)h.scale.setScalar(h.userData.h.mid?s*.7:s)}
+function scaleHandles(){if(GZ.on)gzScale();const s=Math.max(.25,camera.position.distanceTo(new THREE.Vector3(orbit.x,groundH(orbit.x,orbit.z),orbit.z))*.009);for(const h of handles){if(h.userData.gz)continue;h.scale.setScalar(h.userData.h&&h.userData.h.mid?s*.7:s)}}
 
 /* ===================== VÝBĚR MYŠÍ ===================== */
 const ray=new THREE.Raycaster(),mv=new THREE.Vector2();
@@ -90,8 +93,9 @@ canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture&&(()=>{try{ca
   if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),dist:orbit.dist,mx:(a.x+b.x)/2,my:(a.y+b.y)/2};drag=null;return}
   downAt={x:e.clientX,y:e.clientY,t:performance.now()};
   if(e.button===0&&!e.shiftKey){
+    if(GZ.on&&gzDown(e))return;
     if(ED.line&&handles.length){const h=pickList(e,handles);if(h){const d=h.object.userData.h;snap();ED.line.ensure&&ED.line.ensure();
-      if(d.mid){const P=ED.line.pts,x=r1((P[d.mid-1][0]+P[d.mid][0])/2),z=r1((P[d.mid-1][1]+P[d.mid][1])/2);P.splice(d.mid,0,[x,z]);ED.vi=d.mid}else ED.vi=d.i;
+      if(d.mid){const P=ED.line.pts,q=P[d.mid%P.length],x=r1((P[d.mid-1][0]+q[0])/2),z=r1((P[d.mid-1][1]+q[1])/2);P.splice(d.mid,0,[x,z]);ED.vi=d.mid}else ED.vi=d.i;
       drag={type:'v'};overlay();return}}
     if(ED.tab==='dum'&&ED.b&&!ED.placeRo){
       if(ED.part&&partDistance(e)<.35){snap();const q=partInfo();if(q&&q.F){const p=rayFlat(e,q.F.y);ED.dragOff=p?[q.F.x-p[0],q.F.z-p[1]]:[0,0]}drag={type:'part'};return}
@@ -110,9 +114,10 @@ canvas.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);
     const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;pan(mx-pinch.mx,my-pinch.my);pinch.mx=mx;pinch.my=my;return}
   p.x=e.clientX;p.y=e.clientY;if(!drag)return;
   if(drag.type==='v'){const g=pickGround(e);if(g){ED.line.pts[ED.vi]=g;ED.line.live();overlay()}return}
-  if(drag.type==='o'){const g=pickGround(e);if(g){drag.moved=true;ED.obj.x=r1(g[0]+drag.dx);ED.obj.z=r1(g[1]+drag.dz);const m=objMeshes.get(ED.obj.id);m.position.set(ED.obj.x,groundH(ED.obj.x,ED.obj.z),ED.obj.z);overlay()}return}
+  if(drag.type==='o'){const g=pickGround(e);if(g){drag.moved=true;ED.obj.x=r1(g[0]+drag.dx);ED.obj.z=r1(g[1]+drag.dz);const m=objMeshes.get(ED.obj.id);m.position.set(ED.obj.x,groundH(ED.obj.x,ED.obj.z)+(+ED.obj.y||0),ED.obj.z);overlay()}return}
   if(drag.type==='f'){const g=pickGround(e);if(g&&drag.g0){drag.moved=true;const dx=g[0]-drag.g0[0],dz=g[1]-drag.g0[1];ED.obj.p.forEach((q,i)=>{q[0]=r1(drag.p0[i][0]+dx);q[1]=r1(drag.p0[i][1]+dz)});
     if(!drag.q){drag.q=1;requestAnimationFrame(()=>{drag&&(drag.q=0);updateObject(ED.obj);overlay()})}}return}
+  if(drag.type==='gz'){drag.moved=true;gzMove(e);return}
   if(drag.type==='part'){drag.moved=true;if(!drag.q){drag.q=1;const ev={clientX:e.clientX,clientY:e.clientY};requestAnimationFrame(()=>{if(drag){drag.q=0;dragPart(ev)}})}return}
   if(drag.type==='h'){const g=pickGround(e);if(g){drag.moved=true;const o=ov(ED.b);o.mx=r1(drag.mx+g[0]-drag.g0[0]);o.mz=r1(drag.mz+g[1]-drag.g0[1]);
     if(!drag.q){drag.q=1;requestAnimationFrame(()=>{if(drag)drag.q=0;ED.b.ov=o;applyB(ED.b);buildSel();overlay()})}}return}
@@ -121,7 +126,8 @@ canvas.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);
 function pan(dx,dy){const k=orbit.dist*.0016,s=Math.sin(orbit.yaw),c=Math.cos(orbit.yaw);orbit.x+=(-dx*c-dy*s)*k;orbit.z+=(dx*s-dy*c)*k;
   const bx=M.box;orbit.x=clamp(orbit.x,bx[0]-150,bx[2]+150);orbit.z=clamp(orbit.z,bx[1]-150,bx[3]+150)}
 function endPtr(e){const wasPinch=!!pinch;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;
-  if(drag&&drag.type==='v'){ED.line.done();changed();render()}
+  if(drag&&drag.type==='gz'){gzUp(drag.moved)}
+  else if(drag&&drag.type==='v'){ED.line.done();changed();render()}
   else if(drag&&(drag.type==='o'||drag.type==='f')){if(drag.moved){updateObject(ED.obj);buildCollision();changed()}else undo.pop();render()}
   else if(drag&&drag.type==='part'){if(drag.moved){dragPart(e);refreshHouse();renderPanel()}else{undo.pop();if(e.type==='pointerup')click(e)}}
   else if(drag&&drag.type==='h'){if(drag.moved){refreshHouse(true);renderPanel()}else{undo.pop();if(e.type==='pointerup')click(e)}}
@@ -133,6 +139,7 @@ canvas.addEventListener('dblclick',()=>{if(ED.draw)finishDraw()});
 const keys=new Set();
 addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;const k=e.key.toLowerCase();
   if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();doUndo();return}
+  if(k==='escape'&&GZ.sel){GZ.sel=null;render();return}
   if(k==='escape'){ED.draw=null;ED.place=null;ED.placeRo=null;ED.moveH=false;render();return}
   if(k==='enter'&&ED.draw){finishDraw();return}
   if(k==='delete'||k==='backspace'){if(ED.line&&ED.vi>=0)delVertex();else if(ED.tab==='dum'&&ED.part)delPart();else if(ED.obj&&!ED.obj.osm)delObj();return}
@@ -161,6 +168,10 @@ function partRect(){const q=partInfo();if(!q)return null;const b=ED.b;
     return [[cx-E.dx*hw,gh,cz-E.dz*hw],[cx+E.dx*hw,gh,cz+E.dz*hw],[cx+E.dx*hw,gh+dh,cz+E.dz*hw],[cx-E.dx*hw,gh+dh,cz-E.dz*hw]]}
   const{el,F}=q,w=elOpt(el,'w')/2+.2,d=elOpt(el,'d'),y=F.y+(el.k==='o'?.25:elOpt(el,'h')+.4),fa0=el.k==='o'?-d/2-.2:-d,fa1=el.k==='o'?d/2+.2:.4,P=(sa,fa)=>[F.x+F.s[0]*sa+F.f[0]*fa,y,F.z+F.s[1]*sa+F.f[1]*fa];
   return [P(-w,fa0),P(w,fa0),P(w,fa1),P(-w,fa1)]}
+/* nejvyšší místo na stěně v daném místě (ve štítu sedlové/pultové střechy výš než stěna) – výška nad patou domu */
+function gableTop(b,E,x){const R=b._R||roofInfo(b);if(!R||R.st==='v'||R.st==='p')return b.h;if(Math.abs(E.dx*R.ux+E.dz*R.uz)>.35)return b.h;
+  const px=E.ax+E.dx*x,pz=E.az+E.dz*x,v=(px-R.cx)*R.vx+(pz-R.cz)*R.vz,hw=(R.v1-R.v0)/2;
+  const g=R.st==='u'?R.rh*clamp((v-R.v0)/(R.v1-R.v0),0,1):R.rh*clamp(1-Math.abs(v-R.vm)/hw,0,1);return b.h+Math.max(0,g-.25)}
 /* bod na stěně / střeše pod myší (pro tažení oken, dveří a prvků střechy) */
 const _pl=new THREE.Plane(),_pv=new THREE.Vector3();
 function rayWall(e,E){setRay(e);_pl.setFromNormalAndCoplanarPoint(_pv.set(E.nx,0,E.nz),new THREE.Vector3(E.ax,0,E.az));const v=ray.ray.intersectPlane(_pl,new THREE.Vector3());
@@ -172,7 +183,7 @@ function partDistance(e){const q=partInfo();if(!q)return 1e9;const b=ED.b;
   const p=rayFlat(e,q.F.y),c=roCenter(q);return p?Math.max(0,Math.hypot(p[0]-c[0],p[1]-c[1])-Math.max(elOpt(q.el,'w'),elOpt(q.el,'d'))/2):1e9}
 function roCenter(q){const k=q.el.k==='o'?0:elOpt(q.el,'d')/2;return [q.F.x-q.F.f[0]*k,q.F.z-q.F.f[1]*k]}
 function dragPart(e){const q=partInfo();if(!q)return;const b=ED.b,o=ov(b);
-  if(q.w){const r=rayWall(e,q.E);if(!r)return;q.w.x=r2(clamp(r.along,q.w.w/2,q.E.l-q.w.w/2));q.w.y=r2(clamp(r.y-b.y0,q.w.h/2,Math.max(q.w.h/2,b.h-q.w.h/2)))}
+  if(q.w){const r=rayWall(e,q.E);if(!r)return;q.w.x=r2(clamp(r.along,q.w.w/2,q.E.l-q.w.w/2));q.w.y=r2(clamp(r.y-b.y0,q.w.h/2,Math.max(q.w.h/2,gableTop(b,q.E,q.w.x)-q.w.h/2)))}
   else if(q.d){const r=rayWall(e,q.d.E);if(!r)return;o.dv=o.dv||{e:q.d.e,t:q.d.t};o.dv.e=q.d.e;o.dv.t=r2(clamp(r.along/q.d.E.l,0,1))}
   else{const p=rayFlat(e,q.F.y);if(!p)return;const ox=q.el.x,oz=q.el.z,l=b.itf(p[0]+ED.dragOff[0],p[1]+ED.dragOff[1]);q.el.x=r2(l[0]-b.c0[0]);q.el.z=r2(l[1]-b.c0[1]);
     /* prvek musí zůstat na střeše (střed i předek uvnitř obrysu domu) */
@@ -205,6 +216,7 @@ function panelDum(){const b=ED.b;let h=`<div class="sec"><h2>Najít dům</h2><di
   ${num('nMx','Posun východ–západ (m)',o.mx||0,.1,-200,200)}${num('nMz','Posun sever–jih (m)',o.mz||0,.1,-200,200)}
   <div class="row"><label>Otočení</label><input type="range" id="rMr" min="-180" max="180" step="1" value="${+o.mr||0}"><span>${+o.mr||0}°</span></div>
   <div class="btns"><button class="btn ${ED.moveH?'pri':''}" id="bMoveH" type="button">${ED.moveH?'Přesouvání zapnuto – táhni budovu':'Přesunout tažením'}</button>${o.mx||o.mz||o.mr?'<button class="btn" id="bMoveRes" type="button">Původní poloha</button>':''}</div></div>
+  ${fpPanel(b,o)}
   <div class="sec"><h2>Střešní okna a vikýře</h2>
   <div class="btns">${Object.entries(ROOF_EL).map(([k,d])=>`<button class="btn ${ED.placeRo===k?'pri':''}" data-addro="${k}" type="button">+ ${d.n}</button>`).join('')}</div>
   ${(o.ro||[]).length?`<div class="list">${o.ro.map((el,i)=>`<button type="button" data-selro="${i}" aria-pressed="${P&&P.t==='ro'&&P.i===i}">${ROOF_EL[el.k].n} ${i+1}</button>`).join('')}</div>`:'<div class="note">Vyber druh a klikni na střechu domu.</div>'}`;
@@ -225,7 +237,7 @@ function panelDum(){const b=ED.b;let h=`<div class="sec"><h2>Najít dům</h2><di
     ${sel('sWinMode','Okna na stěně',[['a','automaticky'],['c','vlastní rozmístění']],cust?'c':'a')}`;
     if(!cust)h+=sel('sWin','Počet oken',[['','automaticky'],...[0,1,2,3,4,5,6,7,8].map(n=>[n,n])],o.ok&&o.ok[ED.wall]!==undefined?o.ok[ED.wall]:'');
     else{h+=`<div class="list">${cust.map((w,i)=>`<button type="button" data-selwin="${i}" aria-pressed="${P&&P.t==='win'&&P.w===ED.wall&&P.i===i}">Okno ${i+1} · ${(+w.w).toFixed(1)}×${(+w.h).toFixed(1)} m</button>`).join('')}</div>
-      <div class="btns"><button class="btn" id="wAdd" type="button">+ Přidat okno</button></div>`;
+      <div class="btns"><button class="btn" id="wAdd" type="button">+ Přidat okno</button>${gableTop(b,E,E.l/2)>b.h+.6?'<button class="btn" id="wAddG" type="button">+ Okno do štítu</button>':''}</div>`;
       if(P&&P.t==='win'&&P.w===ED.wall&&cust[P.i]){const w=cust[P.i];
         h+=`<div class="info">Okno ${P.i+1} – táhni ho po stěně myší.</div>
         <div class="row"><label>Od kraje stěny (m)</label><input type="range" id="wX" min="0" max="${E.l.toFixed(2)}" step="0.05" value="${w.x}"><input type="number" id="wXn" step="0.05" value="${w.x}"></div>
@@ -276,6 +288,7 @@ function bindDum(){const b=ED.b,on=(id,ev,f)=>{const el=$(id);if(el)el.addEventL
   on('nMx','change',e=>setHouse('mx',+e.target.value||null));on('nMz','change',e=>setHouse('mz',+e.target.value||null));
   on('rMr','input',e=>{const q=o();q.mr=+e.target.value;b.ov=q;applyB(b);buildSel();overlay();e.target.nextElementSibling.textContent=q.mr+'°'});
   on('rMr','change',e=>setHouse('mr',+e.target.value||null));
+  fpBind(b);
   on('bMoveH','click',()=>{ED.moveH=!ED.moveH;ED.part=null;renderPanel();toast(ED.moveH?'Táhni budovu myší':'Přesouvání vypnuto')});
   on('bMoveRes','click',()=>edit(q=>{delete q.mx;delete q.mz;delete q.mr},true));
   /* střešní okna a vikýře */
@@ -296,6 +309,7 @@ function bindDum(){const b=ED.b,on=(id,ev,f)=>{const el=$(id);if(el)el.addEventL
       ED.part=q.wo[ED.wall].length?{t:'win',w:ED.wall,i:0}:null}else{delete q.wo[ED.wall];ED.part=null}}));
   on('sWin','change',e=>edit(q=>{q.ok=q.ok||{};if(e.target.value==='')delete q.ok[ED.wall];else q.ok[ED.wall]=+e.target.value}));
   document.querySelectorAll('[data-selwin]').forEach(el=>el.onclick=()=>{ED.part={t:'win',w:ED.wall,i:+el.dataset.selwin};render()});
+  on('wAddG','click',()=>edit(q=>{const E=edgeOf(b,ED.wall),l=q.wo[ED.wall],gt=gableTop(b,E,E.l/2);l.push({x:r2(E.l/2),y:r2(b.h+(gt-b.h)*.45),w:.8,h:.7});ED.part={t:'win',w:ED.wall,i:l.length-1}}));
   on('wAdd','click',()=>edit(q=>{const E=edgeOf(b,ED.wall),l=q.wo[ED.wall];l.push({x:r2(E.l/2),y:r2(Math.min(1.9,b.h/2)),w:1.1,h:1.2});ED.part={t:'win',w:ED.wall,i:l.length-1}}));
   const curW=()=>o().wo[ED.part.w][ED.part.i];
   on('wX','input',e=>{curW().x=+e.target.value;$('wXn').value=e.target.value;applyB(b);buildSel();overlay()});
@@ -342,7 +356,7 @@ function setDoor(ch){snap();if(ch.t!==undefined)ch.t=r2(ch.t);const b=ED.b,o=ov(
 /* ===================== CESTY ===================== */
 /* úprava lomené čáry (silnice, cesta k domu, plot): live = během tažení, done = po puštění */
 function editLine(pts,live,done){ED.line={pts,live:()=>{if(!ED.line._q){ED.line._q=1;requestAnimationFrame(()=>{if(ED.line){ED.line._q=0;live()}})}},done};ED.vi=-1;overlay()}
-function delVertex(){const P=ED.line.pts;if(P.length<=2){toast('Čára musí mít aspoň 2 body');return}snap();ED.line.ensure&&ED.line.ensure();P.splice(ED.vi,1);ED.vi=-1;ED.line.done();changed();render()}
+function delVertex(){const P=ED.line.pts,mn=ED.line.closed?3:2;if(P.length<=mn){toast(ED.line.closed?'Dům musí mít aspoň 3 rohy':'Čára musí mít aspoň 2 body');return}snap();ED.line.ensure&&ED.line.ensure();P.splice(ED.vi,1);ED.vi=-1;ED.line.done();changed();render()}
 function afterRoads(full){buildRoads();if(full){makeB();buildHouses(ED.b?B.find(b=>b.id===ED.b.id):null);if(ED.b)ED.b=SELB;buildPaths();buildTrees();buildCollision()}}
 function selectRoad(r){ED.road=r.id;const isNew=String(r.id)[0]==='n';
   const pts=isNew?UPR.nr.find(q=>q.id===r.id).p:(UPR.r[r.id]&&UPR.r[r.id].p)||r.p.map(q=>[q[0],q[1]]);
@@ -370,6 +384,134 @@ function bindCesty(){const r=curRoad(),on=(id,ev,f)=>{const el=$(id);if(el)el.ad
   on('rDv','click',delVertex);
   on('rDel','click',()=>{snap();if(String(r.id)[0]==='n')UPR.nr=UPR.nr.filter(q=>q.id!==r.id);else UPR.r[r.id]={del:true};ED.road=null;ED.line=null;afterRoads(true);changed();render()});
   on('rRes','click',()=>{snap();delete UPR.r[r.id];afterRoads(true);changed();selectRoad(M.r.find(q=>q.id===r.id))})}
+
+/* ===================== PŮDORYS DOMU (stěny) =====================
+   Rohy domu se táhnou myší (jako body cesty), šedý bod uprostřed stěny přidá roh, Delete smaže vybraný roh.
+   Uloží se jako ov.p (souřadnice před posunem/otočením) + ov.pc (pevný střed). Okna a dveře se po změně
+   přiřadí ke stěně, která je jim nejblíž (podle polohy ve světě), takže zůstanou na svém místě. */
+/* ===================== EDITACE TAHEM (osy X Y Z) =====================
+   Tlačítko „Editace tahem“ ukáže body: rohy domu (X/Z), výšku stěn (Y), hřeben střechy (Y), okna (podél stěny / Y),
+   dveře (podél stěny), střešní okna a vikýře (X/Z), objekt (X/Y/Z). Klik na bod = šipky os, tažením šipky se bod hýbe jen tím směrem.
+   X = východ (červená), Y = nahoru (zelená), Z = jih (modrá), S = podél stěny (žlutá). */
+const GZC={x:0xe53935,y:0x43a047,z:0x1e88e5,s:0xfdd835},GZN={x:'X',y:'Y',z:'Z',s:'podél stěny'};
+const gzGeo=new THREE.SphereGeometry(1,12,10),gzMat=new THREE.MeshBasicMaterial({color:0x00e5ff,depthTest:false}),gzMatS=new THREE.MeshBasicMaterial({color:0xff4081,depthTest:false});
+function gzPoints(){const L=[];
+  if(ED.tab==='dum'&&ED.b){const b=ED.b,o=b.ov||{};
+    b.p.forEach(([x,z],i)=>L.push({k:'c',i,pos:[x,b.gmin+.05,z],ax:['x','z'],t:'Roh '+(i+1)}));
+    L.push({k:'h',pos:[b.cx,b.top,b.cz],ax:['y'],t:'Výška stěn'});
+    const R=b._R||roofInfo(b);if(R){const m=[R.cx+R.vm*R.vx,R.cz+R.vm*R.vz];L.push({k:'r',pos:[m[0],R.y+R.rh,m[1]],ax:['y'],t:'Výška střechy'})}
+    if(o.wo)for(const k of Object.keys(o.wo)){const i=+k;if(i>=b.p.length)continue;const E=edgeOf(b,i);o.wo[k].forEach((w,j)=>L.push({k:'w',e:i,j,E,pos:[E.ax+E.dx*w.x+E.nx*.15,b.y0+(+w.y),E.az+E.dz*w.x+E.nz*.15],ax:['s','y'],t:'Okno'}))}
+    if(b.door&&b.door.drawn){const d=b.door;L.push({k:'d',E:d.E,pos:[d.cp[0]+d.E.nx*.15,gyC(d.cp[0],d.cp[1])+1.05,d.cp[1]+d.E.nz*.15],ax:['s'],t:'Dveře'})}
+    (o.ro||[]).forEach((el,j)=>{const F=roofElFrame(b,el);if(F)L.push({k:'ro',j,pos:[F.x,F.y+.3,F.z],ax:['x','z'],t:'Prvek střechy'})})}
+  if(ED.tab==='obj'&&ED.obj&&!OBJ_KINDS[ED.obj.k].line){const ob=ED.obj;L.push({k:'o',pos:[ob.x,groundH(ob.x,ob.z)+(+ob.y||0)+.2,ob.z],ax:['x','y','z'],t:'Objekt'})}
+  return L}
+function gzAxisDir(a,q){if(a==='x')return new THREE.Vector3(1,0,0);if(a==='y')return new THREE.Vector3(0,1,0);if(a==='z')return new THREE.Vector3(0,0,1);return new THREE.Vector3(q.E.dx,0,q.E.dz)}
+function gzOverlay(){GZ.pts=gzPoints();GZ.arrows=[];
+  if(GZ.sel){const q=GZ.pts.find(p=>p.k===GZ.sel.k&&p.i===GZ.sel.i&&p.j===GZ.sel.j&&p.e===GZ.sel.e);if(q)GZ.sel=q;else GZ.sel=null}
+  GZ.pts.forEach(q=>{const m=new THREE.Mesh(gzGeo,q===GZ.sel?gzMatS:gzMat);m.position.set(...q.pos);m.userData.gz=q;m.renderOrder=24;over.add(m);handles.push(m)});
+  if(GZ.sel){const q=GZ.sel,o=new THREE.Vector3(...q.pos);
+    for(const a of q.ax){const d=gzAxisDir(a,q);for(const sg of[1,-1]){const ar=new THREE.ArrowHelper(d.clone().multiplyScalar(sg),o,2.2,GZC[a],.6,.35);
+      ar.traverse(c=>{if(c.material){c.material=c.material.clone();c.material.depthTest=false}c.renderOrder=25;c.userData.gza=a});ar.userData.gza=a;over.add(ar);GZ.arrows.push(ar)}}}
+  gzScale()}
+function gzScale(){const s=Math.max(.2,camera.position.distanceTo(new THREE.Vector3(orbit.x,groundH(orbit.x,orbit.z),orbit.z))*.007);
+  for(const h of handles)if(h.userData.gz)h.scale.setScalar(s*.55);for(const a of GZ.arrows)a.scale.setScalar(s*3)}
+/* bod na ose nejblíž paprsku myši */
+function gzAlong(e,o,d){setRay(e);const O=ray.ray.origin,D=ray.ray.direction,w=o.clone().sub(O),a=d.dot(d),b=d.dot(D),c=D.dot(D),dd=d.dot(w),ee=D.dot(w),den=a*c-b*b;
+  if(Math.abs(den)<1e-6)return 0;return (b*ee-c*dd)/den}
+function gzDown(e){
+  if(GZ.sel&&GZ.arrows.length){const a=gzPickAxis(e);{
+      if(a){const q=GZ.sel,o=new THREE.Vector3(...q.pos),d=gzAxisDir(a,q);snap();drag={type:'gz',a,o,d,t0:gzAlong(e,o,d),st:gzStart(q),moved:false};return true}}}
+  const hp=pickList(e,handles.filter(m=>m.userData.gz));if(hp){GZ.sel=hp.object.userData.gz;overlay();hint();return true}
+  return false}
+/* která šipka je pod myší (na obrazovce do 14 px od úsečky šipky) */
+function gzPickAxis(e){const q=GZ.sel,o=new THREE.Vector3(...q.pos),r=canvas.getBoundingClientRect(),mx=e.clientX,my=e.clientY,L=2.2*(GZ.arrows[0]?GZ.arrows[0].scale.x:1);
+  const sp=v=>{const p=v.clone().project(camera);return [r.left+(p.x+1)/2*r.width,r.top+(1-p.y)/2*r.height]};let best=null,bd=14;
+  for(const a of q.ax){const d=gzAxisDir(a,q);for(const sg of[1,-1]){const A=sp(o),Bq=sp(o.clone().addScaledVector(d,sg*L)),dx=Bq[0]-A[0],dy=Bq[1]-A[1],l2=dx*dx+dy*dy||1,t=clamp(((mx-A[0])*dx+(my-A[1])*dy)/l2,.15,1),
+    dist=Math.hypot(A[0]+dx*t-mx,A[1]+dy*t-my);if(dist<bd){bd=dist;best=a}}}return best}
+/* výchozí stav před tažením */
+function gzStart(q){const b=ED.b,o=b?ov(b):null;
+  if(q.k==='c')return {S:fpSnapshot(b),P:b.p.map(p=>p.slice())};
+  if(q.k==='h')return {h:b.h};if(q.k==='r')return {r:(b._R||roofInfo(b)).rh};
+  if(q.k==='w'){const w=o.wo[q.e][q.j];return {x:+w.x,y:+w.y}}
+  if(q.k==='d'){const d=b.door;return {t:d.t,l:d.E.l,e:d.e}}
+  if(q.k==='ro'){const el=o.ro[q.j];return {x:+el.x,z:+el.z}}
+  if(q.k==='o'){const ob=ED.obj;return {x:ob.x,y:+ob.y||0,z:ob.z}}}
+function gzMove(e){const g=drag,q=GZ.sel;if(!q)return;const dt=gzAlong(e,g.o,g.d)-g.t0,r2=v=>Math.round(v*100)/100,b=ED.b,o=b?ov(b):null,st=g.st;
+  if(q.k==='c'){const P=st.P.map(p=>p.slice());if(g.a==='x')P[q.i][0]=st.P[q.i][0]+dt;else P[q.i][1]=st.P[q.i][1]+dt;fpApply(b,st.S,P);gzLive(false);return}
+  if(q.k==='h'){o.h=r2(Math.max(2,st.h+dt));gzLive(false);return}
+  if(q.k==='r'){o.r=r2(Math.max(.8,st.r+dt));gzLive(false);return}
+  if(q.k==='w'){const w=o.wo[q.e][q.j],E=edgeOf(b,q.e);if(g.a==='s')w.x=r2(clamp(st.x+dt,w.w/2,E.l-w.w/2));else w.y=r2(clamp(st.y+dt,w.h/2,Math.max(w.h/2,gableTop(b,E,w.x)-w.h/2)));gzLive(false);return}
+  if(q.k==='d'){o.dv=o.dv||{e:st.e,t:st.t};o.dv.e=st.e;o.dv.t=r2(clamp(st.t+dt/st.l,0,1));gzLive(false);return}
+  if(q.k==='ro'){const el=o.ro[q.j];if(g.a==='x')el.x=r2(st.x+dt);else el.z=r2(st.z+dt);gzLive(false);return}
+  if(q.k==='o'){const ob=ED.obj;if(g.a==='x')ob.x=r2(st.x+dt);else if(g.a==='z')ob.z=r2(st.z+dt);else ob.y=r2(Math.max(0,st.y+dt));
+    const m=objMeshes.get(ob.id);if(m)m.position.set(ob.x,groundH(ob.x,ob.z)+(+ob.y||0),ob.z);overlay()}}
+function gzLive(){if(!drag.q){drag.q=1;requestAnimationFrame(()=>{if(drag)drag.q=0;const b=ED.b;if(!b)return;b.ov=ov(b);applyB(b);buildSel();overlay()})}}
+function gzUp(moved){if(!moved){undo.pop();return}
+  if(GZ.sel&&GZ.sel.k==='o'){updateObject(ED.obj);buildCollision();changed();render();return}
+  if(ED.b)refreshHouse(GZ.sel&&GZ.sel.k==='c');renderPanel()}
+function gzToggle(){GZ.on=!GZ.on;GZ.sel=null;$('bGz').classList.toggle('pri',GZ.on);render();toast(GZ.on?'Editace tahem: klikni na bod, pak táhni šipku osy':'Editace tahem vypnuta')}
+
+/* ===================== POSLEDNÍ BARVY =====================
+   Pod každým výběrem barvy v panelu je 5 naposledy použitých barev – klik = použít (jako by se barva vybrala). */
+const RECENT_K='editor-barvy';
+function recentCols(){try{return JSON.parse(localStorage.getItem(RECENT_K)||'[]')}catch(e){return []}}
+function pushRecent(c){c=String(c).toLowerCase();if(!/^#[0-9a-f]{6}$/.test(c))return;const a=[c,...recentCols().filter(x=>x!==c)].slice(0,5);try{localStorage.setItem(RECENT_K,JSON.stringify(a))}catch(e){}}
+function addSwatches(){const cols=recentCols();
+  for(const inp of document.querySelectorAll('#body input[type=color]')){let box=inp.parentElement.querySelector('.recent[data-for="'+inp.id+'"]');
+    if(!box){box=document.createElement('span');box.className='recent';box.dataset.for=inp.id;inp.after(box)}
+    const key=cols.join(',');if(box.dataset.k===key)continue;box.dataset.k=key;
+    box.innerHTML=cols.map(c=>`<button type="button" class="sw" title="${c}" data-c="${c}" style="background:${c}"></button>`).join('')}}
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.type==='color'){pushRecent(t.value);setTimeout(addSwatches,0)}},true);
+document.addEventListener('click',e=>{const sw=e.target.closest&&e.target.closest('.recent .sw');if(!sw)return;const inp=document.getElementById(sw.parentElement.dataset.for);if(!inp)return;
+  inp.value=sw.dataset.c;inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}))});
+new MutationObserver(()=>addSwatches()).observe(document.getElementById('body'),{childList:true});
+(()=>{const st=document.createElement('style');st.textContent='.recent{display:inline-flex;gap:3px;margin-left:6px;vertical-align:middle}.recent .sw{width:20px;height:20px;min-height:0;padding:0;border-radius:4px;border:1px solid #888;cursor:pointer}.recent .sw:hover{outline:2px solid #fff}';document.head.appendChild(st)})();
+function fpLabel(t){const c=document.createElement('canvas');c.width=192;c.height=48;const x=c.getContext('2d');x.fillStyle='rgba(0,0,0,.72)';x.fillRect(0,0,192,48);
+  x.fillStyle='#ffd54f';x.font='bold 28px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,96,25);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));sp.scale.set(2.4,.6,1);sp.renderOrder=23;return sp}
+/* stav před úpravou: okna a dveře jako body ve světě */
+function fpSnapshot(b){const o=b.ov||{},S={P:b.p.map(q=>q.slice()),wins:[],def:{},door:null};
+  if(o.wo)for(const k of Object.keys(o.wo)){const i=+k;if(i>=b.p.length)continue;const E=edgeOf(b,i);S.def[i]=true;
+    for(const w of o.wo[k])S.wins.push({w:{...w},X:E.ax+E.dx*w.x,Z:E.az+E.dz*w.x})}
+  if(o.dv&&o.dv.e!==undefined&&o.dv.e<b.p.length){const E=edgeOf(b,o.dv.e),t=+o.dv.t||.5;S.door={X:E.ax+(E.bx-E.ax)*t,Z:E.az+(E.bz-E.az)*t}}
+  return S}
+function fpNearest(P,X,Z){let bi=0,bd=1e9,bt=0;const n=P.length;
+  for(let i=0;i<n;i++){const a=P[(i-1+n)%n],c=P[i],dx=c[0]-a[0],dz=c[1]-a[1],l2=dx*dx+dz*dz||1,t=clamp(((X-a[0])*dx+(Z-a[1])*dz)/l2,0,1),d=Math.hypot(a[0]+dx*t-X,a[1]+dz*t-Z);
+    if(d<bd){bd=d;bi=i;bt=t}}return {i:bi,t:bt,l:Math.hypot(P[bi][0]-P[(bi-1+n)%n][0],P[bi][1]-P[(bi-1+n)%n][1])}}
+/* nový půdorys (body ve světě) → ov.p, okna a dveře přesunout na nejbližší stěny */
+function fpApply(b,S,pts){const o=ov(b),P=pts.map(q=>[r1(q[0]),r1(q[1])]);
+  /* ve směru hodinových ručiček/proti – nevadí; jen bez opakovaných bodů */
+  if(!Array.isArray(o.pc))o.pc=b.c0.slice();
+  b.ov=o;const itf=(x,z)=>{const mx=+o.mx||0,mz=+o.mz||0,a=(+o.mr||0)*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a),dx=x-o.pc[0]-mx,dz=z-o.pc[1]-mz;return [o.pc[0]+dx*ca+dz*sa,o.pc[1]-dx*sa+dz*ca]};
+  o.p=P.map(([x,z])=>itf(x,z).map(v=>Math.round(v*100)/100));
+  if(S.wins.length||Object.keys(S.def).length){const wo={};
+    for(let i=0;i<P.length;i++){const n=P.length,a=P[(i-1+n)%n],c=P[i],m=fpNearest(S.P,(a[0]+c[0])/2,(a[1]+c[1])/2);if(S.def[m.i])wo[i]=[]}
+    for(const q of S.wins){const m=fpNearest(P,q.X,q.Z);(wo[m.i]||(wo[m.i]=[])).push({...q.w,x:r1(clamp(m.t*m.l,q.w.w/2,Math.max(q.w.w/2,m.l-q.w.w/2)))})}
+    o.wo=wo}
+  if(S.door&&o.dv){const m=fpNearest(P,S.door.X,S.door.Z);o.dv.e=m.i;o.dv.t=Math.round(m.t*100)/100}
+  applyB(b)}
+function fpEdit(b){if(ED.line&&ED.line.closed){fpDone();return}const S=fpSnapshot(b),id=b.id,cur=()=>ED.b&&ED.b.id===id?ED.b:b;ED.part=null;ED.moveH=false;ED.wall=null;
+  editLine(b.p.map(q=>q.slice()),()=>{fpApply(cur(),S,ED.line.pts);buildSel();overlay()},()=>{fpApply(cur(),S,ED.line.pts);refreshHouse(true);renderPanel()});
+  ED.line.closed=true;ED.line.house=b.id;render();toast('Táhni rohy domu · šedý bod přidá roh · Delete smaže roh')}
+function fpDone(){ED.line=null;ED.vi=-1;render()}
+function fpTop(b){orbit.x=b.cx;orbit.z=b.cz;orbit.pitch=1.5;orbit.dist=Math.max(18,Math.hypot(b.x1-b.x0,b.z1-b.z0)*2.2)}
+function fpPanel(b,o){const P=b.p,n=P.length,ed=ED.line&&ED.line.closed;
+  let h=`<div class="sec"><h2>Půdorys (stěny)</h2><div class="note">${ed?'Táhni rohy myší. Šedý bod uprostřed stěny přidá roh, vybraný roh smažeš klávesou Delete. Délku stěny můžeš zapsat i číslem.':'Tvar domu podle mapy můžeš upravit: táhnout rohy, přidávat je, nebo nakreslit půdorys znovu.'}${o.p?' <b>Půdorys je upravený.</b>':''}</div>
+  <div class="btns"><button class="btn ${ed?'pri':''}" id="fpEd" type="button">${ed?'Hotovo':'Upravit stěny'}</button><button class="btn" id="fpDraw" type="button">Nakreslit znovu</button><button class="btn" id="fpTop" type="button">Pohled shora</button>
+  ${n===4?'<button class="btn" id="fpRect" type="button">Srovnat do obdélníku</button>':''}${o.p?'<button class="btn" id="fpOrig" type="button">Původní půdorys</button>':''}</div>`;
+  if(ed){h+='<div class="list">';for(let i=0;i<n;i++){const a=P[(i-1+n)%n],c=P[i],L=Math.hypot(c[0]-a[0],c[1]-a[1]);h+=`<div class="row"><label>Stěna ${i+1}</label><input type="number" id="fpL${i}" step="0.05" min="0.5" max="200" value="${L.toFixed(2)}"><span>m</span></div>`}h+='</div>'}
+  return h+'</div>'}
+function fpBind(b){const on=(id,ev,f)=>{const el=$(id);if(el)el.addEventListener(ev,f)};
+  on('fpEd','click',()=>fpEdit(b));
+  on('fpTop','click',()=>fpTop(b));
+  on('fpDraw','click',()=>{const S=fpSnapshot(b);ED.line=null;fpTop(b);startDraw('půdorys domu (rohy po obvodu)',pts=>{if(pts.length<3){toast('Půdorys potřebuje aspoň 3 rohy');return}snap();fpApply(b,S,pts);refreshHouse(true);renderPanel()})});
+  on('fpOrig','click',()=>{const S=fpSnapshot(b),o=ov(b);snap();delete o.p;delete o.pc;b.ov=o;applyB(b);const P=b.p.map(q=>q.slice());fpApply(b,S,P);delete o.p;delete o.pc;ED.line=null;refreshHouse(true);renderPanel()});
+  on('fpRect','click',()=>{const P=b.p,S=fpSnapshot(b);let bi=1,bl=0;for(let i=0;i<4;i++){const a=P[(i+3)%4],c=P[i],l=Math.hypot(c[0]-a[0],c[1]-a[1]);if(l>bl){bl=l;bi=i}}
+    const a=P[(bi+3)%4],c=P[bi],ux=(c[0]-a[0])/bl,uz=(c[1]-a[1])/bl,vx=-uz,vz=ux;let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;
+    for(const q of P){const u=q[0]*ux+q[1]*uz,v=q[0]*vx+q[1]*vz;u0=Math.min(u0,u);u1=Math.max(u1,u);v0=Math.min(v0,v);v1=Math.max(v1,v)}
+    const pt=(u,v)=>[u*ux+v*vx,u*uz+v*vz];snap();fpApply(b,S,[pt(u0,v0),pt(u1,v0),pt(u1,v1),pt(u0,v1)]);ED.line=null;refreshHouse(true);renderPanel();toast('Půdorys srovnán do obdélníku')});
+  if(ED.line&&ED.line.closed)for(let i=0;i<b.p.length;i++)on('fpL'+i,'change',e=>{const L=+e.target.value;if(!(L>0.3))return;const P=ED.line.pts,n=P.length,a=P[(i-1+n)%n],c=P[i],l=Math.hypot(c[0]-a[0],c[1]-a[1])||1;
+    snap();ED.line.ensure&&ED.line.ensure();P[i]=[Math.round((a[0]+(c[0]-a[0])/l*L)*100)/100,Math.round((a[1]+(c[1]-a[1])/l*L)*100)/100];ED.line.done();overlay()})}
 
 /* ===================== KRESLENÍ NOVÉ ČÁRY ===================== */
 function startDraw(what,done){ED.draw={what,pts:[],done};ED.line=null;ED.place=null;render()}
@@ -442,6 +584,7 @@ function hint(){const h=$('hint');let t='';
   if(ED.draw)t=`Kreslíš: ${ED.draw.what} – klikej body (${ED.draw.pts.length}). Hotovo: dvojklik / Enter · Zrušit: Esc <button class="btn sm" id="hOk" type="button">Hotovo</button> <button class="btn sm" id="hNo" type="button">Zrušit</button>`;
   else if(ED.placeRo)t=`Klikni na střechu vybraného domu, kam dát: ${esc(ROOF_EL[ED.placeRo].n)} · Esc zruší`;
   else if(ED.moveH&&ED.b)t='Táhni budovu myší na nové místo · Esc ukončí';
+  else if(GZ.on)t=GZ.sel?`${GZ.sel.t}: táhni šipku – ${GZ.sel.ax.map(a=>GZN[a]).join(' / ')} · jiný bod: klikni na něj`:(ED.b||ED.obj?'Editace tahem: klikni na bod (rohy, výška, hřeben, okna, dveře, objekt)':'Editace tahem: vyber dům nebo objekt');
   else if(ED.place)t=`Klikni do mapy, kam dát: ${esc(OBJ_KINDS[ED.place].n)} · Esc zruší`;
   h.innerHTML=t;h.classList.toggle('hide',!t);const ok=$('hOk'),no=$('hNo');if(ok)ok.onclick=finishDraw;if(no)no.onclick=()=>{ED.draw=null;render()}}
 function renderPanel(){const t=ED.tab;$('body').innerHTML=t==='dum'?panelDum():t==='cesty'?panelCesty():t==='obj'?panelObj():panelSoubor();
@@ -453,6 +596,7 @@ $('tabs').addEventListener('click',e=>{const t=e.target.dataset.t;if(!t)return;E
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));render()});
 $('toggle').onclick=()=>$('panel').classList.toggle('min');
 $('bUndo').onclick=doUndo;$('bSave').onclick=saveAll;
+$('bGz').onclick=gzToggle;
 $('bDay').onclick=()=>{day=!day;setDay(day,day?0.0035:0.006);$('bDay').textContent=day?'Noc':'Den'};
 if(isTouch&&innerWidth<700)$('panel').classList.add('min');
 

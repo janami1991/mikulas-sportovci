@@ -66,7 +66,9 @@ M.r=roadsEff();
 const CELL=16, grid=new Map();
 let B=[];
 /* poloha budovy: původní obrys z mapy + posun (mx, mz) a otočení (mr) z editoru kolem původního středu */
-function applyB(b){const b0=M.b[b.i],ov=b.ov,P0=b0.p;let c0x=0,c0z=0;for(const[x,z]of P0){c0x+=x;c0z+=z}c0x/=P0.length;c0z/=P0.length;
+/* ov.p = vlastní půdorys z editoru (souřadnice před posunem/otočením), ov.pc = pevný střed otáčení, aby se dům při úpravě rohů neposouval */
+function applyB(b){const b0=M.b[b.i],ov=b.ov,P0=Array.isArray(ov.p)&&ov.p.length>=3?ov.p:b0.p;let c0x=0,c0z=0;for(const[x,z]of P0){c0x+=x;c0z+=z}c0x/=P0.length;c0z/=P0.length;
+  if(Array.isArray(ov.pc)){c0x=ov.pc[0];c0z=ov.pc[1]}
   const mx=+ov.mx||0,mz=+ov.mz||0,a=(+ov.mr||0)*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a);
   b.c0=[c0x,c0z];b.tf=(x,z)=>{const dx=x-c0x,dz=z-c0z;return [c0x+mx+dx*ca-dz*sa,c0z+mz+dx*sa+dz*ca]};
   b.itf=(x,z)=>{const dx=x-c0x-mx,dz=z-c0z-mz;return [c0x+dx*ca+dz*sa,c0z-dx*sa+dz*ca]};
@@ -393,7 +395,7 @@ function houseParts(b){const ov=b.ov,geos=[],win=[],winC=[];
   const lit=ov.sv!==undefined&&ov.sv!==''?+ov.sv:.58;
   for(let i=0;i<b.p.length;i++){const E=edgeOf(b,i),ry=Math.atan2(E.nx,E.nz);
     wallWins(b,i,E,door&&door.drawn?door:null).forEach((w,k)=>{const hw=w.w/2,hh=w.h/2,fc=new THREE.Color(w.c||frame);
-      const cx=E.ax+E.dx*w.x+E.nx*0.07,cz=E.az+E.dz*w.x+E.nz*0.07,Y=w.y+b.y0;
+      const off=w.y>b.h&&R?0.52:0.07,cx=E.ax+E.dx*w.x+E.nx*off,cz=E.az+E.dz*w.x+E.nz*off,Y=w.y+b.y0;   /* okno ve štítu: štít je o přesah střechy (0,45 m) vpředu */
       const isLit=w.s!==undefined&&w.s!==''?!!+w.s:hash(b.i*7+i*3+k+Math.round(w.y*11))<lit;
       pushQuad(win,winC,[cx-E.dx*hw,Y-hh,cz-E.dz*hw],[cx+E.dx*hw,Y-hh,cz+E.dz*hw],[cx+E.dx*hw,Y+hh,cz+E.dz*hw],[cx-E.dx*hw,Y+hh,cz-E.dz*hw],isLit?LIT:DARK);
       gbPrim(fgb,'box',cx-E.nx*.03,Y,cz-E.nz*.03,hw*2+.16,hh*2+.16,.06,ry,0,fc);
@@ -558,7 +560,7 @@ function objMesh(o){const g=new THREE.Group(),gb=GB(),glass={p:[]},k=o.k,c=o.c||
     gbPrim(L,'box',0,1.1,1.01,.9,1.6,.05,0,0,0x3a2a1e);gbPrim(L,'box',0,4.85,0,.06,.6,.06,0,0,0x2b2b2b);gbPrim(L,'box',0,4.95,0,.3,.06,.06,0,0,0x2b2b2b)}
   else if(k==='model'){const md=UPR.mod[o.m];if(md){let geo=objCache.get(o.m);if(!geo){geo=parseOBJ(md.d);objCache.set(o.m,geo)}const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:c,side:THREE.DoubleSide}));m.scale.setScalar(s);g.add(m)}}
   if(L.p.length)g.add(gbMesh(L,MAT.vc));
-  g.position.set(x,groundH(x,z),z);g.rotation.y=(+o.rot||0)*Math.PI/180;return g}
+  g.position.set(x,groundH(x,z)+(+o.y||0),z);g.rotation.y=(+o.rot||0)*Math.PI/180;return g}   /* o.y = výška nad zemí (editace tahem) */
 /* kolizní tvar objektu */
 function objCollide(o){const k=o.k;
   if(OBJ_KINDS[k].line){for(let i=1;i<o.p.length;i++)addWallSeg(o.p[i-1][0],o.p[i-1][1],o.p[i][0],o.p[i][1],o.st==='zivy'?.4:.15);return}
