@@ -305,7 +305,15 @@ function wallColor(b){if(b.ov.cs)return new THREE.Color(b.ov.cs);
 function roofColor(b){return b.ov.cr?new THREE.Color(b.ov.cr):b.rc?new THREE.Color('#'+b.rc).lerp(SNOW,.3):SNOW.clone()}
 const GARAGE=['garage','shed','garages'];
 /* střecha: sedlová (s), valbová (v), pultová (u) přes obdélník kolem domu; null = plochá */
+/* díly střechy (ov.rp) – pro střechy do L, T, U…: každý díl = obdélník se svou střechou
+   {x,z: střed vůči původnímu středu domu (jako prvky střechy), a: natočení hřebene (°), l: délka podél hřebene, w: šířka, st: s/v/u/p, r: výška střechy, y: posun okapu (m)} */
+function roofParts(b){const L=b.ov.rp;if(!Array.isArray(L)||!L.length)return null;const mr=(+b.ov.mr||0);
+  return L.map(q=>{const[cx,cz]=b.tf(b.c0[0]+(+q.x||0),b.c0[1]+(+q.z||0)),ang=((+q.a||0)+mr)*Math.PI/180,ux=Math.cos(ang),uz=Math.sin(ang),o=.45,l=Math.max(1,+q.l||6)/2,w=Math.max(1,+q.w||5)/2;
+    let st=q.st||'s',rh=q.r!==undefined&&q.r!==''?+q.r:Math.min(4.2,w*2*.42);if(st==='p'){st='s';rh=.12}
+    const u0=-l-o,u1=l+o,v0=-w-o,v1=w+o,k=st==='v'?Math.min(w+o,l+o-.1):0;
+    return {st,ux,uz,vx:-uz,vz:ux,u0,u1,v0,v1,vm:0,k,rh,y:b.top+(+q.y||0),cx,cz,part:true}})}
 function roofInfo(b){const ov=b.ov,st=ov.st||'a';
+  b._RS=roofParts(b);if(b._RS)return b._RS[0];
   const autoRoof=ROOF_OK.includes(b.t)&&b.p.length<=8&&(b.r===undefined||b.r>=.8);
   if(!(st==='s'||st==='v'||st==='u'||(st==='a'&&autoRoof)))return null;
   let best=0,ang=0;for(let i=0,j=b.p.length-1;i<b.p.length;j=i++){const dx=b.p[i][0]-b.p[j][0],dz=b.p[i][1]-b.p[j][1],l=Math.hypot(dx,dz);if(l>best){best=l;ang=Math.atan2(dz,dx)}}
@@ -324,7 +332,9 @@ function roofY(R,x,z){if(!R)return null;const u=(x-R.cx)*R.ux+(z-R.cz)*R.uz,v=(x
   if(u<R.u0||u>R.u1||v<R.v0||v>R.v1)return R.y;const hh=(R.v1-R.v0)/2;
   if(R.st==='u')return R.y+R.rh*(v-R.v0)/(R.v1-R.v0);
   let t=1-Math.abs(v-R.vm)/hh;if(R.st==='v'&&R.k>0)t=Math.min(t,Math.min(u-R.u0,R.u1-u)/R.k);return R.y+R.rh*clamp(t,0,1)}
-function roofYb(b,x,z){const R=b._R!==undefined?b._R:(b._R=roofInfo(b));const y=roofY(R,x,z);return y===null?b.top:y}
+function roofYb(b,x,z){const R=b._R!==undefined?b._R:(b._R=roofInfo(b));
+  if(b._RS){let m=null;for(const P of b._RS){const u=(x-P.cx)*P.ux+(z-P.cz)*P.uz,v=(x-P.cx)*P.vx+(z-P.cz)*P.vz;if(u<P.u0||u>P.u1||v<P.v0||v>P.v1)continue;const y=roofY(P,x,z);if(m===null||y>m)m=y}return m===null?b.top:m}
+  const y=roofY(R,x,z);return y===null?b.top:y}
 /* prvky na střeše: střešní okno, vikýř pultový, vikýř sedlový (poloha vůči původnímu středu domu) */
 const ROOF_EL={o:{n:'Střešní okno',w:.8,d:1.1},vp:{n:'Vikýř pultový',w:2.2,h:1.4,d:3},vs:{n:'Vikýř sedlový',w:2.2,h:1.3,d:3}};
 const elOpt=(el,k)=>el[k]!==undefined&&el[k]!==''?+el[k]:ROOF_EL[el.k][k];
@@ -369,14 +379,46 @@ function wallWins(b,i,E,door){const ov=b.ov,c=ov.wo&&ov.wo[i];if(c)return c.map(
     if(door&&door.e===i&&yy===rows[0]&&Math.abs(t-door.t*E.l)<hw+.8)continue;out.push({x:t,y:yy,w:1.1*sz,h:1.2*sz})}
   return out}
 function doorDrawn(b){const dv=b.ov.dv;return dv?!dv.none:!!(b.adr&&!GARAGE.includes(b.t))}
+/* pata otvoru = terén u stěny v místě otvoru (dům může stát ve svahu) */
+function opBase(b,E,x){return gyC(E.ax+E.dx*x+E.nx*.3,E.az+E.dz*x+E.nz*.3)}
+/* otvory (ov.op) jako seznam s polohou na stěně: {e, u0,u1 (od kraje), y0,y1 (absolutní výška), z hloubka zapuštění, c, j} */
+function opList(b){const o=b.ov.op,L=[];if(!o)return L;
+  for(const k of Object.keys(o)){const i=+k;if(i>=b.p.length)continue;const E=edgeOf(b,i);
+    for(const q of o[k]){const w=Math.max(.2,+q.w||2),h=Math.max(.2,+q.h||2),x=clamp(+q.x||0,w/2,Math.max(w/2,E.l-w/2)),y0=opBase(b,E,x)+(+q.y||0);
+      L.push({e:i,E,u0:Math.max(.05,x-w/2),u1:Math.min(E.l-.05,x+w/2),y0:Math.max(b.gmin-.35,y0),y1:Math.min(b.top+3,y0+h),z:clamp(q.z!==undefined&&q.z!==''?+q.z:.3,.02,3),c:q.c,j:q.j})}}return L}
+/* je bod (x od kraje, y nad patou domu) na stěně i uvnitř otvoru? → otvor */
+function opAt(OPS,i,x,Y){if(!OPS||!OPS.length)return null;for(const o of OPS)if(o.e===i&&x>=o.u0-.01&&x<=o.u1+.01&&Y>=o.y0-.01&&Y<=o.y1+.01)return o;return null}
+/* stěny po jedné s dírami pro otvory + vnitřek otvoru (ostění, nadpraží, práh, zadní plocha) + horní plocha */
+function wallsWithHoles(b,base,OPS,wall,roofC){const out=[],P=b.p,n=P.length,cc=(c,k,A)=>{for(let q=0;q<k;q++)A.push(c.r,c.g,c.b)};
+  const top=new THREE.ShapeGeometry(new THREE.Shape(P.map(([x,z])=>new THREE.Vector2(x,-z))));top.rotateX(-Math.PI/2);top.translate(0,b.top,0);
+  {let g=top.index?top.toNonIndexed():top;const A=[];cc(roofC,g.attributes.position.count,A);g.setAttribute('color',new THREE.Float32BufferAttribute(A,3));g.computeVertexNormals();out.push(g)}
+  const pos=[],col=[];
+  for(let i=0;i<n;i++){const E=edgeOf(b,i),ops=OPS.filter(o=>o.e===i),W=(u,y,d)=>[E.ax+E.dx*u+E.nx*(d||0),y,E.az+E.dz*u+E.nz*(d||0)];
+    const outer=[new THREE.Vector2(0,base),new THREE.Vector2(E.l,base),new THREE.Vector2(E.l,b.top),new THREE.Vector2(0,b.top)];
+    const holes=ops.map(o=>[new THREE.Vector2(o.u0,o.y0),new THREE.Vector2(o.u0,o.y1),new THREE.Vector2(o.u1,o.y1),new THREE.Vector2(o.u1,o.y0)]);
+    const pts=outer.concat(...holes),tri=THREE.ShapeUtils.triangulateShape(outer,holes);
+    for(const t of tri){let[a,c,d]=t.map(k=>W(pts[k].x,pts[k].y));
+      const nx=(c[1]-a[1])*(d[2]-a[2])-(c[2]-a[2])*(d[1]-a[1]),nz=(c[0]-a[0])*(d[1]-a[1])-(c[1]-a[1])*(d[0]-a[0]);if(nx*E.nx+nz*E.nz<0)[c,d]=[d,c];
+      pos.push(...a,...c,...d);cc(wall,3,col)}
+    for(const o of ops){const pc=new THREE.Color(o.c||'#33302c'),jc=o.j?new THREE.Color(o.j):wall.clone().multiplyScalar(.82),jl=jc.clone().multiplyScalar(1.1),jd=jc.clone().multiplyScalar(.78),z=-o.z;
+      const q=(A,B,C,D,c)=>{pos.push(...A,...B,...C,...A,...C,...D);cc(c,6,col)};
+      q(W(o.u0,o.y0,z),W(o.u1,o.y0,z),W(o.u1,o.y1,z),W(o.u0,o.y1,z),pc);                 /* zadní plocha */
+      q(W(o.u0,o.y0,0),W(o.u0,o.y0,z),W(o.u0,o.y1,z),W(o.u0,o.y1,0),jl);                 /* ostění vlevo */
+      q(W(o.u1,o.y0,z),W(o.u1,o.y0,0),W(o.u1,o.y1,0),W(o.u1,o.y1,z),jd);                 /* ostění vpravo */
+      q(W(o.u0,o.y1,0),W(o.u0,o.y1,z),W(o.u1,o.y1,z),W(o.u1,o.y1,0),jd);                 /* nadpraží */
+      q(W(o.u0,o.y0,z),W(o.u0,o.y0,0),W(o.u1,o.y0,0),W(o.u1,o.y0,z),jl)}}               /* práh */
+  if(pos.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();out.push(g)}
+  return out}
 function houseParts(b){const ov=b.ov,geos=[],win=[],winC=[];
-  const wall=wallColor(b),roofC=roofColor(b);b._R=undefined;const R=roofInfo(b);b._R=R;
+  const wall=wallColor(b),roofC=roofColor(b);b._R=undefined;const R0=roofInfo(b);b._R=R0;const R=R0;
   const sh=new THREE.Shape(b.p.map(([x,z])=>new THREE.Vector2(x,-z)));
-  const base=b.gmin-0.4;let g=new THREE.ExtrudeGeometry(sh,{depth:b.top-base,bevelEnabled:false});g.rotateX(-Math.PI/2);g.translate(0,base,0);if(g.index)g=g.toNonIndexed();
-  const n=g.attributes.normal,cols=new Float32Array(n.count*3);
-  for(let i=0;i<n.count;i++){const c=n.getY(i)>0.7?roofC:wall;cols[i*3]=c.r;cols[i*3+1]=c.g;cols[i*3+2]=c.b}
-  g.setAttribute('color',new THREE.BufferAttribute(cols,3));geos.push(g);
-  if(R){const{u0,u1,v0,v1,vm,k,rh,y,ux,uz,vx,vz}=R,P=(u,v,yy)=>[b.cx+u*ux+v*vx,yy,b.cz+u*uz+v*vz],cc=[],push=(c,n)=>{for(let q=0;q<n;q++)cc.push(c.r,c.g,c.b)};let pos;
+  const base=b.gmin-0.4,OPS=opList(b);
+  if(!OPS.length){let g=new THREE.ExtrudeGeometry(sh,{depth:b.top-base,bevelEnabled:false});g.rotateX(-Math.PI/2);g.translate(0,base,0);if(g.index)g=g.toNonIndexed();
+    const n=g.attributes.normal,cols=new Float32Array(n.count*3);
+    for(let i=0;i<n.count;i++){const c=n.getY(i)>0.7?roofC:wall;cols[i*3]=c.r;cols[i*3+1]=c.g;cols[i*3+2]=c.b}
+    g.setAttribute('color',new THREE.BufferAttribute(cols,3));geos.push(g)}
+  else geos.push(...wallsWithHoles(b,base,OPS,wall,roofC));
+  for(const R of (b._RS||(R0?[R0]:[]))){const{u0,u1,v0,v1,vm,k,rh,y,ux,uz,vx,vz}=R,P=(u,v,yy)=>[R.cx+u*ux+v*vx,yy,R.cz+u*uz+v*vz],cc=[],push=(c,n)=>{for(let q=0;q<n;q++)cc.push(c.r,c.g,c.b)};let pos;
     if(R.st==='u'){const A=P(u0,v0,y),Bq=P(u1,v0,y),C=P(u1,v1,y+rh),D=P(u0,v1,y+rh),Cb=P(u1,v1,y),Db=P(u0,v1,y);
       pos=[...A,...Bq,...C,...A,...C,...D, ...A,...Db,...D, ...Bq,...C,...Cb, ...Db,...Cb,...C,...Db,...C,...D];push(roofC,6);push(wall,12)}
     else{const A=P(u0,v0,y),Bq=P(u1,v0,y),Cq=P(u1,v1,y),D=P(u0,v1,y),R0=P(u0+k,vm,y+rh),R1=P(u1-k,vm,y+rh);
@@ -387,7 +429,7 @@ function houseParts(b){const ov=b.ov,geos=[],win=[],winC=[];
   let door=null;
   if(doorDrawn(b)||b.adr){door=doorOf(b);door.drawn=doorDrawn(b)}
   if(door&&door.drawn){const d=door,E=d.E,dv=ov.dv||{},dc=new THREE.Color(dv.c||'#5a3a24'),fr=new THREE.Color(dv.f||'#d9d4c8');
-    const cx=d.cp[0]+E.nx*.04,cz=d.cp[1]+E.nz*.04,gh=gyC(d.cp[0],d.cp[1]),dw=+dv.w||1,dh=+dv.h||2.12,ry=Math.atan2(E.nx,E.nz);
+    const dr=opAt(OPS,d.e,d.t*E.l,gyC(d.cp[0],d.cp[1])+1),dz0=dr?-dr.z:0,cx=d.cp[0]+E.nx*(.04+dz0),cz=d.cp[1]+E.nz*(.04+dz0),gh=gyC(d.cp[0],d.cp[1]),dw=+dv.w||1,dh=+dv.h||2.12,ry=Math.atan2(E.nx,E.nz);
     gbPrim(fgb,'box',cx,gh+(dh+.2)/2-.06,cz,dw+.16,dh+.2,.06,ry,0,fr);gbPrim(fgb,'box',cx+E.nx*.03,gh+dh/2,cz+E.nz*.03,dw,dh,.06,ry,0,dc);
     const kx=cx+E.nx*.1+E.dx*(dw/2-.15),kz=cz+E.nz*.1+E.dz*(dw/2-.15);gbPrim(fgb,'box',kx,gh+Math.min(1,dh*.47),kz,.08,.08,.06,ry,0,0xc9a227);   /* klika */
     gbPrim(fgb,'box',d.cp[0]+E.nx*.45,gh+.05,d.cp[1]+E.nz*.45,dw+.6,.3,.8,ry,0,0xb7b3ab)}                                                         /* schod */
@@ -395,12 +437,12 @@ function houseParts(b){const ov=b.ov,geos=[],win=[],winC=[];
   const lit=ov.sv!==undefined&&ov.sv!==''?+ov.sv:.58;
   for(let i=0;i<b.p.length;i++){const E=edgeOf(b,i),ry=Math.atan2(E.nx,E.nz);
     wallWins(b,i,E,door&&door.drawn?door:null).forEach((w,k)=>{const hw=w.w/2,hh=w.h/2,fc=new THREE.Color(w.c||frame);
-      const off=w.y>b.h&&R?0.52:0.07,cx=E.ax+E.dx*w.x+E.nx*off,cz=E.az+E.dz*w.x+E.nz*off,Y=w.y+b.y0;   /* okno ve štítu: štít je o přesah střechy (0,45 m) vpředu */
+      const rc=opAt(OPS,i,w.x,b.y0+w.y),off=rc?.07-rc.z:(w.y>b.h&&R?0.52:0.07),cx=E.ax+E.dx*w.x+E.nx*off,cz=E.az+E.dz*w.x+E.nz*off,Y=w.y+b.y0;   /* okno ve štítu: štít je o přesah střechy (0,45 m) vpředu */
       const isLit=w.s!==undefined&&w.s!==''?!!+w.s:hash(b.i*7+i*3+k+Math.round(w.y*11))<lit;
       pushQuad(win,winC,[cx-E.dx*hw,Y-hh,cz-E.dz*hw],[cx+E.dx*hw,Y-hh,cz+E.dz*hw],[cx+E.dx*hw,Y+hh,cz+E.dz*hw],[cx-E.dx*hw,Y+hh,cz-E.dz*hw],isLit?LIT:DARK);
       gbPrim(fgb,'box',cx-E.nx*.03,Y,cz-E.nz*.03,hw*2+.16,hh*2+.16,.06,ry,0,fc);
       gbPrim(fgb,'box',cx+E.nx*.02,Y,cz+E.nz*.02,.05,hh*2,.03,ry,0,fc);gbPrim(fgb,'box',cx+E.nx*.02,Y+hh*.25,cz+E.nz*.02,hw*2,.05,.03,ry,0,fc);
-      gbPrim(fgb,'box',cx+E.nx*.1,Y-hh-.06,cz+E.nz*.1,hw*2+.25,.07,.2,ry,0,0xf2f5fa)})}           /* parapet se sněhem */
+      if(!rc)gbPrim(fgb,'box',cx+E.nx*.1,Y-hh-.06,cz+E.nz*.1,hw*2+.25,.07,.2,ry,0,0xf2f5fa)})}           /* parapet se sněhem */
   /* střešní okna a vikýře */
   (ov.ro||[]).forEach((el,k)=>{if(ROOF_EL[el.k])roofElement(b,el,fgb,win,winC,wall,roofC,frame,b.i*13+k*7)});
   if(fgb.p.length)geos.push(gbMesh(fgb).geometry);
