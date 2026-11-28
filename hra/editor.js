@@ -171,6 +171,8 @@ function partRect(){const q=partInfo();if(!q)return null;const b=ED.b;
     return [[cx-E.dx*hw,gh,cz-E.dz*hw],[cx+E.dx*hw,gh,cz+E.dz*hw],[cx+E.dx*hw,gh+dh,cz+E.dz*hw],[cx-E.dx*hw,gh+dh,cz-E.dz*hw]]}
   const{el,F}=q,w=elOpt(el,'w')/2+.2,d=elOpt(el,'d'),y=F.y+(el.k==='o'?.25:elOpt(el,'h')+.4),fa0=el.k==='o'?-d/2-.2:-d,fa1=el.k==='o'?d/2+.2:.4,P=(sa,fa)=>[F.x+F.s[0]*sa+F.f[0]*fa,y,F.z+F.s[1]*sa+F.f[1]*fa];
   return [P(-w,fa0),P(w,fa0),P(w,fa1),P(-w,fa1)]}
+/* spodní hrana okna nad terénem u stěny (m) */
+function winSill(b,E,w){return Math.round((b.y0+(+w.y)-(+w.h)/2-opBase(b,E,+w.x))*100)/100}
 /* nejvyšší místo na stěně v daném místě (ve štítu sedlové/pultové střechy výš než stěna) – výška nad patou domu */
 function gableTop(b,E,x){const R=b._R||roofInfo(b);if(!R||R.st==='v'||R.st==='p')return b.h;if(Math.abs(E.dx*R.ux+E.dz*R.uz)>.35)return b.h;
   const px=E.ax+E.dx*x,pz=E.az+E.dz*x,v=(px-R.cx)*R.vx+(pz-R.cz)*R.vz,hw=(R.v1-R.v0)/2;
@@ -248,12 +250,12 @@ function panelDum(){const b=ED.b;let h=`<div class="sec"><h2>Najít dům</h2><di
       if(P&&P.t==='win'&&P.w===ED.wall&&cust[P.i]){const w=cust[P.i];
         h+=`<div class="info">Okno ${P.i+1} – táhni ho po stěně myší.</div>
         <div class="row"><label>Od kraje stěny (m)</label><input type="range" id="wX" min="0" max="${E.l.toFixed(2)}" step="0.05" value="${w.x}"><input type="number" id="wXn" step="0.05" value="${w.x}"></div>
-        ${num('wY','Výška středu (m)',w.y,.05,.3,40)}${num('wW','Šířka (m)',w.w,.05,.3,6)}${num('wH','Výška (m)',w.h,.05,.3,6)}
+        ${num('wY','Spodní hrana nad zemí (m)',winSill(b,E,w).toFixed(2),.05,0,40)}${num('wW','Šířka (m)',w.w,.05,.3,6)}${num('wH','Výška (m)',w.h,.05,.3,6)}
         ${col('wC','Barva rámu',w.c||o.rm||'#dedbd2',w.c)}${litSel('wS',w.s)}
         <div class="btns"><button class="btn" id="wDup" type="button">Duplikovat</button><button class="btn warn" id="wDel" type="button">Smazat okno</button></div>`}}
     {const ops=(o.op&&o.op[ED.wall])||[];
       h+=`<div class="info" style="margin-top:8px">Otvory ve stěně (průjezd, vrata, podloubí – zapuštěné, nedá se projít; okno nebo dveře v otvoru se zapustí s ním)</div>${ops.length?`<div class="list">${ops.map((q,i)=>`<button type="button" data-selop="${i}" aria-pressed="${P&&P.t==='op'&&P.w===ED.wall&&P.i===i}">Otvor ${i+1} · ${(+q.w||2).toFixed(1)}×${(+q.h||2).toFixed(1)} m</button>`).join('')}</div>`:''}
-      <div class="btns"><button class="btn" id="opAdd" type="button">+ Otvor</button></div>`;
+      <div class="btns"><button class="btn" id="opAdd" type="button">+ Otvor</button>${ops.length>1?'<button class="btn warn" id="opClr" type="button">Smazat všechny otvory na stěně</button>':''}</div>`;
       if(P&&P.t==='op'&&P.w===ED.wall&&ops[P.i]){const q=ops[P.i];
         h+=`<div class="info">Otvor ${P.i+1} – táhni ho po stěně myší. Barvy: klikni na barvu, nebo vyber z posledních.</div>
         ${num('opX','Střed od kraje stěny (m)',+q.x||0,.05,0,200)}${num('opY','Spodní hrana nad zemí (m)',+q.y||0,.05,0,40)}${num('opW','Šířka (m)',+q.w||2,.05,.2,30)}${num('opH','Výška (m)',+q.h||2,.05,.2,20)}${num('opZ','Hloubka zapuštění (m)',q.z!==undefined?q.z:.3,.05,.02,3)}
@@ -328,17 +330,23 @@ function bindDum(){const b=ED.b,on=(id,ev,f)=>{const el=$(id);if(el)el.addEventL
   on('wAddG','click',()=>edit(q=>{const E=edgeOf(b,ED.wall),l=q.wo[ED.wall],gt=gableTop(b,E,E.l/2);l.push({x:r2(E.l/2),y:r2(b.h+(gt-b.h)*.45),w:.8,h:.7});ED.part={t:'win',w:ED.wall,i:l.length-1}}));
   on('wAdd','click',()=>edit(q=>{const E=edgeOf(b,ED.wall),l=q.wo[ED.wall];l.push({x:r2(E.l/2),y:r2(Math.min(1.9,b.h/2)),w:1.1,h:1.2});ED.part={t:'win',w:ED.wall,i:l.length-1}}));
   document.querySelectorAll('[data-selop]').forEach(el=>el.onclick=()=>{ED.part={t:'op',w:ED.wall,i:+el.dataset.selop};render()});
-  on('opAdd','click',()=>edit(q=>{const E=edgeOf(b,ED.wall);q.op=q.op||{};const l=q.op[ED.wall]=q.op[ED.wall]||[],w=r2(Math.min(2.6,E.l*.6));l.push({x:r2(E.l/2),y:0,w,h:r2(Math.min(2.4,b.h*.8))});ED.part={t:'op',w:ED.wall,i:l.length-1}}));
+  on('opAdd','click',()=>edit(q=>{const E=edgeOf(b,ED.wall);q.op=q.op||{};const l=q.op[ED.wall]=q.op[ED.wall]||[],w=r2(Math.min(2.6,E.l*.6));
+    /* nový otvor na volné místo (ne přes existující) */let x=E.l/2;for(let k=0;k<20&&l.some(o=>Math.abs((+o.x||0)-x)<((+o.w||2)+w)/2);k++)x+=(k%2?-1:1)*(k+1)*(w+.4)/2;if(x<w/2||x>E.l-w/2)x=E.l/2;
+    l.push({x:r2(x),y:0,w,h:r2(Math.min(2.4,b.h*.8))});ED.part={t:'op',w:ED.wall,i:l.length-1}}));
   const curO=()=>o().op[ED.part.w][ED.part.i];
   for(const[id,k,mn]of[['opX','x',0],['opY','y',0],['opW','w',.2],['opH','h',.2],['opZ','z',.02]])on(id,'change',e=>edit(()=>{const v=+e.target.value;if(e.target.value!==''&&v>=mn)curO()[k]=r2(v)}));
   on('opC','change',e=>edit(()=>{curO().c=e.target.value}));on('opJ','change',e=>edit(()=>{curO().j=e.target.value}));
   on('opDup','click',()=>edit(q=>{const l=q.op[ED.part.w],c=Object.assign({},curO());c.x=r2((+c.x||0)+(+c.w||2)+.4);l.push(c);ED.part={t:'op',w:ED.part.w,i:l.length-1}}));
   on('opDel','click',delPart);
+  on('opClr','click',()=>edit(q=>{delete q.op[ED.wall];if(!Object.keys(q.op).length)delete q.op;ED.part=null}));
   const curW=()=>o().wo[ED.part.w][ED.part.i];
   on('wX','input',e=>{curW().x=+e.target.value;$('wXn').value=e.target.value;applyB(b);buildSel();overlay()});
   on('wX','change',e=>{const v=+e.target.value;edit(()=>curW().x=v)});on('wXn','change',e=>edit(()=>curW().x=r2(+e.target.value||0)));
   const wNum=(id,k,min)=>on(id,'change',e=>edit(()=>{if(+e.target.value>=min)curW()[k]=+e.target.value}));
-  wNum('wY','y',.3);wNum('wW','w',.3);wNum('wH','h',.3);
+  wNum('wW','w',.3);
+  /* spodní hrana okna se měří od terénu u stěny pod oknem; při změně výšky okna zůstává spodní hrana na místě */
+  on('wY','change',e=>{const v=e.target.value;if(v===''||+v<0)return;edit(()=>{const w=curW(),E=edgeOf(b,ED.part.w);w.y=r2(+v+w.h/2+opBase(b,E,w.x)-b.y0)})});
+  on('wH','change',e=>{const v=+e.target.value;if(!(v>=.3))return;edit(()=>{const w=curW(),bot=w.y-w.h/2;w.h=v;w.y=r2(bot+v/2)})});
   on('wC','change',e=>edit(()=>curW().c=e.target.value));on('wS','change',e=>edit(()=>setK(curW(),'s',e.target.value===''?null:+e.target.value)));
   on('wDup','click',()=>edit(q=>{const l=q.wo[ED.part.w],c=Object.assign({},curW());c.x=r2(c.x+c.w+.4);l.push(c);ED.part={t:'win',w:ED.part.w,i:l.length-1}}));
   on('wDel','click',delPart);

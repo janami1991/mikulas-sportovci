@@ -106,10 +106,12 @@ button{cursor:pointer}
 </form></div>
 <div id="zdroj">Mapa © přispěvatelé OpenStreetMap · Terén, adresy, budovy a stromy © ČÚZK (CC BY 4.0)</div>
 <script src="three.min.js"></script>
-<script src="strany.js"></script>
+<script src="strany.js?v=20261128-2245"></script>
 <script type="module">
+/* VERZE = při každém nahrání změnit (stejně jako v index.html) */
+const VERZE='20261128-2245';
 /* editor je jen pro správce (role 3); ukládá do databáze, neuložený koncept drží v prohlížeči */
-const $=id=>document.getElementById(id),load=s=>new Promise((ok,ko)=>{const e=document.createElement('script');e.src=s;e.onload=ok;e.onerror=ko;document.body.appendChild(e)});
+const $=id=>document.getElementById(id),load=s=>new Promise((ok,ko)=>{const e=document.createElement('script');e.src=s+(s.includes('?')?'&':'?')+'v='+VERZE;e.onload=ok;e.onerror=ko;document.body.appendChild(e)});
 const canon=u=>JSON.stringify(Object.assign({},u,{t:0}));
 let db=null;try{db=await import('../db.js')}catch(e){}
 /* strana: přepínač nahoře, mapa a úpravy se načtou pro zvolenou stranu */

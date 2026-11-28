@@ -272,10 +272,12 @@ button.big2{background:transparent}
 <div id="zdroj">Mapa © přispěvatelé OpenStreetMap · Adresy, výšky budov, střechy a stromy © ČÚZK (CC BY 4.0)</div>
 
 <script src="three.min.js"></script>
-<script src="strany.js"></script>
+<script src="strany.js?v=20261128-2245"></script>
 <script type="module">
 /* mapa zvolené strany; úpravy mapy uložené v editoru (databáze); když databáze nejde, zůstane soubor upravy.js (jen Polňák) */
-const load=s=>new Promise((ok,ko)=>{const e=document.createElement('script');e.src=s;e.onload=ok;e.onerror=ko;document.body.appendChild(e)});
+/* VERZE = při každém nahrání změnit → prohlížeč načte všechny skripty nové najednou (ne starý svet.js s novým hra.js) */
+const VERZE='20261128-2245';
+const load=s=>new Promise((ok,ko)=>{const e=document.createElement('script');e.src=s+(s.includes('?')?'&':'?')+'v='+VERZE;e.onload=ok;e.onerror=ko;document.body.appendChild(e)});
 document.getElementById('loading').textContent='Načítám Lidečko – '+STRANA_N+'…';
 await load(STRANA+'.js');if(STRANA==='polnak')await load('upravy.js').catch(()=>{});
 let db=null;
