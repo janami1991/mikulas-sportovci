@@ -30,7 +30,7 @@ const H0=M.start?gyRaw(M.start[0],M.start[1]):0;
 /* terén: DMR + úpravy u trati (gyBase) + vyhlazené cesty (roadAdj) */
 let RDS=[];const RDG=new Map(),RDC=8;
 function gy(x,z){const h=gyBase(x,z);return RDS.length?roadAdj(x,z,h):h}
-function gyBase(x,z){const h=gyRaw(x,z)-H0;if(!RPS.length)return h;if(PODJ.length){const lw=podjLow(x,z);if(lw>0)return h-lw}const s=railNear(x,z,RP_R);if(!s||s.br)return h;
+function gyBase(x,z){const h=gyRaw(x,z)-H0;if(!RPS.length)return h;if(PODJ.length){const lw=podjLow(x,z,h);if(lw>0)return h-lw}const s=railNear(x,z,RP_R);if(!s||s.br)return h;
   const c=s.d<=2.3?0:(s.d-2.3)/1.5;return Math.min(Math.max(h,s.h-c),s.h+c)}   /* u trati násep / zářez */
 /* ===================== TRAŤ: vyhlazený výškový profil, násep/zářez, mosty =====================
    Výška kolejí se nebere bod po bodu z terénu (DMR nemá mosty a má 10m mřížku), ale vyhladí se:
@@ -58,16 +58,27 @@ const rpKey=(i,j)=>i+','+j;
 /* podjezdy: cesta, která vede pod mostem trati, se zahloubí tak, aby pod spodkem mostu bylo aspoň 2,5 m (spodek mostu = kolej − 0,9 m);
    nájezdy ve sklonu 10 %, okraje zářezu svahem 1:1 */
 const PODJ=[],POD_CLR=2.5,POD_DECK=.9,POD_RAMP=.1;
+/* podjezd = jedna cesta pod jednou i více kolejemi (křížení do 30 m od sebe): rovné dno ve výšce nejnižšího požadavku (kolej − 0,9 − 2,5 − 0,2 m)
+   od prvního do posledního křížení ±6 m, pak nájezdy 10 % nahoru k terénu; nikde v podjezdu není kopec */
 (()=>{const spans=RPS.filter(s=>s.br);if(!spans.length)return;
   for(const r of (M.r||[])){const P=r.p;if(!P||P.length<2)continue;let acc=0;const cum=[0];for(let i=1;i<P.length;i++){acc+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);cum.push(acc)}
+    const X=[];
     for(let i=1;i<P.length;i++){const[ax,az]=P[i-1],[bx,bz]=P[i];
       for(const s of spans){const d1x=bx-ax,d1z=bz-az,d2x=s.bx-s.ax,d2z=s.bz-s.az,den=d1x*d2z-d1z*d2x;if(Math.abs(den)<1e-9)continue;
         const t=((s.ax-ax)*d2z-(s.az-az)*d2x)/den,u=((s.ax-ax)*d1z-(s.az-az)*d1x)/den;if(t<0||t>1||u<-.05||u>1.05)continue;
-        const x=ax+d1x*t,z=az+d1z*t,rh=s.ha+(s.hb-s.ha)*clamp(u,0,1),g=gyRaw(x,z)-H0,dep=g-(rh-POD_DECK-POD_CLR-.2);
-        const s0=cum[i-1]+Math.hypot(d1x,d1z)*t;if(dep>.05&&!PODJ.some(q=>q.r===r&&Math.abs(q.s0-s0)<8))PODJ.push({r,cum,s0,dep,hw:(r.w||5)/2+.5,x,z,R:dep/POD_RAMP+12})}}}})();
-function podjLow(x,z){let best=0;for(const q of PODJ){if(Math.abs(x-q.x)>q.R+q.hw+q.dep+2||Math.abs(z-q.z)>q.R+q.hw+q.dep+2)continue;const P=q.r.p;
+        const x=ax+d1x*t,z=az+d1z*t,rh=s.ha+(s.hb-s.ha)*clamp(u,0,1);X.push({s0:cum[i-1]+Math.hypot(d1x,d1z)*t,top:rh-POD_DECK-POD_CLR-.2,g:gyRaw(x,z)-H0,x,z})}}
+    X.sort((a,b)=>a.s0-b.s0);
+    for(let k=0;k<X.length;){let e=k;while(e+1<X.length&&X[e+1].s0-X[e].s0<30)e++;const G=X.slice(k,e+1);k=e+1;
+      const bot=Math.min(...G.map(q=>q.top)),dep=Math.max(...G.map(q=>q.g))-bot;if(dep<=.05)continue;
+      const sA=G[0].s0,sB=G[G.length-1].s0,xm=G.reduce((a,q)=>a+q.x,0)/G.length,zm=G.reduce((a,q)=>a+q.z,0)/G.length;
+      /* pod náspem bývá v DMR terén zvednutý → cesta pod mostem vede přímo mezi výškami cesty 18 m před a za tratí (bez hrbolu) */
+      const L=18,at=s=>{s=clamp(s,0,cum[cum.length-1]);for(let i=1;i<P.length;i++)if(s<=cum[i]||i===P.length-1){const f=clamp((s-cum[i-1])/((cum[i]-cum[i-1])||1),0,1);return gyRaw(P[i-1][0]+(P[i][0]-P[i-1][0])*f,P[i-1][1]+(P[i][1]-P[i-1][1])*f)-H0}};
+      const lA=sA-L,lB=sB+L,hA=at(lA),hB=at(lB);
+      PODJ.push({r,cum,sA,sB,bot,dep,lA,lB,hA,hB,hw:(r.w||5)/2+.5,x:xm,z:zm,R:Math.max(dep/POD_RAMP+12,L+6)+(sB-sA)/2+6})}}})();
+function podjLow(x,z,h){let best=0;for(const q of PODJ){const E=q.R+q.hw+q.dep+2;if(Math.abs(x-q.x)>E||Math.abs(z-q.z)>E)continue;const P=q.r.p;
     let bd=1e9,bs=0;for(let i=1;i<P.length;i++){const c=closestOnSeg(x,z,P[i-1][0],P[i-1][1],P[i][0],P[i][1]),d=Math.hypot(x-c[0],z-c[1]);if(d<bd){bd=d;bs=q.cum[i-1]+(q.cum[i]-q.cum[i-1])*c[2]}}
-    const along=Math.max(0,q.dep-POD_RAMP*Math.max(0,Math.abs(bs-q.s0)-6));if(along<=0)continue;const lw=bd<=q.hw?along:Math.max(0,along-(bd-q.hw));if(lw>best)best=lw}return best}
+    const out=bs<q.sA-6?q.sA-6-bs:bs>q.sB+6?bs-(q.sB+6):0;let tc=q.bot+POD_RAMP*out;
+    if(bs>q.lA&&bs<q.lB)tc=Math.min(tc,q.hA+(q.hB-q.hA)*(bs-q.lA)/(q.lB-q.lA));const target=tc+Math.max(0,bd-q.hw);const lw=h-target;if(lw>best)best=lw}return best}
 /* nejbližší úsek trati do vzdálenosti R: {d, h výška kolejí (vyhlazená), br most} */
 function railNear(x,z,R){const l=RPG.get(rpKey(Math.floor(x/RPC),Math.floor(z/RPC)));if(!l)return null;let best=null,bd=R;
   for(const s of l){const t=clamp((x-s.ax)*s.ux+(z-s.az)*s.uz,0,s.l),qx=s.ax+s.ux*t,qz=s.az+s.uz*t,d=Math.hypot(x-qx,z-qz);if(d<bd){bd=d;const f=t/s.l;best={d,h:s.ha+(s.hb-s.ha)*f,br:f<.5?s.bra:s.brb,s}}}return best}
@@ -113,7 +124,7 @@ M.r=roadsEff();
     for(let i=1;i<P.length;i++){const[ax,az]=P[i-1],[bx,bz]=P[i],L=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.ceil(L/2));
       for(let j=(i===1?0:1);j<=n;j++){const t=j/n,x=ax+(bx-ax)*t,z=az+(bz-az)*t;S.push({x,z,r,hw,d:gyBase(x,z),j})}}}
   if(!S.length)return;const SG=new Map(),C=8;S.forEach((s,i)=>{const k=Math.floor(s.x/C)+','+Math.floor(s.z/C);if(!SG.has(k))SG.set(k,[]);SG.get(k).push(i)});
-  const sig=5,R=12;for(const s of S){let a=0,b=0;for(let gx=Math.floor((s.x-R)/C);gx<=Math.floor((s.x+R)/C);gx++)for(let gz=Math.floor((s.z-R)/C);gz<=Math.floor((s.z+R)/C);gz++){const l=SG.get(gx+','+gz);if(l)for(const i of l){const t=S[i],dd=(t.x-s.x)**2+(t.z-s.z)**2;if(dd>R*R)continue;const w=Math.exp(-dd/(2*sig*sig));a+=w*t.d;b+=w}}s.h=a/b}
+  const sig=5,R=12;for(const s of S){let a=0,b=0;for(let gx=Math.floor((s.x-R)/C);gx<=Math.floor((s.x+R)/C);gx++)for(let gz=Math.floor((s.z-R)/C);gz<=Math.floor((s.z+R)/C);gz++){const l=SG.get(gx+','+gz);if(l)for(const i of l){const t=S[i],dd=(t.x-s.x)**2+(t.z-s.z)**2;if(dd>R*R)continue;if(t.r!==s.r&&Math.abs(t.d-s.d)>.8)continue;const w=Math.exp(-dd/(2*sig*sig));a+=w*t.d;b+=w}}s.h=a/b}
   for(let i=1;i<S.length;i++){const A=S[i-1],B=S[i];if(A.r!==B.r)continue;const l=Math.hypot(B.x-A.x,B.z-A.z);if(l<.01)continue;const M2=A.hw+3.2;
     const sg={ax:A.x,az:A.z,ux:(B.x-A.x)/l,uz:(B.z-A.z)/l,l,ha:A.h,hb:B.h,hw:A.hw};RDS.push(sg);
     for(let gx=Math.floor((Math.min(A.x,B.x)-M2)/RDC);gx<=Math.floor((Math.max(A.x,B.x)+M2)/RDC);gx++)for(let gz=Math.floor((Math.min(A.z,B.z)-M2)/RDC);gz<=Math.floor((Math.max(A.z,B.z)+M2)/RDC);gz++){
