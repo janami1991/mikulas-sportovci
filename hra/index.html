@@ -284,7 +284,7 @@ button.big2{background:transparent}
 <script type="module">
 /* mapa zvolené strany; úpravy mapy uložené v editoru (databáze); když databáze nejde, zůstane soubor upravy.js (jen Polňák) */
 /* VERZE = při každém nahrání změnit → prohlížeč načte všechny skripty nové najednou (ne starý svet.js s novým hra.js) */
-const VERZE='20261201-1130';
+const VERZE='20261201-1015b';
 const load=s=>new Promise((ok,ko)=>{const e=document.createElement('script');e.src=s+(s.includes('?')?'&':'?')+'v='+VERZE;e.onload=ok;e.onerror=ko;document.body.appendChild(e)});
 document.getElementById('loading').textContent='Načítám Lidečko – '+STRANA_N+'…';
 await load(STRANA+'.js');if(STRANA==='polnak')await load('upravy.js').catch(()=>{});

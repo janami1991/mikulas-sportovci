@@ -123,7 +123,7 @@ details.sec details.sec>summary{text-transform:none;letter-spacing:0;font-size:1
 <script src="strany.js?v=20261128-2245"></script>
 <script type="module">
 /* VERZE = při každém nahrání změnit (stejně jako v index.html) */
-const VERZE='20261201-1130';
+const VERZE='20261201-1015b';
 /* editor je jen pro správce (role 3); ukládá do databáze, neuložený koncept drží v prohlížeči */
 const $=id=>document.getElementById(id),load=s=>new Promise((ok,ko)=>{const e=document.createElement('script');e.src=s+(s.includes('?')?'&':'?')+'v='+VERZE;e.onload=ok;e.onerror=ko;document.body.appendChild(e)});
 const canon=u=>JSON.stringify(Object.assign({},u,{t:0}));

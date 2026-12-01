@@ -226,13 +226,17 @@ function dragPart(e){const q=partInfo();if(!q)return;const b=ED.b,o=ov(b);
     const F=roofElFrame(b,q.el),c=roCenter({el:q.el,F});if(!inPoly(c[0],c[1],b.p)||!inPoly(F.x-F.f[0]*.05,F.z-F.f[1]*.05,b.p)){q.el.x=ox;q.el.z=oz}}
   b.ov=o;applyB(b);buildSel();overlay()}
 /* klik na vybraný dům: najde okno, dveře nebo prvek střechy pod myší */
+/* automatická okna stěny → vlastní (první úprava je převezme) */
+function ensureWo(b,i){const q=ov(b);q.wo=q.wo||{};if(!q.wo[i]){const E=edgeOf(b,i);q.wo[i]=wallWins(b,i,E,b.door&&b.door.drawn?b.door:null).map(w=>({x:r2(w.x),y:r2(w.y),w:r2(w.w),h:r2(w.h)}));if(q.ok){delete q.ok[i];if(!Object.keys(q.ok).length)delete q.ok}}b.ov=q;return q.wo[i]}
 function pickPart(e,wall){const b=ED.b,save=ED.part;let best=null,bd=.35;
   const tryP=p=>{ED.part=p;const d=partDistance(e);if(d<bd){bd=d;best=p}};
   (b.ov.ro||[]).forEach((el,i)=>tryP({t:'ro',i}));
   if(wall!==null&&b.ov.wo&&b.ov.wo[wall])b.ov.wo[wall].forEach((w,i)=>tryP({t:'win',w:wall,i}));
+  else if(wall!==null){const E=edgeOf(b,wall);wallWins(b,wall,E,b.door&&b.door.drawn?b.door:null).forEach((w,i)=>{const r=rayWall(e,E);if(!r)return;const d=Math.max(Math.abs(r.along-w.x)-w.w/2,Math.abs(r.y-b.y0-w.y)-w.h/2,0);if(d<bd){bd=d;best={t:'win',w:wall,i,auto:1}}})}
   if(wall!==null&&b.ov.op&&b.ov.op[wall])b.ov.op[wall].forEach((q,i)=>tryP({t:'op',w:wall,i}));
   if(wall!==null&&b.ov.bl&&b.ov.bl[wall])b.ov.bl[wall].forEach((q,i)=>tryP({t:'bl',w:wall,i}));
   if(b.door&&b.door.drawn&&b.door.e===wall)tryP({t:'door'});
+  if(best&&best.auto){snap();ensureWo(b,wall);delete best.auto;refreshHouse()}
   ED.part=best;return best}
 function findHouses(q){q=q.trim().toLowerCase().replace(/^č\.?\s*(p|ev)\.?\s*/,'');if(!q)return[];
   return B.filter(b=>b.adr&&b.adr.toLowerCase().split(',').some(a=>{const t=a.trim();return t.endsWith(' '+q)||t===q})).slice(0,20)}
@@ -280,10 +284,9 @@ function panelDum(){const b=ED.b;
       ${num('chA',`Na začátku – roh ${j+1} (m)`,cornerH(b,j).toFixed(2),.05,.5,40)}${num('chB',`Na konci – roh ${i+1} (m)`,cornerH(b,i).toFixed(2),.05,.5,40)}${num('chW','Celá stěna (m)','',.05,.5,40,'obě strany')}
       <div class="btns">${hasCH(b)?'<button class="btn" id="chDef" type="button">Všechny rohy na výšku domu</button>':''}</div>`);
     ws+=S('st_pruh','Průhlednost',`${sel('sTw','Celá stěna',[['','plná'],['s','sklo (průhledná)'],['n','bez stěny (neviditelná)']],tw)}<div class="note">Průhledný jen kus stěny: v sekci Otvory a průchody přidej otvor a zvol typ „Průhledný“.</div>`);
-    let wh=sel('sWinMode','Okna na stěně',[['a','automaticky'],['c','vlastní rozmístění']],cust?'c':'a');
-    if(!cust)wh+=sel('sWin','Počet oken',[['','automaticky'],...[0,1,2,3,4,5,6,7,8].map(k=>[k,k])],o.ok&&o.ok[i]!==undefined?o.ok[i]:'');
-    else{wh+=`<div class="list">${cust.map((w,k)=>`<button type="button" data-selwin="${k}" aria-pressed="${P&&P.t==='win'&&P.w===i&&P.i===k}">${w.k==='v'?'Vrata':'Okno'} ${k+1} · ${(+w.w).toFixed(1)}×${(+w.h).toFixed(1)} m</button>`).join('')}</div>
-      <div class="btns"><button class="btn" id="wAdd" type="button">+ Okno</button><button class="btn" id="wAddV" type="button">+ Sekční vrata</button>${gableTop(b,E,E.l/2)>b.h+.6?'<button class="btn" id="wAddG" type="button">+ Okno do štítu</button>':''}</div>`;
+    const wl=cust||wallWins(b,i,E,drawn?door:null);
+    let wh='';{wh+=`${cust?'':'<div class="note">Okna jsou zatím rozmístěná automaticky. Klikni na okno (v seznamu nebo ve 3D) a uprav ho.</div>'}<div class="list">${wl.map((w,k)=>`<button type="button" data-selwin="${k}" aria-pressed="${P&&P.t==='win'&&P.w===i&&P.i===k}">${w.k==='v'?'Vrata':'Okno'} ${k+1} · ${(+w.w).toFixed(1)}×${(+w.h).toFixed(1)} m</button>`).join('')}</div>
+      <div class="btns"><button class="btn" id="wAdd" type="button">+ Okno</button><button class="btn" id="wAddV" type="button">+ Sekční vrata</button>${gableTop(b,E,E.l/2)>b.h+.6?'<button class="btn" id="wAddG" type="button">+ Okno do štítu</button>':''}${cust?'<button class="btn" id="wAuto" type="button">Vrátit automatická okna</button>':''}</div>`;
       if(P&&P.t==='win'&&P.w===i&&cust[P.i]){const w=cust[P.i];
         wh+=`<div class="info">${w.k==='v'?'Vrata':'Okno'} ${P.i+1} – táhni po stěně myší.</div>
         ${sel('wK','Typ',[['o','Okno'],['v','Sekční vrata']],w.k||'o')}${w.k==='v'?'':sel('wP','Příčky',[['','podle domu'],...Object.entries(WIN_P)],w.p||'')}
@@ -393,7 +396,7 @@ function bindDum2(b){const on=(id,ev,f)=>{const el=$(id);if(el)el.addEventListen
   const curW=()=>o().wo[ED.part.w][ED.part.i];
   on('wK','change',e=>edit(()=>{const w=curW(),E=edgeOf(b,ED.part.w);if(e.target.value==='v'){w.k='v';if(w.w<2)w.w=2.5;if(w.h<1.9)w.h=2.2;w.y=r2(opBase(b,E,w.x)-b.y0+w.h/2+.02);delete w.p}else delete w.k}));
   on('wP','change',e=>edit(()=>setK(curW(),'p',e.target.value)));
-  on('wAddV','click',()=>edit(q=>{const E=edgeOf(b,i),l=q.wo[i],w={x:r2(E.l/2),w:2.5,h:2.2,k:'v'};w.y=r2(opBase(b,E,w.x)-b.y0+w.h/2+.02);l.push(w);ED.part={t:'win',w:i,i:l.length-1}}));
+  on('wAddV','click',()=>edit(q=>{const E=edgeOf(b,i),l=ensureWo(b,i),w={x:r2(E.l/2),w:2.5,h:2.2,k:'v'};w.y=r2(opBase(b,E,w.x)-b.y0+w.h/2+.02);l.push(w);ED.part={t:'win',w:i,i:l.length-1}}));
   /* otvor: typ */
   on('opT','change',e=>edit(()=>{const q=o().op[ED.part.w][ED.part.i];if(e.target.value==='z')delete q.t;else q.t=e.target.value;if(q.t==='p')delete q.z}));
   /* balkony na stěně */
@@ -468,13 +471,10 @@ function bindDum(){const b=ED.b,on=(id,ev,f)=>{const el=$(id);if(el)el.addEventL
   on('eDup','click',()=>edit(q=>{const c=JSON.parse(JSON.stringify(curEl()));c.x=r2(c.x+1.5);q.ro.push(c);ED.part={t:'ro',i:q.ro.length-1}}));
   on('eDel','click',delPart);
   /* okna na vybrané stěně */
-  on('sWinMode','change',e=>edit(q=>{q.wo=q.wo||{};if(e.target.value==='c'){const E=edgeOf(b,ED.wall);
-      q.wo[ED.wall]=wallWins(b,ED.wall,E,b.door&&b.door.drawn?b.door:null).map(w=>({x:r2(w.x),y:r2(w.y),w:r2(w.w),h:r2(w.h)}));if(q.ok)delete q.ok[ED.wall];
-      ED.part=q.wo[ED.wall].length?{t:'win',w:ED.wall,i:0}:null}else{delete q.wo[ED.wall];ED.part=null}}));
-  on('sWin','change',e=>edit(q=>{q.ok=q.ok||{};if(e.target.value==='')delete q.ok[ED.wall];else q.ok[ED.wall]=+e.target.value}));
-  document.querySelectorAll('[data-selwin]').forEach(el=>el.onclick=()=>{ED.part={t:'win',w:ED.wall,i:+el.dataset.selwin};render()});
-  on('wAddG','click',()=>edit(q=>{const E=edgeOf(b,ED.wall),l=q.wo[ED.wall],gt=gableTop(b,E,E.l/2);l.push({x:r2(E.l/2),y:r2(b.h+(gt-b.h)*.45),w:.8,h:.7});ED.part={t:'win',w:ED.wall,i:l.length-1}}));
-  on('wAdd','click',()=>edit(q=>{const E=edgeOf(b,ED.wall),l=q.wo[ED.wall];l.push({x:r2(E.l/2),y:r2(Math.min(1.9,b.h/2)),w:1.1,h:1.2});ED.part={t:'win',w:ED.wall,i:l.length-1}}));
+  on('wAuto','click',()=>edit(q=>{if(q.wo){delete q.wo[ED.wall];if(!Object.keys(q.wo).length)delete q.wo}ED.part=null}));
+  document.querySelectorAll('[data-selwin]').forEach(el=>el.onclick=()=>{const k=+el.dataset.selwin;if(!(b.ov.wo&&b.ov.wo[ED.wall]))edit(()=>{ensureWo(b,ED.wall)});ED.part={t:'win',w:ED.wall,i:k};render()});
+  on('wAddG','click',()=>edit(q=>{const E=edgeOf(b,ED.wall),l=ensureWo(b,ED.wall),gt=gableTop(b,E,E.l/2);l.push({x:r2(E.l/2),y:r2(b.h+(gt-b.h)*.45),w:.8,h:.7});ED.part={t:'win',w:ED.wall,i:l.length-1}}));
+  on('wAdd','click',()=>edit(q=>{const E=edgeOf(b,ED.wall),l=ensureWo(b,ED.wall);l.push({x:r2(E.l/2),y:r2(Math.min(1.9,b.h/2)),w:1.1,h:1.2});ED.part={t:'win',w:ED.wall,i:l.length-1}}));
   document.querySelectorAll('[data-selop]').forEach(el=>el.onclick=()=>{ED.part={t:'op',w:ED.wall,i:+el.dataset.selop};render()});
   on('opAdd','click',()=>edit(q=>{const E=edgeOf(b,ED.wall);q.op=q.op||{};const l=q.op[ED.wall]=q.op[ED.wall]||[],w=r2(Math.min(2.6,E.l*.6));
     /* nový otvor na volné místo (ne přes existující) */let x=E.l/2;for(let k=0;k<20&&l.some(o=>Math.abs((+o.x||0)-x)<((+o.w||2)+w)/2);k++)x+=(k%2?-1:1)*(k+1)*(w+.4)/2;if(x<w/2||x>E.l-w/2)x=E.l/2;
