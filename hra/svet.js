@@ -340,10 +340,14 @@ const GARAGE=['garage','shed','garages'];
 function roofO(b,q,k){const v=q&&q[k]!==undefined&&q[k]!==''&&q[k]!==null?q[k]:b.ov[k];return v!==undefined&&v!==''&&v!==null&&isFinite(+v)?Math.max(0,+v):.45}
 /* výška stěny v rohu i (ov.ch = {roh: výška nad patou domu}); stěna i vede z rohu i-1 do rohu i */
 function cornerH(b,i){const c=b.ov.ch,v=c&&c[i];return v!==undefined&&v!==null&&v!==''&&isFinite(+v)?Math.max(.5,+v):b.h}
-function hasCH(b){const c=b.ov.ch;if(!c)return false;for(const k in c)if(+k<b.p.length&&c[k]!==''&&c[k]!==null&&isFinite(+c[k]))return true;return false}
+const isNum=v=>v!==undefined&&v!==null&&v!==''&&isFinite(+v);
+function hasCH(b){const c=b.ov.ch,w=b.ov.wh;if(c)for(const k in c)if(+k<b.p.length&&isNum(c[k]))return true;if(w)for(const k in w)if(+k<b.p.length&&Array.isArray(w[k]))return true;return false}
+/* výška stěny i na začátku a na konci (m nad patou): ov.wh = {stěna:[začátek, konec]} jen pro tuto stěnu (na rozhraní se sousední vznikne schod), jinak výška rohu */
+function wallEnds(b,i){const n=b.p.length,w=b.ov.wh&&b.ov.wh[i];return [w&&isNum(w[0])?Math.max(.5,+w[0]):cornerH(b,(i-1+n)%n),w&&isNum(w[1])?Math.max(.5,+w[1]):cornerH(b,i)]}
 /* rovina, podle které se střecha nakloní, když mají stěny různé výšky (nejmenší čtverce přes rohy) */
-function roofPlane(b){if(!hasCH(b))return null;let n=0,X=0,Z=0,Y=0,XX=0,ZZ=0,XZ=0,XY=0,ZY=0;
-  b.p.forEach(([x,z],i)=>{const dx=x-b.cx,dz=z-b.cz,dy=cornerH(b,i)-b.h;n++;X+=dx;Z+=dz;Y+=dy;XX+=dx*dx;ZZ+=dz*dz;XZ+=dx*dz;XY+=dx*dy;ZY+=dz*dy});
+function roofPlane(b){if(!+b.ov.rt||!hasCH(b))return null;const n0=b.p.length;   /* jen když je zapnuté „Naklonit střechu podle stěn“ (ov.rt) */
+  let n=0,X=0,Z=0,Y=0,XX=0,ZZ=0,XZ=0,XY=0,ZY=0;
+  b.p.forEach(([x,z],i)=>{const dx=x-b.cx,dz=z-b.cz,dy=(wallEnds(b,i)[1]+wallEnds(b,(i+1)%n0)[0])/2-b.h;n++;X+=dx;Z+=dz;Y+=dy;XX+=dx*dx;ZZ+=dz*dz;XZ+=dx*dz;XY+=dx*dy;ZY+=dz*dy});
   const A=[[n,X,Z],[X,XX,XZ],[Z,XZ,ZZ]],r=[Y,XY,ZY],det=m=>m[0][0]*(m[1][1]*m[2][2]-m[1][2]*m[2][1])-m[0][1]*(m[1][0]*m[2][2]-m[1][2]*m[2][0])+m[0][2]*(m[1][0]*m[2][1]-m[1][1]*m[2][0]);
   const D=det(A);if(Math.abs(D)<1e-9)return {a:Y/n,gx:0,gz:0,cx:b.cx,cz:b.cz};const col=j=>A.map((row,i)=>row.map((v,k)=>k===j?r[i]:v));
   return {a:det(col(0))/D,gx:det(col(1))/D,gz:det(col(2))/D,cx:b.cx,cz:b.cz}}
@@ -430,7 +434,7 @@ function opBase(b,E,x){return gyC(E.ax+E.dx*x+E.nx*.3,E.az+E.dz*x+E.nz*.3)}
 /* otvory (ov.op) jako seznam s polohou na stěně: {e, u0,u1 (od kraje), y0,y1 (absolutní výška), z hloubka zapuštění, t typ, c, j}
    typ t: z = zapuštěný (výchozí), p = průchod skrz (bez zadní plochy), s = sklo (průhledný kus stěny), n = neviditelný kus stěny */
 const OP_T={z:'Zapuštěný (výklenek)',p:'Průchod skrz zeď',s:'Průhledný – sklo',n:'Průhledný – bez stěny'};
-function wallTopAt(b,i,u){const n=b.p.length,E=edgeOf(b,i),a=b.y0+cornerH(b,(i-1+n)%n),c=b.y0+cornerH(b,i);return a+(c-a)*clamp(u/E.l,0,1)}
+function wallTopAt(b,i,u){const E=edgeOf(b,i),[a,c]=wallEnds(b,i);return b.y0+a+(c-a)*clamp(u/E.l,0,1)}
 /* hloubka domu od stěny dovnitř (pro průchod skrz) */
 function depthAcross(b,E,x){const px=E.ax+E.dx*x-E.nx*.05,pz=E.az+E.dz*x-E.nz*.05;let d=.25;while(d<80&&inPoly(px-E.nx*d,pz-E.nz*d,b.p))d+=.25;return d}
 function opList(b){const o=b.ov.op,L=[];if(!o)return L;
@@ -443,12 +447,12 @@ function opList(b){const o=b.ov.op,L=[];if(!o)return L;
 function opAt(OPS,i,x,Y){if(!OPS||!OPS.length)return null;for(const o of OPS)if(o.e===i&&x>=o.u0-.01&&x<=o.u1+.01&&Y>=o.y0-.01&&Y<=o.y1+.01)return o;return null}
 /* stěny po jedné (s dírami pro otvory, vlastní výškou v rozích, barvou a průhledností) + vnitřek otvoru + horní plocha */
 function wallsWithHoles(b,base,OPS,wall,roofC,glz){const out=[],P=b.p,n=P.length,ov=b.ov,cc=(c,k,A)=>{for(let q=0;q<k;q++)A.push(c.r,c.g,c.b)};
-  const topAt=i=>b.y0+cornerH(b,(i+n)%n),V2=P.map(([x,z])=>new THREE.Vector2(x,-z)),capT=THREE.ShapeUtils.triangulateShape(V2,[]);
+  const topAt=i=>{const k=(i+n)%n;return b.y0+Math.min(wallEnds(b,k)[1],wallEnds(b,(k+1)%n)[0])},V2=P.map(([x,z])=>new THREE.Vector2(x,-z)),capT=THREE.ShapeUtils.triangulateShape(V2,[]);
   const cap=(yf,c)=>{const pos=[],col=[];for(const t of capT)for(const k of t){pos.push(P[k][0],yf(k),P[k][1]);col.push(c.r,c.g,c.b)}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();out.push(g)};
   cap(k=>topAt(k),roofC);
   const pos=[],col=[],tw=ov.tw||{},wc=ov.wc||{};let see=false;
-  for(let i=0;i<n;i++){const E=edgeOf(b,i),tA=topAt(i-1),tB=topAt(i),W=(u,y,d)=>[E.ax+E.dx*u+E.nx*(d||0),y,E.az+E.dz*u+E.nz*(d||0)],wcol=wc[i]?new THREE.Color(wc[i]):wall;
+  for(let i=0;i<n;i++){const E=edgeOf(b,i),we=wallEnds(b,i),tA=b.y0+we[0],tB=b.y0+we[1],W=(u,y,d)=>[E.ax+E.dx*u+E.nx*(d||0),y,E.az+E.dz*u+E.nz*(d||0)],wcol=wc[i]?new THREE.Color(wc[i]):wall;
     if(tw[i]==='s'){glz.push(...W(0,base),...W(E.l,base),...W(E.l,tB),...W(0,base),...W(E.l,tB),...W(0,tA));see=true;continue}
     if(tw[i]==='n'){see=true;continue}
     const ops=OPS.filter(o=>o.e===i);

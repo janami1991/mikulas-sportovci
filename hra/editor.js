@@ -58,6 +58,14 @@ function overlay(){over.clear();handles=[];
     P.forEach(([x,z],i)=>{const m=new THREE.Mesh(hGeo,i===ED.vi?hSel:hMat);m.position.set(x,hy(x,z)+.3,z);m.userData.h={i};m.renderOrder=21;over.add(m);handles.push(m)});
     for(let i=1;i<=P.length;i++){if(i===P.length&&!cl)break;const q=P[i%P.length],x=(P[i-1][0]+q[0])/2,z=(P[i-1][1]+q[1])/2,m=new THREE.Mesh(hGeo,hMid);m.position.set(x,hy(x,z)+.3,z);m.userData.h={mid:i};m.renderOrder=21;over.add(m);handles.push(m);
       if(cl){const L=Math.hypot(q[0]-P[i-1][0],q[1]-P[i-1][1]),sp=fpLabel(L.toFixed(2)+' m');sp.position.set(x,hy(x,z)+1.2,z);over.add(sp)}}}
+  if(ED.b&&ED.tab==='dum'){const b=ED.b,n=b.p.length,pos=[];for(const i of divCorners(b)){const[x,z]=b.p[i],t=b.y0+Math.max(wallEnds(b,i)[1],wallEnds(b,(i+1)%n)[0]);pos.push(x,gyC(x,z)-.1,z,x,t+.05,z)}
+    if(pos.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));const l=new THREE.LineSegments(g,lineMat(0xff8a00));l.renderOrder=23;over.add(l)}}
+  if(ED.grid&&ED.b&&((ED.line&&ED.line.fp)||(ED.draw&&ED.draw.fp))){const b=ED.b,a=ED.fpAng||0,ux=Math.cos(a),uz=Math.sin(a),y=b.gmin+.03,pos=[];let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;
+    for(const[x,z]of b.p){const u=x*ux+z*uz,v=-x*uz+z*ux;u0=Math.min(u0,u);u1=Math.max(u1,u);v0=Math.min(v0,v);v1=Math.max(v1,v)}
+    u0=Math.floor(u0/.5)*.5-6;u1=Math.ceil(u1/.5)*.5+6;v0=Math.floor(v0/.5)*.5-6;v1=Math.ceil(v1/.5)*.5+6;const P2=(u,v)=>[u*ux-v*uz,y,u*uz+v*ux];
+    for(let u=u0;u<=u1+1e-6;u+=.5)pos.push(...P2(u,v0),...P2(u,v1));for(let v=v0;v<=v1+1e-6;v+=.5)pos.push(...P2(u0,v),...P2(u1,v));
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));const m=new THREE.LineBasicMaterial({color:0x8a9099,transparent:true,opacity:.45,depthTest:false});const l=new THREE.LineSegments(g,m);l.renderOrder=18;over.add(l)}
+  if(FPG.length&&ED.b){const y=ED.b.gmin+.06,pos=[];for(const[A,Bq]of FPG)pos.push(A[0],y,A[1],Bq[0],y,Bq[1]);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));const l=new THREE.LineSegments(g,lineMat(0x4fc3f7));l.renderOrder=24;over.add(l)}
   if(GZ.on)gzOverlay();
   if(ED.draw&&ED.draw.pts.length)over.add(poly3(ED.draw.pts.concat(ED.draw.hover?[ED.draw.hover]:[]),roadH,false,0x4fc3f7))}
 function scaleHandles(){if(GZ.on)gzScale();const s=Math.max(.25,camera.position.distanceTo(new THREE.Vector3(orbit.x,groundH(orbit.x,orbit.z),orbit.z))*.009);for(const h of handles){if(h.userData.gz)continue;h.scale.setScalar(h.userData.h&&h.userData.h.mid?s*.7:s)}}
@@ -72,7 +80,7 @@ function houseMeshes(){const l=[];for(const g of[houseGroup,selGroup])g.traverse
 function nearestRoad(x,z){let best=null,bd=1e9;for(const r of M.r){for(let i=1;i<r.p.length;i++){const q=closestOnSeg(x,z,r.p[i-1][0],r.p[i-1][1],r.p[i][0],r.p[i][1]),d=Math.hypot(x-q[0],z-q[1])-Math.max(1.6,r.w)/2;if(d<bd){bd=d;best=r}}}return bd<2.5?best:null}
 
 function click(e){
-  if(ED.draw){const p=pickGround(e);if(p){ED.draw.pts.push(p);overlay();hint()}return}
+  if(ED.draw){let p=pickGround(e);if(p&&ED.draw.fp)p=fpSnap(p,ED.draw.pts.concat([p]),ED.draw.pts.length,false,e.altKey);if(p){ED.draw.pts.push(p);overlay();hint()}return}
   if(ED.place){const p=pickGround(e);if(!p)return;snap();const k=ED.place,o={id:'o'+Date.now().toString(36)+Math.floor(Math.random()*99),k,x:p[0],z:p[1],rot:0};
     if(k==='model')o.m=ED.placeModel;UPR.o.push(o);updateObject(o);buildCollision();changed();ED.obj=o;ED.place=null;render();return}
   if(ED.tab==='dum'){
@@ -82,7 +90,7 @@ function click(e){
       o.ro.push(el);ED.part={t:'ro',i:o.ro.length-1};ED.placeRo=null;refreshHouse();render();return}
     const hit=pickList(e,houseMeshes());if(hit){const b=houseAt(hit.point.x,hit.point.z);if(b){const w=distToBuilding(b,hit.point.x,hit.point.z).e;
       /* klik na střechu (plocha s normálou nahoru nad stěnami) → sekce Střecha, jinak stěna */
-      let low=1e9;for(let i=0;i<b.p.length;i++)low=Math.min(low,b.y0+cornerH(b,i));
+      let low=1e9;for(let i=0;i<b.p.length;i++)low=Math.min(low,b.y0+Math.min(...wallEnds(b,i)));
       const roof=hit.face&&Math.abs(hit.face.normal.y)>.35&&hit.point.y>low-.15;
       if(roof){if(b!==ED.b)selectHouse(b,null);ED.wall=null;ED.line=null;openSec('strecha');ED.scrollTo='strecha';
         if(b._RS){const j=b._RS.findIndex(P=>{const u=(hit.point.x-P.cx)*P.ux+(hit.point.z-P.cz)*P.uz,v=(hit.point.x-P.cx)*P.vx+(hit.point.z-P.cz)*P.vz;return u>=P.u0&&u<=P.u1&&v>=P.v0&&v<=P.v1});if(j>=0){ED.rp=j;openSec('sr_dily')}}
@@ -126,12 +134,12 @@ canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture&&(()=>{try{ca
         drag={type:'lm',dx:lp[0]-(g?g[0]:lp[0]),dz:lp[1]-(g?g[1]:lp[1]),moved:false};render();return}}}
   drag={type:e.button===2||e.shiftKey?'pan':'rot',x:e.clientX,y:e.clientY}});
 canvas.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);
-  if(ED.draw){const g=pickGround(e);ED.draw.hover=g;overlay()}
+  if(ED.draw){let g=pickGround(e);if(g&&ED.draw.fp)g=fpSnap(g,ED.draw.pts.concat([g]),ED.draw.pts.length,false,e.altKey);ED.draw.hover=g;overlay()}
   if(!p)return;
   if(pinch&&ptrs.size===2){p.x=e.clientX;p.y=e.clientY;const[a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);orbit.dist=clamp(pinch.dist*pinch.d/Math.max(20,d),8,600);
     const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;pan(mx-pinch.mx,my-pinch.my);pinch.mx=mx;pinch.my=my;return}
   p.x=e.clientX;p.y=e.clientY;if(!drag)return;
-  if(drag.type==='v'){const g=pickGround(e);if(g){const old=ED.line.pts[ED.vi];ED.line.pts[ED.vi]=old&&old.length>2?[g[0],g[1],old[2]]:g;ED.line.live();overlay()}return}
+  if(drag.type==='v'){let g=pickGround(e);if(g&&ED.line.fp)g=fpSnap(g,ED.line.pts,ED.vi,true,e.altKey);if(g){const old=ED.line.pts[ED.vi];ED.line.pts[ED.vi]=old&&old.length>2?[g[0],g[1],old[2]]:g;ED.line.live();overlay()}return}
   if(drag.type==='tr'){const g=pickGround(e);if(g){drag.moved=true;UPR.tm[treeKey(ED.tree)]=[r1(g[0]+drag.dx),r1(g[1]+drag.dz)];treeLive()}return}
   if(drag.type==='lm'){const g=pickGround(e);if(g){drag.moved=true;UPR.lm[ED.lamp]=[r1(g[0]+drag.dx),r1(g[1]+drag.dz)];lampLive()}return}
   if(drag.type==='fo'){const g=pickGround(e);if(g&&drag.g0&&Math.hypot(g[0]-drag.g0[0],g[1]-drag.g0[1])>.2){const c=osmToOwn(drag.osm);selectObj(c);drag={type:'f',g0:drag.g0,p0:c.p.map(q=>q.slice()),moved:true}}return}
@@ -148,7 +156,7 @@ function pan(dx,dy){const k=orbit.dist*.0016,s=Math.sin(orbit.yaw),c=Math.cos(or
   const bx=M.box;orbit.x=clamp(orbit.x,bx[0]-150,bx[2]+150);orbit.z=clamp(orbit.z,bx[1]-150,bx[3]+150)}
 function endPtr(e){const wasPinch=!!pinch;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;
   if(drag&&drag.type==='gz'){gzUp(drag.moved)}
-  else if(drag&&drag.type==='v'){ED.line.done();changed();render()}
+  else if(drag&&drag.type==='v'){FPG=[];ED.line.done();changed();render()}
   else if(drag&&(drag.type==='tr'||drag.type==='lm')){if(drag.moved){if(drag.type==='tr')buildTrees();else buildLamps();changed()}else undo.pop();render()}
   else if(drag&&drag.type==='fo'){render()}
   else if(drag&&(drag.type==='o'||drag.type==='f')){if(drag.moved){updateObject(ED.obj);buildCollision();changed()}else undo.pop();render()}
@@ -171,7 +179,7 @@ addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 
 /* ===================== DŮM ===================== */
 function ov(b){return UPR.b[b.id]||(UPR.b[b.id]={})}
-function cleanOv(id){const o=UPR.b[id];if(o){for(const k of Object.keys(o))if(o[k]===undefined||o[k]==='')delete o[k];for(const k of['wc','tw','ch','bl','gs','pp','op'])if(o[k]&&typeof o[k]==='object'&&!Object.keys(o[k]).length)delete o[k];if(o.ok&&!Object.keys(o.ok).length)delete o.ok;
+function cleanOv(id){const o=UPR.b[id];if(o){for(const k of Object.keys(o))if(o[k]===undefined||o[k]==='')delete o[k];for(const k of['wc','tw','ch','wh','bl','gs','pp','op'])if(o[k]&&typeof o[k]==='object'&&!Object.keys(o[k]).length)delete o[k];if(o.ok&&!Object.keys(o.ok).length)delete o.ok;
   if(o.wo&&!Object.keys(o.wo).length)delete o.wo;if(o.ro&&!o.ro.length)delete o.ro;if(!Object.keys(o).length)delete UPR.b[id]}}
 function selectHouse(b,wall){if(ED.b!==b){ED.b=b;ED.part=null;ED.moveH=false;buildHouses(b)}ED.wall=wall===undefined?null:wall;ED.line=null;ED.vi=-1;render()}
 /* po změně vlastností vybraného domu; full = přestavět i ostatní (poloha domu ovlivní kolize a cestičky) */
@@ -228,6 +236,9 @@ function dragPart(e){const q=partInfo();if(!q)return;const b=ED.b,o=ov(b);
 /* klik na vybraný dům: najde okno, dveře nebo prvek střechy pod myší */
 /* automatická okna stěny → vlastní (první úprava je převezme) */
 function ensureWo(b,i){const q=ov(b);q.wo=q.wo||{};if(!q.wo[i]){const E=edgeOf(b,i);q.wo[i]=wallWins(b,i,E,b.door&&b.door.drawn?b.door:null).map(w=>({x:r2(w.x),y:r2(w.y),w:r2(w.w),h:r2(w.h)}));if(q.ok){delete q.ok[i];if(!Object.keys(q.ok).length)delete q.ok}}b.ov=q;return q.wo[i]}
+/* dělicí čáry = rohy, kde na sebe navazují dvě stěny ve stejné přímce */
+function divCorners(b){const P=b.p,n=P.length,S2=new Set();for(let i=0;i<n;i++){const a=P[(i-1+n)%n],c=P[i],d=P[(i+1)%n],x1=c[0]-a[0],z1=c[1]-a[1],x2=d[0]-c[0],z2=d[1]-c[1],l1=Math.hypot(x1,z1),l2=Math.hypot(x2,z2);
+  if(l1<.05||l2<.05)continue;const dx=d[0]-a[0],dz=d[1]-a[1],L=Math.hypot(dx,dz);if(x1*x2+z1*z2>0&&Math.abs(dx*(c[1]-a[1])-dz*(c[0]-a[0]))/L<.06)S2.add(i)}return S2}
 function pickPart(e,wall){const b=ED.b,save=ED.part;let best=null,bd=.35;
   const tryP=p=>{ED.part=p;const d=partDistance(e);if(d<bd){bd=d;best=p}};
   (b.ov.ro||[]).forEach((el,i)=>tryP({t:'ro',i}));
@@ -280,9 +291,16 @@ function panelDum(){const b=ED.b;
   if(E){const i=ED.wall,j=(i-1+n)%n,cust=o.wo&&o.wo[i],tw=(o.tw&&o.tw[i])||'',wc=o.wc&&o.wc[i];
     ws+=`<div class="info">Stěna ${i+1} z ${n} · délka ${E.l.toFixed(1)} m · z rohu ${j+1} do rohu ${i+1}</div>`;
     ws+=S('st_barva','Barva',col('cWallI','Barva této stěny',wc||hexOf(wallColor(b)),wc));
-    ws+=S('st_vyska','Výška',`<div class="note">Výška stěny v rozích nad patou domu. Sousední stěny roh sdílejí. Když jsou rohy různě vysoko, střecha se nakloní podle nich.</div>
-      ${num('chA',`Na začátku – roh ${j+1} (m)`,cornerH(b,j).toFixed(2),.05,.5,40)}${num('chB',`Na konci – roh ${i+1} (m)`,cornerH(b,i).toFixed(2),.05,.5,40)}${num('chW','Celá stěna (m)','',.05,.5,40,'obě strany')}
-      <div class="btns">${hasCH(b)?'<button class="btn" id="chDef" type="button">Všechny rohy na výšku domu</button>':''}</div>`);
+    const we=wallEnds(b,i),dc=divCorners(b);
+    ws+=S('st_vyska','Výška',`<div class="note">Výška jen této stěny nad patou domu. Kde se liší od sousední stěny, vznikne schod. Jen část stěny: rozděl ji dělicí čárou (sekce níže).</div>
+      ${num('chA','Na začátku (m)',we[0].toFixed(2),.05,.5,40)}${num('chB','Na konci (m)',we[1].toFixed(2),.05,.5,40)}${num('chW','Celá stěna (m)','',.05,.5,40,'obě strany')}
+      <div class="btns">${o.wh&&o.wh[i]?'<button class="btn" id="chDef" type="button">Výchozí výška stěny</button>':''}${hasCH(b)?'<button class="btn" id="chAll" type="button">Všechny stěny na výšku domu</button>':''}</div>
+      <div class="note">Naklonění střechy podle výšek stěn zapneš v Střecha → Tvar.</div>`);
+    ws+=S('st_del','Dělicí čáry',`<div class="note">Dělicí čára rozdělí stěnu na dvě samostatné části ve stejné přímce – každá má vlastní výšku, barvu, okna, průhlednost a balkony. V 3D je vidět oranžově.</div>
+      <div class="btns"><button class="btn" id="dlAdd" type="button">+ Dělicí čára (v půlce stěny)</button></div>
+      ${dc.has(j)?`<div class="row"><label>Čára na začátku – délka této části (m)</label><input type="number" id="dlA" step="0.05" min="0.2" value="${E.l.toFixed(2)}"></div><div class="btns"><button class="btn warn" id="dlDelA" type="button">Smazat čáru na začátku</button></div>`:''}
+      ${dc.has(i)?`<div class="row"><label>Čára na konci – délka této části (m)</label><input type="number" id="dlB" step="0.05" min="0.2" value="${E.l.toFixed(2)}"></div><div class="btns"><button class="btn warn" id="dlDelB" type="button">Smazat čáru na konci</button></div>`:''}
+      ${dc.has(j)||dc.has(i)?'<div class="note">Čáru posuneš i v Editaci tahem (oranžový bod na čáře) nebo v Půdorysu → Upravit stěny.</div>':''}`);
     ws+=S('st_pruh','Průhlednost',`${sel('sTw','Celá stěna',[['','plná'],['s','sklo (průhledná)'],['n','bez stěny (neviditelná)']],tw)}<div class="note">Průhledný jen kus stěny: v sekci Otvory a průchody přidej otvor a zvol typ „Průhledný“.</div>`);
     const wl=cust||wallWins(b,i,E,drawn?door:null);
     let wh='';{wh+=`${cust?'':'<div class="note">Okna jsou zatím rozmístěná automaticky. Klikni na okno (v seznamu nebo ve 3D) a uprav ho.</div>'}<div class="list">${wl.map((w,k)=>`<button type="button" data-selwin="${k}" aria-pressed="${P&&P.t==='win'&&P.w===i&&P.i===k}">${w.k==='v'?'Vrata':'Okno'} ${k+1} · ${(+w.w).toFixed(1)}×${(+w.h).toFixed(1)} m</button>`).join('')}</div>
@@ -324,7 +342,8 @@ function panelDum(){const b=ED.b;
     rs+=S('sr_tvar','Tvar',`${parts?'<div class="note">Střecha je složená z dílů – tvar každého dílu nastavíš v sekci Díly střechy.</div>':''}
       ${sel('sRoof','Střecha',[['a','Automaticky'],['s','Sedlová'],['v','Valbová'],['u','Pultová'],['p','Plochá']],o.st||'a')}
       ${sel('sRidge',o.st==='u'?'Směr spádu':'Natočení hřebene',[[0,'0°'],[1,'90°'],[2,'180°'],[3,'270°']],+o.ot||0)}
-      ${num('nR','Výška střechy (m)',b.r!==undefined?b.r:'',.1,0,12,'auto')}${sk}`);
+      ${num('nR','Výška střechy (m)',b.r!==undefined?b.r:'',.1,0,12,'auto')}${sk}
+      ${hasCH(b)?`<div class="row"><label>Naklonit střechu podle výšek stěn</label><input type="checkbox" id="rTilt" ${+o.rt?'checked':''}></div>`:''}`);
     rs+=S('sr_pres','Přesahy',`${num('oS','Přesah u štítu (m)',o.os!==undefined?o.os:.45,.05,0,3)}${num('oO','Přesah u okapu (m)',o.oo!==undefined?o.oo:.45,.05,0,3)}<div class="note">Platí pro celou střechu i pro díly (díl může mít vlastní).</div>`);
     rs+=S('sr_poz','Pozice',parts?'<div class="note">U střechy z dílů se poloha nastavuje u každého dílu (sekce Díly střechy, nebo Editace tahem).</div>':`
       ${num('rOx','Posun východ–západ (m)',+o.rox||0,.05,-30,30)}${num('rOz','Posun sever–jih (m)',+o.roz||0,.05,-30,30)}${num('rOy','Posun okapu nahoru/dolů (m)',+o.roy||0,.05,-10,10)}
@@ -385,11 +404,22 @@ function bindDum2(b){const on=(id,ev,f)=>{const el=$(id);if(el)el.addEventListen
   const i=ED.wall,n=b.p.length;
   /* barva vybrané stěny, výška rohů, průhlednost */
   on('cWallI','change',e=>edit(q=>{q.wc=q.wc||{};q.wc[i]=e.target.value}));
-  const setCH=(k,v)=>{const q=o();q.ch=q.ch||{};if(v===null)delete q.ch[k];else q.ch[k]=r2(v);if(!Object.keys(q.ch).length)delete q.ch};
-  on('chA','change',e=>{const v=+e.target.value;if(!(v>=.5))return;edit(()=>setCH((i-1+n)%n,v))});
-  on('chB','change',e=>{const v=+e.target.value;if(!(v>=.5))return;edit(()=>setCH(i,v))});
-  on('chW','change',e=>{const v=+e.target.value;if(!(v>=.5))return;edit(()=>{setCH((i-1+n)%n,v);setCH(i,v)})});
-  on('chDef','click',()=>edit(q=>{delete q.ch}));
+  const setWH=(a,c)=>{const q=o(),cur=wallEnds(b,i);q.wh=q.wh||{};q.wh[i]=[r2(a===null?cur[0]:a),r2(c===null?cur[1]:c)]};
+  on('chA','change',e=>{const v=+e.target.value;if(!(v>=.5))return;edit(()=>setWH(v,null))});
+  on('chB','change',e=>{const v=+e.target.value;if(!(v>=.5))return;edit(()=>setWH(null,v))});
+  on('chW','change',e=>{const v=+e.target.value;if(!(v>=.5))return;edit(()=>setWH(v,v))});
+  on('chDef','click',()=>edit(q=>{if(q.wh){delete q.wh[i];if(!Object.keys(q.wh).length)delete q.wh}}));
+  on('chAll','click',()=>edit(q=>{delete q.wh;delete q.ch}));
+  on('rTilt','change',e=>setHouse('rt',e.target.checked?1:null));
+  /* dělicí čáry */
+  const fpSet=P=>{snap();fpApply(b,fpSnapshot(b),P);refreshHouse(true);renderPanel()};
+  on('dlAdd','click',()=>{const P=b.p.map(q=>q.slice()),a=P[(i-1+n)%n],c=P[i];P.splice(i,0,[(a[0]+c[0])/2,(a[1]+c[1])/2]);fpSet(P);ED.wall=i;render();toast('Stěna rozdělena – vybraná je první část')});
+  const moveDiv=(k,L)=>{const P=b.p.map(q=>q.slice()),E=edgeOf(b,i);if(k===i){const A=P[(i-1+n)%n],nx=P[(i+1)%n],max=Math.hypot(nx[0]-A[0],nx[1]-A[1])-.2;L=clamp(L,.2,max);P[i]=[A[0]+E.dx*L,A[1]+E.dz*L]}
+    else{const Bp=P[i],pv=P[(k-1+n)%n],max=Math.hypot(Bp[0]-pv[0],Bp[1]-pv[1])-.2;L=clamp(L,.2,max);P[k]=[Bp[0]-E.dx*L,Bp[1]-E.dz*L]}fpSet(P)};
+  on('dlA','change',e=>{const L=+e.target.value;if(L>0)moveDiv((i-1+n)%n,L)});
+  on('dlB','change',e=>{const L=+e.target.value;if(L>0)moveDiv(i,L)});
+  const delDiv=k=>{const P=b.p.map(q=>q.slice());P.splice(k,1);if(k<i)ED.wall=(i-1+P.length)%P.length;else ED.wall=Math.min(i,P.length-1);fpSet(P);render()};
+  on('dlDelA','click',()=>delDiv((i-1+n)%n));on('dlDelB','click',()=>delDiv(i));
   on('sTw','change',e=>edit(q=>{q.tw=q.tw||{};if(e.target.value)q.tw[i]=e.target.value;else delete q.tw[i];if(!Object.keys(q.tw).length)delete q.tw}));
   /* okna: typ, příčky, vrata */
   on('sWp','change',e=>setHouse('wp',e.target.value==='k'?null:e.target.value));
@@ -575,7 +605,7 @@ const GZC={x:0xe53935,y:0x43a047,z:0x1e88e5,s:0xfdd835,u:0xff9800,v:0xab47bc},GZ
 const gzGeo=new THREE.SphereGeometry(1,12,10),gzMat=new THREE.MeshBasicMaterial({color:0x00e5ff,depthTest:false}),gzMatS=new THREE.MeshBasicMaterial({color:0xff4081,depthTest:false});
 function gzPoints(){const L=[];
   if(ED.tab==='dum'&&ED.b){const b=ED.b,o=b.ov||{};
-    b.p.forEach(([x,z],i)=>L.push({k:'c',i,pos:[x,b.gmin+.05,z],ax:['x','z'],t:'Roh '+(i+1)}));
+    {const dc=divCorners(b);b.p.forEach(([x,z],i)=>{if(dc.has(i))L.push({k:'dl',i,E:edgeOf(b,i),pos:[x,b.top+.4,z],ax:['s'],t:'Dělicí čára'});else L.push({k:'c',i,pos:[x,b.gmin+.05,z],ax:['x','z'],t:'Roh '+(i+1)})})}
     L.push({k:'h',pos:[b.cx,b.top,b.cz],ax:['y'],t:'Výška stěn'});
     const R=b._R||roofInfo(b);
     if(b._RS)b._RS.forEach((P,j)=>{const dir={u:new THREE.Vector3(P.ux,0,P.uz),v:new THREE.Vector3(P.vx,0,P.vz)},nm='Díl střechy '+(j+1);
@@ -624,7 +654,7 @@ function gzPickAxis(e){const q=GZ.sel,o=new THREE.Vector3(...q.pos),r=canvas.get
     dist=Math.hypot(A[0]+dx*t-mx,A[1]+dy*t-my);if(dist<bd){bd=dist;best=a}}}return best}
 /* výchozí stav před tažením */
 function gzStart(q){const b=ED.b,o=b?ov(b):null;
-  if(q.k==='c')return {S:fpSnapshot(b),P:b.p.map(p=>p.slice())};
+  if(q.k==='c'||q.k==='dl')return {S:fpSnapshot(b),P:b.p.map(p=>p.slice())};
   if(q.k==='h')return {h:b.h};if(q.k==='r')return {r:(b._R||roofInfo(b)).rh};
   if(q.k==='w'){const w=o.wo[q.e][q.j];return {x:+w.x,y:+w.y}}
   if(q.k==='d'){const d=b.door;return {t:d.t,l:d.E.l,e:d.e}}
@@ -639,6 +669,8 @@ function gzStart(q){const b=ED.b,o=b?ov(b):null;
   if(q.k==='tr'){const t=treePos(ED.tree);return {x:+t[0],z:+t[1]}}
   if(q.k&&q.k.startsWith('rp')){const p=o.rp[q.j],P=b._RS[q.j];return {p:{...p},P:{cx:P.cx,cz:P.cz,rh:P.rh,l:(P.u1-P.u0)-.9,w:(P.v1-P.v0)-.9}}}}
 function gzMove(e){const g=drag,q=GZ.sel;if(!q)return;const dt=gzAlong(e,g.o,g.d)-g.t0,r2=v=>Math.round(v*100)/100,b=ED.b,o=b?ov(b):null,st=g.st;
+  if(q.k==='dl'){const P=st.P.map(p=>p.slice()),n=P.length,a=st.P[(q.i-1+n)%n],c=st.P[(q.i+1)%n],E=q.E,L=Math.hypot(c[0]-a[0],c[1]-a[1]),t0=(st.P[q.i][0]-a[0])*E.dx+(st.P[q.i][1]-a[1])*E.dz,t=clamp(t0+dt,.2,L-.2);
+    P[q.i]=[a[0]+E.dx*t,a[1]+E.dz*t];fpApply(b,st.S,P);gzLive(false);return}
   if(q.k==='c'){const P=st.P.map(p=>p.slice());if(g.a==='x')P[q.i][0]=st.P[q.i][0]+dt;else P[q.i][1]=st.P[q.i][1]+dt;fpApply(b,st.S,P);gzLive(false);return}
   if(q.k==='h'){o.h=r2(Math.max(2,st.h+dt));gzLive(false);return}
   if(q.k==='r'){o.r=r2(Math.max(.8,st.r+dt));gzLive(false);return}
@@ -741,13 +773,14 @@ function fpSnapshot(b){const o=b.ov||{},S={P:b.p.map(q=>q.slice()),wins:[],def:{
   if(o.dv&&o.dv.e!==undefined&&o.dv.e<b.p.length){const E=edgeOf(b,o.dv.e),t=+o.dv.t||.5;S.door={X:E.ax+(E.bx-E.ax)*t,Z:E.az+(E.bz-E.az)*t}}
   S.ch=[];if(o.ch)for(const k of Object.keys(o.ch))if(+k<b.p.length)S.ch.push({X:b.p[+k][0],Z:b.p[+k][1],v:o.ch[k]});
   S.wc=o.wc?{...o.wc}:null;S.tw=o.tw?{...o.tw}:null;
+  S.whs=null;if(o.wh){S.whs={};const n=b.p.length;for(const k of Object.keys(o.wh))if(+k<n)S.whs[k]=wallEnds(b,+k)}
   S.bls=[];if(o.bl)for(const k of Object.keys(o.bl)){const i=+k;if(i>=b.p.length)continue;const E=edgeOf(b,i);for(const q of o.bl[k]){const x=q.x!==undefined?+q.x:E.l/2;S.bls.push({q:{...q},X:E.ax+E.dx*x,Z:E.az+E.dz*x})}}
   return S}
 function fpNearest(P,X,Z){let bi=0,bd=1e9,bt=0;const n=P.length;
   for(let i=0;i<n;i++){const a=P[(i-1+n)%n],c=P[i],dx=c[0]-a[0],dz=c[1]-a[1],l2=dx*dx+dz*dz||1,t=clamp(((X-a[0])*dx+(Z-a[1])*dz)/l2,0,1),d=Math.hypot(a[0]+dx*t-X,a[1]+dz*t-Z);
     if(d<bd){bd=d;bi=i;bt=t}}return {i:bi,t:bt,l:Math.hypot(P[bi][0]-P[(bi-1+n)%n][0],P[bi][1]-P[(bi-1+n)%n][1])}}
 /* nový půdorys (body ve světě) → ov.p, okna a dveře přesunout na nejbližší stěny */
-function fpApply(b,S,pts){const o=ov(b),P=pts.map(q=>[r1(q[0]),r1(q[1])]);
+function fpApply(b,S,pts){const o=ov(b),P=pts.map(q=>[r2(q[0]),r2(q[1])]);
   /* ve směru hodinových ručiček/proti – nevadí; jen bez opakovaných bodů */
   if(!Array.isArray(o.pc))o.pc=b.c0.slice();
   b.ov=o;const itf=(x,z)=>{const mx=+o.mx||0,mz=+o.mz||0,a=(+o.mr||0)*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a),dx=x-o.pc[0]-mx,dz=z-o.pc[1]-mz;return [o.pc[0]+dx*ca+dz*sa,o.pc[1]-dx*sa+dz*ca]};
@@ -760,23 +793,44 @@ function fpApply(b,S,pts){const o=ov(b),P=pts.map(q=>[r1(q[0]),r1(q[1])]);
   if(S.door&&o.dv){const m=fpNearest(P,S.door.X,S.door.Z);o.dv.e=m.i;o.dv.t=Math.round(m.t*100)/100}
   if(S.ch&&S.ch.length){const ch={};P.forEach(([x,z],i)=>{let best=null,bd=1.5;for(const c of S.ch){const d=Math.hypot(c.X-x,c.Z-z);if(d<bd){bd=d;best=c}}if(best)ch[i]=best.v});if(Object.keys(ch).length)o.ch=ch;else delete o.ch}
   for(const k of['wc','tw'])if(S[k]){const m2={},n=P.length;for(let i=0;i<n;i++){const a=P[(i-1+n)%n],c=P[i],m=fpNearest(S.P,(a[0]+c[0])/2,(a[1]+c[1])/2);if(S[k][m.i]!==undefined)m2[i]=S[k][m.i]}if(Object.keys(m2).length)o[k]=m2;else delete o[k]}
+  if(S.whs){const wh={},n=P.length,m0=S.P.length;for(let i=0;i<n;i++){const a=P[(i-1+n)%n],c=P[i],m=fpNearest(S.P,(a[0]+c[0])/2,(a[1]+c[1])/2),h=S.whs[m.i];if(!h)continue;
+      const A=S.P[(m.i-1+m0)%m0],Bq=S.P[m.i],L=Math.hypot(Bq[0]-A[0],Bq[1]-A[1])||1,tt=p=>clamp(((p[0]-A[0])*(Bq[0]-A[0])+(p[1]-A[1])*(Bq[1]-A[1]))/(L*L),0,1);
+      wh[i]=[r2(h[0]+(h[1]-h[0])*tt(a)),r2(h[0]+(h[1]-h[0])*tt(c))]}if(Object.keys(wh).length)o.wh=wh;else delete o.wh}
   if(S.bls&&S.bls.length){const bl={};for(const s2 of S.bls){const m=fpNearest(P,s2.X,s2.Z),w=+s2.q.w||3;(bl[m.i]||(bl[m.i]=[])).push({...s2.q,x:r1(clamp(m.t*m.l,w/2,Math.max(w/2,m.l-w/2)))})}o.bl=bl}
   applyB(b)}
 function fpEdit(b){if(ED.line&&ED.line.closed){fpDone();return}const S=fpSnapshot(b),id=b.id,cur=()=>ED.b&&ED.b.id===id?ED.b:b;ED.part=null;ED.moveH=false;ED.wall=null;
-  editLine(b.p.map(q=>q.slice()),()=>{fpApply(cur(),S,ED.line.pts);buildSel();overlay()},()=>{fpApply(cur(),S,ED.line.pts);refreshHouse(true);renderPanel()});
+  editLine(b.p.map(q=>q.slice()),()=>{fpApply(cur(),S,ED.line.pts);buildSel();overlay()},()=>{fpApply(cur(),S,ED.line.pts);refreshHouse(true);renderPanel()});ED.line.fp=1;ED.fpAng=fpAxis(b.p);
   ED.line.closed=true;ED.line.house=b.id;render();toast('Táhni rohy domu · šedý bod přidá roh · Delete smaže roh')}
-function fpDone(){ED.line=null;ED.vi=-1;render()}
+function fpDone(){ED.line=null;ED.vi=-1;FPG=[];render()}
+/* přichytávání rohů půdorysu: mřížka 0,5 m (ED.grid) v osách domu, úhly po 45° k sousední stěně, zarovnání s ostatními rohy; Alt = bez přichytávání */
+let FPG=[];
+function fpAxis(P){let best=0,a=0;for(let i=0;i<P.length;i++){const p=P[(i-1+P.length)%P.length],q=P[i],l=Math.hypot(q[0]-p[0],q[1]-p[1]);if(l>best){best=l;a=Math.atan2(q[1]-p[1],q[0]-p[0])}}return a}
+function fpSnap(g,P,i,closed,alt){FPG=[];if(alt||!g)return g;
+  const n=P.length,ang=ED.fpAng||0,ux=Math.cos(ang),uz=Math.sin(ang),U=p=>p[0]*ux+p[1]*uz,V=p=>-p[0]*uz+p[1]*ux,fromUV=(u,v)=>[u*ux-v*uz,u*uz+v*ux],tol=.3;
+  let u=U(g),v=V(g);if(ED.grid){u=Math.round(u/.5)*.5;v=Math.round(v/.5)*.5}
+  let ray=null;const nb=[];if(i>0||closed)nb.push([(i-1+n)%n,(i-2+n)%n]);if(i<n-1||closed)nb.push([(i+1)%n,(i+2)%n]);
+  for(const[a,c]of nb){if(a===i||c===i||!P[a]||!P[c])continue;const A=P[a],C=P[c],rx=A[0]-C[0],rz=A[1]-C[1];if(Math.hypot(rx,rz)<.1)continue;
+    const p=fromUV(u,v),dx=p[0]-A[0],dz=p[1]-A[1];if(Math.hypot(dx,dz)<.3)continue;
+    const base=Math.atan2(rz,rx);let d=Math.atan2(dz,dx)-base;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;const st=Math.PI/4,k=Math.round(d/st);
+    if(Math.abs(d-k*st)<.07){const a2=base+k*st,ex=Math.cos(a2),ez=Math.sin(a2),t=dx*ex+dz*ez,q=[A[0]+ex*t,A[1]+ez*t];u=U(q);v=V(q);ray={A,ex,ez,t};break}}
+  let au=null,av=null;for(let k=0;k<n;k++){if(k===i||!P[k])continue;const q=P[k];if(!au&&Math.abs(U(q)-u)<tol)au=q;if(!av&&Math.abs(V(q)-v)<tol)av=q}
+  if(ray){const{A,ex,ez}=ray;let done=false;
+    for(const[q,isU]of[[au,true],[av,false]]){if(!q)continue;const den=isU?ex*ux+ez*uz:-ex*uz+ez*ux;if(Math.abs(den)<.2)continue;const t=((isU?U(q):V(q))-(isU?U(A):V(A)))/den,pt=[A[0]+ex*t,A[1]+ez*t];u=U(pt);v=V(pt);FPG.push([q,pt]);done=true;break}
+    const p=fromUV(u,v);FPG.push([A,[p[0]+ex*2,p[1]+ez*2]])}
+  else{if(au){u=U(au);FPG.push([au,fromUV(u,v)])}if(av){v=V(av);FPG.push([av,fromUV(u,v)])}}
+  return fromUV(u,v)}
 function fpTop(b){orbit.x=b.cx;orbit.z=b.cz;orbit.pitch=1.5;orbit.dist=Math.max(18,Math.hypot(b.x1-b.x0,b.z1-b.z0)*2.2)}
 function fpPanel(b,o){const P=b.p,n=P.length,ed=ED.line&&ED.line.closed;
   let h=`<div class="grp"><h3>Půdorys (stěny)</h3><div class="note">${ed?'Táhni rohy myší. Šedý bod uprostřed stěny přidá roh, vybraný roh smažeš klávesou Delete. Délku stěny můžeš zapsat i číslem.':'Tvar domu podle mapy můžeš upravit: táhnout rohy, přidávat je, nebo nakreslit půdorys znovu.'}${o.p?' <b>Půdorys je upravený.</b>':''}</div>
   <div class="btns"><button class="btn ${ed?'pri':''}" id="fpEd" type="button">${ed?'Hotovo':'Upravit stěny'}</button><button class="btn" id="fpDraw" type="button">Nakreslit znovu</button><button class="btn" id="fpTop" type="button">Pohled shora</button>
-  ${n===4?'<button class="btn" id="fpRect" type="button">Srovnat do obdélníku</button>':''}${o.p?'<button class="btn" id="fpOrig" type="button">Původní půdorys</button>':''}</div>`;
+  <button class="btn ${ED.grid?'pri':''}" id="fpGrid" type="button">Mřížka 0,5 m</button>${n===4?'<button class="btn" id="fpRect" type="button">Srovnat do obdélníku</button>':''}${o.p?'<button class="btn" id="fpOrig" type="button">Původní půdorys</button>':''}</div>`;
   if(ed){h+='<div class="list">';for(let i=0;i<n;i++){const a=P[(i-1+n)%n],c=P[i],L=Math.hypot(c[0]-a[0],c[1]-a[1]);h+=`<div class="row"><label>Stěna ${i+1}</label><input type="number" id="fpL${i}" step="0.05" min="0.5" max="200" value="${L.toFixed(2)}"><span>m</span></div>`}h+='</div>'}
   return h+'</div>'}
 function fpBind(b){const on=(id,ev,f)=>{const el=$(id);if(el)el.addEventListener(ev,f)};
   on('fpEd','click',()=>fpEdit(b));
   on('fpTop','click',()=>fpTop(b));
-  on('fpDraw','click',()=>{const S=fpSnapshot(b);ED.line=null;fpTop(b);startDraw('půdorys domu (rohy po obvodu)',pts=>{if(pts.length<3){toast('Půdorys potřebuje aspoň 3 rohy');return}snap();fpApply(b,S,pts);refreshHouse(true);renderPanel()})});
+  on('fpGrid','click',()=>{ED.grid=!ED.grid;render()});
+  on('fpDraw','click',()=>{const S=fpSnapshot(b);ED.line=null;fpTop(b);ED.fpAng=fpAxis(b.p);setTimeout(()=>{if(ED.draw)ED.draw.fp=1},0);startDraw('půdorys domu (rohy po obvodu)',pts=>{if(pts.length<3){toast('Půdorys potřebuje aspoň 3 rohy');return}snap();fpApply(b,S,pts);refreshHouse(true);renderPanel()})});
   on('fpOrig','click',()=>{const S=fpSnapshot(b),o=ov(b);snap();delete o.p;delete o.pc;b.ov=o;applyB(b);const P=b.p.map(q=>q.slice());fpApply(b,S,P);delete o.p;delete o.pc;ED.line=null;refreshHouse(true);renderPanel()});
   on('fpRect','click',()=>{const P=b.p,S=fpSnapshot(b);let bi=1,bl=0;for(let i=0;i<4;i++){const a=P[(i+3)%4],c=P[i],l=Math.hypot(c[0]-a[0],c[1]-a[1]);if(l>bl){bl=l;bi=i}}
     const a=P[(bi+3)%4],c=P[bi],ux=(c[0]-a[0])/bl,uz=(c[1]-a[1])/bl,vx=-uz,vz=ux;let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;
@@ -787,7 +841,7 @@ function fpBind(b){const on=(id,ev,f)=>{const el=$(id);if(el)el.addEventListener
 
 /* ===================== KRESLENÍ NOVÉ ČÁRY ===================== */
 function startDraw(what,done){ED.draw={what,pts:[],done};ED.line=null;ED.place=null;render()}
-function finishDraw(){const d=ED.draw;if(!d)return;ED.draw=null;if(d.pts.length>=2)d.done(d.pts.slice());else toast('Potřeba aspoň 2 body');render()}
+function finishDraw(){const d=ED.draw;if(!d)return;ED.draw=null;FPG=[];if(d.pts.length>=2)d.done(d.pts.slice());else toast('Potřeba aspoň 2 body');render()}
 
 /* ===================== OBJEKTY ===================== */
 function selectObj(o){ED.obj=o;ED.tree=null;ED.line=null;if(o&&OBJ_KINDS[o.k].line&&!o.osm)editLine(o.p,()=>updateObject(o),()=>{updateObject(o);buildCollision();changed()});render()}
