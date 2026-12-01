@@ -348,7 +348,7 @@ function panelDum(){const b=ED.b;
     rs+=S('sr_poz','Pozice',parts?'<div class="note">U střechy z dílů se poloha nastavuje u každého dílu (sekce Díly střechy, nebo Editace tahem).</div>':`
       ${num('rOx','Posun východ–západ (m)',+o.rox||0,.05,-30,30)}${num('rOz','Posun sever–jih (m)',+o.roz||0,.05,-30,30)}${num('rOy','Posun okapu nahoru/dolů (m)',+o.roy||0,.05,-10,10)}
       <div class="row"><label>Jemné natočení</label><input type="range" id="rRa" min="-45" max="45" step="1" value="${+o.ra||0}"><span>${+o.ra||0}°</span></div>
-      <div class="note">Tažením: tlačítko Editace tahem nahoře → body střechy (poloha X/Z, okap Y, hřeben Y).</div>
+      <div class="note">Tažením: tlačítko Editace tahem nahoře → bod nad hřebenem posouvá celou střechu (X, Y, Z), bod na hřebeni mění výšku hřebene.</div>
       ${o.rox||o.roz||o.roy||o.ra?'<div class="btns"><button class="btn" id="rPosDef" type="button">Původní pozice</button></div>':''}`);
     let gh='';
     if(rp&&(rp.st==='s'||rp.st==='u')){const wallOf=e=>{for(let i=0;i<n;i++)if(gableEnd(b,rp,edgeOf(b,i))===e)return i;return -1};
@@ -609,18 +609,17 @@ function gzPoints(){const L=[];
     L.push({k:'h',pos:[b.cx,b.top,b.cz],ax:['y'],t:'Výška stěn'});
     const R=b._R||roofInfo(b);
     if(b._RS)b._RS.forEach((P,j)=>{const dir={u:new THREE.Vector3(P.ux,0,P.uz),v:new THREE.Vector3(P.vx,0,P.vz)},nm='Díl střechy '+(j+1);
-      L.push({k:'rpC',j,pos:[P.cx,P.y+.1,P.cz],ax:['x','z'],t:nm+' – poloha'});
+      L.push({k:'rpC',j,pos:[P.cx,P.y+P.rh+plY(P.pl,P.cx,P.cz)+1.1,P.cz],ax:['x','y','z'],t:nm+' – poloha'});
       L.push({k:'rpR',j,pos:[P.cx,P.y+P.rh,P.cz],ax:['y'],t:nm+' – výška hřebene'});
-      L.push({k:'rpL',j,dir,pos:[P.cx+P.ux*(P.u1-.45),P.y+.1,P.cz+P.uz*(P.u1-.45)],ax:['u'],t:nm+' – délka'});
-      L.push({k:'rpW',j,dir,pos:[P.cx+P.vx*(P.v1-.45),P.y+.1,P.cz+P.vz*(P.v1-.45)],ax:['v'],t:nm+' – šířka'})});
+      L.push({k:'rpL',j,dir,pos:[P.cx+P.ux*(P.u1-P.og),P.y+.1,P.cz+P.uz*(P.u1-P.og)],ax:['u'],t:nm+' – délka'});
+      L.push({k:'rpW',j,dir,pos:[P.cx+P.vx*(P.v1-P.oe),P.y+.1,P.cz+P.vz*(P.v1-P.oe)],ax:['v'],t:nm+' – šířka'})});
     else if(R){const m=[R.cx+R.vm*R.vx,R.cz+R.vm*R.vz];L.push({k:'r',pos:[m[0],R.y+R.rh,m[1]],ax:['y'],t:'Výška střechy'})}
     if(o.wo)for(const k of Object.keys(o.wo)){const i=+k;if(i>=b.p.length)continue;const E=edgeOf(b,i);o.wo[k].forEach((w,j)=>L.push({k:'w',e:i,j,E,pos:[E.ax+E.dx*w.x+E.nx*.15,b.y0+(+w.y),E.az+E.dz*w.x+E.nz*.15],ax:['s','y'],t:'Okno'}))}
     if(o.op)for(const k of Object.keys(o.op)){const i=+k;if(i>=b.p.length)continue;const E=edgeOf(b,i);o.op[k].forEach((q,j)=>L.push({k:'op',e:i,j,E,pos:[E.ax+E.dx*(+q.x||0)+E.nx*.15,opBase(b,E,+q.x||0)+(+q.y||0)+(+q.h||2)/2,E.az+E.dz*(+q.x||0)+E.nz*.15],ax:['s','y'],t:'Otvor'}))}
     if(b.door&&b.door.drawn){const d=b.door;L.push({k:'d',E:d.E,pos:[d.cp[0]+d.E.nx*.15,gyC(d.cp[0],d.cp[1])+1.05,d.cp[1]+d.E.nz*.15],ax:['s'],t:'Dveře'})}
     (o.ro||[]).forEach((el,j)=>{const F=roofElFrame(b,el);if(F)L.push({k:'ro',j,pos:[F.x,F.y+.3,F.z],ax:['x','z'],t:'Prvek střechy'})});
     if(R&&!b._RS){const m=[R.cx+R.vm*R.vx,R.cz+R.vm*R.vz],e0=[R.cx+R.v0*R.vx,R.cz+R.v0*R.vz];
-      L.push({k:'rf',pos:[m[0],R.y+R.rh+plY(R.pl,m[0],m[1])+.7,m[1]],ax:['x','z'],t:'Střecha – poloha'});
-      L.push({k:'ry',pos:[e0[0],R.y+plY(R.pl,e0[0],e0[1]),e0[1]],ax:['y'],t:'Okap – výška'})}
+      L.push({k:'rf',pos:[m[0],R.y+R.rh+plY(R.pl,m[0],m[1])+1.1,m[1]],ax:['x','y','z'],t:'Střecha – poloha'})}
     if(o.bl)for(const k of Object.keys(o.bl)){const i=+k;if(i>=b.p.length)continue;const E=edgeOf(b,i);o.bl[k].forEach((q,j)=>{const x=q.x!==undefined?+q.x:E.l/2,d=+q.d||1.2;
       L.push({k:'bl',e:i,j,E,pos:[E.ax+E.dx*x+E.nx*d,opBase(b,E,x)+(q.y!==undefined?+q.y:3)+.3,E.az+E.dz*x+E.nz*d],ax:['s','y'],t:'Balkon'})})}
     {const sp=houseSpotsW(b);for(const[k,f,t]of[['dog',pes,'Pes'],['bin',popel,'Popelnice'],['bike',kolo,'Kolo']])if(f(b)&&sp[k])L.push({k:'pp',i:k,pos:[sp[k][0],gyC(sp[k][0],sp[k][1])+.45,sp[k][1]],ax:['x','z'],t})}}
@@ -661,13 +660,13 @@ function gzStart(q){const b=ED.b,o=b?ov(b):null;
   if(q.k==='op'){const p=o.op[q.e][q.j];return {x:+p.x||0,y:+p.y||0}}
   if(q.k==='ro'){const el=o.ro[q.j];return {x:+el.x,z:+el.z}}
   if(q.k==='o'){const ob=ED.obj;return {x:ob.x,y:+ob.y||0,z:ob.z}}
-  if(q.k==='rf')return {x:+o.rox||0,z:+o.roz||0};if(q.k==='ry')return {y:+o.roy||0};
+  if(q.k==='rf')return {x:+o.rox||0,z:+o.roz||0,y:+o.roy||0};if(q.k==='ry')return {y:+o.roy||0};
   if(q.k==='pp'){const sp=houseSpotsW(b);return {p:sp[q.i].slice()}}
   if(q.k==='bl'){const p=o.bl[q.e][q.j];return {x:p.x!==undefined?+p.x:q.E.l/2,y:p.y!==undefined?+p.y:3}}
   if(q.k==='sp'){const p=ED.obj.p[q.i];return {x:+p[0],z:+p[1],y:+p[2]||0}}
   if(q.k==='lm'){const L=lampPos(ED.lamp);return {x:+L[0],z:+L[1]}}
   if(q.k==='tr'){const t=treePos(ED.tree);return {x:+t[0],z:+t[1]}}
-  if(q.k&&q.k.startsWith('rp')){const p=o.rp[q.j],P=b._RS[q.j];return {p:{...p},P:{cx:P.cx,cz:P.cz,rh:P.rh,l:(P.u1-P.u0)-.9,w:(P.v1-P.v0)-.9}}}}
+  if(q.k&&q.k.startsWith('rp')){const p=o.rp[q.j],P=b._RS[q.j];return {p:{...p},P:{cx:P.cx,cz:P.cz,rh:P.rh,y:+p.y||0,l:(P.u1-P.u0)-2*P.og,w:(P.v1-P.v0)-2*P.oe}}}}
 function gzMove(e){const g=drag,q=GZ.sel;if(!q)return;const dt=gzAlong(e,g.o,g.d)-g.t0,r2=v=>Math.round(v*100)/100,b=ED.b,o=b?ov(b):null,st=g.st;
   if(q.k==='dl'){const P=st.P.map(p=>p.slice()),n=P.length,a=st.P[(q.i-1+n)%n],c=st.P[(q.i+1)%n],E=q.E,L=Math.hypot(c[0]-a[0],c[1]-a[1]),t0=(st.P[q.i][0]-a[0])*E.dx+(st.P[q.i][1]-a[1])*E.dz,t=clamp(t0+dt,.2,L-.2);
     P[q.i]=[a[0]+E.dx*t,a[1]+E.dz*t];fpApply(b,st.S,P);gzLive(false);return}
@@ -678,12 +677,13 @@ function gzMove(e){const g=drag,q=GZ.sel;if(!q)return;const dt=gzAlong(e,g.o,g.d
   if(q.k==='op'){const p=o.op[q.e][q.j],E=edgeOf(b,q.e),w=+p.w||2,h=+p.h||2;if(g.a==='s')p.x=r2(clamp(st.x+dt,w/2,E.l-w/2));else p.y=r2(clamp(st.y+dt,0,Math.max(0,gableTop(b,E,p.x)+b.y0-opBase(b,E,p.x)-h)));gzLive();return}
   if(q.k==='d'){o.dv=o.dv||{e:st.e,t:st.t};o.dv.e=st.e;o.dv.t=r2(clamp(st.t+dt/st.l,0,1));gzLive(false);return}
   if(q.k==='ro'){const el=o.ro[q.j];if(g.a==='x')el.x=r2(st.x+dt);else el.z=r2(st.z+dt);gzLive(false);return}
+  if(q.k==='rpC'&&g.a==='y'){o.rp[q.j].y=r2(st.P.y+dt);gzLive();return}
   if(q.k==='rpC'){const p=o.rp[q.j],wx=st.P.cx+(g.a==='x'?dt:0),wz=st.P.cz+(g.a==='z'?dt:0),l=b.itf(wx,wz);p.x=r2(l[0]-b.c0[0]);p.z=r2(l[1]-b.c0[1]);gzLive();return}
   if(q.k==='rpR'){o.rp[q.j].r=r2(Math.max(.3,st.P.rh+dt));gzLive();return}
   if(q.k==='rpL'||q.k==='rpW'){const p=o.rp[q.j],key=q.k==='rpL'?'l':'w',ax=q.k==='rpL'?'u':'v',d=q.dir[ax],old=st.P[key],nw=Math.max(1,old+dt);p[key]=r2(nw);
     /* druhý konec zůstane na místě: střed se posune o polovinu změny */
     const wx=st.P.cx+d.x*(nw-old)/2,wz=st.P.cz+d.z*(nw-old)/2,l=b.itf(wx,wz);p.x=r2(l[0]-b.c0[0]);p.z=r2(l[1]-b.c0[1]);gzLive();return}
-  if(q.k==='rf'){if(g.a==='x')o.rox=r2(st.x+dt);else o.roz=r2(st.z+dt);gzLive();return}
+  if(q.k==='rf'){if(g.a==='x')o.rox=r2(st.x+dt);else if(g.a==='z')o.roz=r2(st.z+dt);else o.roy=r2(st.y+dt);gzLive();return}
   if(q.k==='ry'){o.roy=r2(st.y+dt);gzLive();return}
   if(q.k==='pp'){const x=st.p[0]+(g.a==='x'?dt:0),z=st.p[1]+(g.a==='z'?dt:0),l=b.itf(x,z);o.pp=o.pp||{};o.pp[q.i]=[r2(l[0]),r2(l[1])];gzLive();return}
   if(q.k==='bl'){const p=o.bl[q.e][q.j],E=edgeOf(b,q.e),w=+p.w||3;if(g.a==='s')p.x=r2(clamp(st.x+dt,w/2,Math.max(w/2,E.l-w/2)));else p.y=r2(Math.max(0,st.y+dt));gzLive();return}
