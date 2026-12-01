@@ -927,14 +927,7 @@ function makeDog(seed){const c=DOGC[seed%DOGC.length],fur=lam(c[0]),dark=lam(c[1
 const q2=v=>Math.round(v*100)/100;
 const dogs=[],dogInfo=new Map();
 /* místa u domu: popelnice vedle dveří po jedné straně, pes po druhé */
-function houseSpots(b){if(dogInfo.has(b.id))return dogInfo.get(b.id);const d=doorOf(b),E=d.E,ux=(E.bx-E.ax)/(E.l||1),uz=(E.bz-E.az)/(E.l||1),[cx,cz]=d.cp;
-  const ok=(x,z,p)=>!insideAny(x,z,p)&&!inWater(x,z,.6);const at=(s,off,out)=>[cx+ux*s*off+E.nx*out,cz+uz*s*off+E.nz*out];let bin=null,dog=null,side=1;
-  for(const s of[1,-1]){for(const off of[1.8,2.5,1.4]){const p=at(s,off,.75);if(ok(p[0],p[1],.35)){bin=p;side=s;break}}if(bin)break}
-  for(const off of[2.2,3,1.6]){const p=at(-side,off,1.8);if(ok(p[0],p[1],.4)){dog=p;break}}
-  if(!dog){const p=[d.x+E.nx*1.2,d.z+E.nz*1.2];if(ok(p[0],p[1],.4))dog=p}
-  let bike=null,bface=Math.atan2(ux,uz);const far=(p,q)=>!q||Math.hypot(p[0]-q[0],p[1]-q[1])>1.2;
-  for(const s of[side,-side]){for(const off of[3.4,4.2,2.8,5]){const p=at(s,off,1);if(ok(p[0],p[1],.55)&&far(p,bin)&&far(p,dog)){bike=p;break}}if(bike)break}
-  const o={door:[d.x,d.z],bin,dog,bike,bface,face:Math.atan2(E.nx,E.nz)};dogInfo.set(b.id,o);return o}
+function houseSpots(b){if(dogInfo.has(b.id))return dogInfo.get(b.id);const o=houseSpotsW(b);dogInfo.set(b.id,o);return o}   /* místa počítá svet.js (i s posunem z editoru) */
 function clearDogs(){for(const g of dogs){scene.remove(g.mesh);g.bub.remove()}dogs.length=0}
 function makeDogs(){clearDogs();B.forEach(b=>{if(!pes(b))return;const s=houseSpots(b);if(!s.dog)return;const m=makeDog(b.i);scene.add(m);
   const bub=document.createElement('div');bub.className='bub hide';$('bubbles').appendChild(bub);
