@@ -98,7 +98,7 @@ const smokeTex=(()=>{const c=document.createElement('canvas');c.width=c.height=6
 /* ---------- start / reset ---------- */
 function dpInit(){if(DP.init)return;DP.init=true;
   DP.rd=dpChain(M.r.filter(r=>r.t==='primary').map(r=>r.p));DP.rl=dpChain(M.rail.map(r=>r.p));
-  if(DP.rl){const H=[];for(let i=0;i<DP.rl.n;i++)H.push(gy(DP.rl.x[i],DP.rl.z[i]));DP.rl.h=H.map((_,i)=>{let s=0,n=0;for(let k=-2;k<=2;k++){const j=i+k;if(j>=0&&j<H.length){s+=H[j];n++}}return s/n})}
+  if(DP.rl){const H=[];for(let i=0;i<DP.rl.n;i++)H.push(railLv(DP.rl.x[i],DP.rl.z[i]));DP.rl.h=H.map((_,i)=>{let s=0,n=0;for(let k=-2;k<=2;k++){const j=i+k;if(j>=0&&j<H.length){s+=H[j];n++}}return s/n})}
   DP.tr=TRAIN_P.map(p=>{const m=p.mk();m.visible=false;scene.add(m);return m})}
 function dpReset(){dpInit();for(const v of DP.veh)dpFree(v);DP.veh=[];DP.spT=[rnd(.5,2),rnd(.5,2)];
   DP.train=null;DP.trN=0;DP.trDir=Math.random()<.5?1:-1;DP.trT=rnd(15,40);DP.whistle=0;for(const m of DP.tr)m.visible=false;

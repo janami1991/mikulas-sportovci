@@ -27,7 +27,36 @@ function gyRaw(x,z){const T=TER;if(!T)return 0;const fx=(x-T.x0)/T.s,fz=(z-T.z0)
   const h00=tNode(i,j),h10=tNode(i+1,j),h01=tNode(i,j+1),h11=tNode(i+1,j+1);
   return u+v<1?h00+(h10-h00)*u+(h01-h00)*v:h11+(h01-h11)*(1-u)+(h10-h11)*(1-v)}
 const H0=M.start?gyRaw(M.start[0],M.start[1]):0;
-function gy(x,z){return gyRaw(x,z)-H0}
+function gy(x,z){const h=gyRaw(x,z)-H0;if(!RPS.length)return h;const s=railNear(x,z,RP_R);if(!s||s.br)return h;
+  const c=s.d<=2.3?0:(s.d-2.3)/1.5;return Math.min(Math.max(h,s.h-c),s.h+c)}   /* u trati násep / zářez */
+/* ===================== TRAŤ: vyhlazený výškový profil, násep/zářez, mosty =====================
+   Výška kolejí se nebere bod po bodu z terénu (DMR nemá mosty a má 10m mřížku), ale vyhladí se:
+   max. přes ±12 m (díry pod mosty/propustky) → Gaussovo vyhlazení (σ 10 m) → ještě jednou (σ 7 m).
+   Mosty: M.rb = indexy M.rail s bridge=yes (z OSM), navíc kde trať kříží podjezd (M.tu = id cest s tunnel=yes).
+   gy() pak v pásu kolem trati srovná terén na výšku trati (koruna 2×2,3 m, svahy 2:3), pod mosty nechá původní terén. */
+const RPG=new Map(),RPC=8,RP_R=16;let RPS=[];
+const rpKey=(i,j)=>i+','+j;
+(()=>{const RL=M.rail||[];if(!RL.length)return;const brS=new Set(M.rb||[]),tuS=new Set(M.tu||[]),S=[];
+  const TU=[];for(const r of (M.r||[]))if(tuS.has(r.id))for(let i=1;i<r.p.length;i++)TU.push([r.p[i-1][0],r.p[i-1][1],r.p[i][0],r.p[i][1],(r.w||5)/2+2.5]);
+  RL.forEach((r,k)=>{const p=r.p;for(let i=1;i<p.length;i++){const[ax,az]=p[i-1],[bx,bz]=p[i],L=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.ceil(L/2));
+    for(let j=(i===1?0:1);j<=n;j++){const t=j/n,x=ax+(bx-ax)*t,z=az+(bz-az)*t;let br=brS.has(k);
+      if(!br)for(const s of TU){const q=closestOnSeg(x,z,s[0],s[1],s[2],s[3]);if(Math.hypot(x-q[0],z-q[1])<s[4]){br=true;break}}
+      S.push({x,z,w:k,br,d:br?null:gyRaw(x,z)-H0})}}});
+  const SG=new Map(),C=10;S.forEach((s,i)=>{const k=Math.floor(s.x/C)+','+Math.floor(s.z/C);if(!SG.has(k))SG.set(k,[]);SG.get(k).push(i)});
+  const near=(s,R,f)=>{for(let gx=Math.floor((s.x-R)/C);gx<=Math.floor((s.x+R)/C);gx++)for(let gz=Math.floor((s.z-R)/C);gz<=Math.floor((s.z+R)/C);gz++){const l=SG.get(gx+','+gz);if(l)for(const i of l){const t=S[i],dd=(t.x-s.x)**2+(t.z-s.z)**2;if(dd<=R*R)f(t,dd)}}};
+  for(const s of S){if(s.d===null)continue;let m=s.d;near(s,12,t=>{if(t.d!==null&&t.d>m)m=t.d});s.d1=m}
+  const gauss=(src,dst,sig,R)=>{for(const s of S){let a=0,b=0;near(s,R,(t,dd)=>{const v=t[src];if(v===undefined||v===null)return;const w=Math.exp(-dd/(2*sig*sig));a+=w*v;b+=w});
+      if(b<1e-6){let R2=R*2;while(b<1e-6&&R2<400){near(s,R2,(t,dd)=>{const v=t[src];if(v===undefined||v===null)return;const w=Math.exp(-dd/(2*R2*R2));a+=w*v;b+=w});R2*=2}}s[dst]=b>0?a/b:0}};
+  gauss('d1','h1',10,26);gauss('h1','h',7,18);
+  for(let i=1;i<S.length;i++){const A=S[i-1],B=S[i];if(A.w!==B.w)continue;const l=Math.hypot(B.x-A.x,B.z-A.z);if(l<.01)continue;
+    const sg={ax:A.x,az:A.z,bx:B.x,bz:B.z,ha:A.h,hb:B.h,br:A.br&&B.br,bra:A.br,brb:B.br,l,ux:(B.x-A.x)/l,uz:(B.z-A.z)/l,w:A.w};RPS.push(sg);
+    for(let gx=Math.floor((Math.min(A.x,B.x)-RP_R)/RPC);gx<=Math.floor((Math.max(A.x,B.x)+RP_R)/RPC);gx++)for(let gz=Math.floor((Math.min(A.z,B.z)-RP_R)/RPC);gz<=Math.floor((Math.max(A.z,B.z)+RP_R)/RPC);gz++){
+      const k=rpKey(gx,gz);if(!RPG.has(k))RPG.set(k,[]);RPG.get(k).push(sg)}}})();
+/* nejbližší úsek trati do vzdálenosti R: {d, h výška kolejí (vyhlazená), br most} */
+function railNear(x,z,R){const l=RPG.get(rpKey(Math.floor(x/RPC),Math.floor(z/RPC)));if(!l)return null;let best=null,bd=R;
+  for(const s of l){const t=clamp((x-s.ax)*s.ux+(z-s.az)*s.uz,0,s.l),qx=s.ax+s.ux*t,qz=s.az+s.uz*t,d=Math.hypot(x-qx,z-qz);if(d<bd){bd=d;const f=t/s.l;best={d,h:s.ha+(s.hb-s.ha)*f,br:f<.5?s.bra:s.brb,s}}}return best}
+/* výška kolejí (pro koleje, pražce, štěrk, vlak) */
+function railLv(x,z){const s=railNear(x,z,4);return s?s.h:gy(x,z)}
 
 /* koryta potoků: hladina cca 1,5 m (řeka 2 m) pod okolním terénem, svahy břehů */
 const WS=[],WGC=12,WG=new Map();
@@ -171,9 +200,10 @@ let groundMesh=null;
  const pos=[],idx=[],bank=new Map();for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const x=X0+i*S,z=Z0+j*S;pos.push(x,TER?tNode(i,j)-H0:0,z)}
  const fine=c=>{const x=c[0]+S/2,z=c[1]+S/2;for(const s of WS){const q=closestOnSeg(x,z,s.ax,s.az,s.bx,s.bz);if(Math.hypot(x-q[0],z-q[1])<s.R+S*.75)return true}return false};
  /* jen buňky blízko vody mají jemnou síť */
+ const nearR=new Set();for(const s of RPS)for(let i=Math.floor((Math.min(s.ax,s.bx)-RP_R-2-X0)/S);i<=Math.floor((Math.max(s.ax,s.bx)+RP_R+2-X0)/S);i++)for(let j=Math.floor((Math.min(s.az,s.bz)-RP_R-2-Z0)/S);j<=Math.floor((Math.max(s.az,s.bz)+RP_R+2-Z0)/S);j++)nearR.add(i+','+j);
  const nearW=new Set();for(const s of WS){for(let i=Math.floor((Math.min(s.ax,s.bx)-s.R-X0)/S)-1;i<=Math.floor((Math.max(s.ax,s.bx)+s.R-X0)/S)+1;i++)for(let j=Math.floor((Math.min(s.az,s.bz)-s.R-Z0)/S)-1;j<=Math.floor((Math.max(s.az,s.bz)+s.R-Z0)/S)+1;j++)nearW.add(i+','+j)}
  for(let j=j0;j<j1;j++)for(let i=i0;i<i1;i++){
-   if(nearW.has(i+','+j)&&fine([X0+i*S,Z0+j*S])){const base=pos.length/3,n=SUB+1;
+   if(nearR.has(i+','+j)||(nearW.has(i+','+j)&&fine([X0+i*S,Z0+j*S]))){const base=pos.length/3,n=SUB+1;
      for(let b=0;b<=SUB;b++)for(let a=0;a<=SUB;a++){const x=X0+(i+a/SUB)*S,z=Z0+(j+b/SUB)*S,c=carve(x,z);pos.push(x,gy(x,z)-c,z);bank.set(pos.length/3-1,Math.min(1,c/1.2))}
      for(let b=0;b<SUB;b++)for(let a=0;a<SUB;a++){const p=base+b*n+a,q=p+1,r=p+n,t=r+1;idx.push(p,r,q,q,r,t)}}
    else{const a=(j-j0)*nx+(i-i0),b=a+1,c=a+nx,d=c+1;idx.push(a,c,b,b,c,d)}}
@@ -236,8 +266,8 @@ function ballastTex(){const W=256,H=128,c=document.createElement('canvas');c.wid
   for(let i=0;i<90;i++){x.fillStyle=`rgba(245,248,252,${.35+R()*.45})`;x.beginPath();x.ellipse(R()*W,(R()<.5?R()*.18:1-R()*.18)*H,4+R()*14,2+R()*5,0,0,7);x.fill()}   /* sníh hlavně po krajích */
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t}
 {const RL=M.rail||[];
-  scene.add(new THREE.Mesh(ribbons(RL,0.04,()=>0xb9b6b0,()=>4.4,4),PO(new THREE.MeshLambertMaterial({vertexColors:true,map:ballastTex()}),-3)));     /* svahy lože */
-  scene.add(new THREE.Mesh(ribbons(RL,0.16,()=>0xffffff,()=>3.0,3),PO(new THREE.MeshLambertMaterial({map:ballastTex()}),-4)));                       /* koruna lože */
+  scene.add(new THREE.Mesh(ribbons(RL,0.04,()=>0xb9b6b0,()=>4.4,4,railLv),PO(new THREE.MeshLambertMaterial({vertexColors:true,map:ballastTex()}),-3)));     /* svahy lože */
+  scene.add(new THREE.Mesh(ribbons(RL,0.16,()=>0xffffff,()=>3.0,3,railLv),PO(new THREE.MeshLambertMaterial({map:ballastTex()}),-4)));                       /* koruna lože */
   const segs=[],sl=[];
   for(const r of RL){const p=r.p;let acc=.3;for(let i=1;i<p.length;i++){const[ax,az]=p[i-1],[bx,bz]=p[i],L=Math.hypot(bx-ax,bz-az);if(L<.05)continue;
     const ux=(bx-ax)/L,uz=(bz-az)/L,n=Math.max(1,Math.ceil(L/2));
@@ -245,14 +275,26 @@ function ballastTex(){const W=256,H=128,c=document.createElement('canvas');c.wid
     while(acc<L){sl.push([ax+ux*acc,az+uz*acc,Math.atan2(ux,uz)]);acc+=.6}acc-=L}}
   const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(0,0,0,'YXZ'),v=new THREE.Vector3(),sc=new THREE.Vector3(1,1,1);
   if(sl.length){const im=new THREE.InstancedMesh(new THREE.BoxGeometry(2.5,.14,.24),new THREE.MeshLambertMaterial({color:0x4a3a2c}),sl.length);
-    sl.forEach(([x,z,f],i)=>{e.set(0,f,0);q.setFromEuler(e);m4.compose(v.set(x,gy(x,z)+.23,z),q,sc);im.setMatrixAt(i,m4)});im.instanceMatrix.needsUpdate=true;scene.add(im)}
+    sl.forEach(([x,z,f],i)=>{e.set(0,f,0);q.setFromEuler(e);m4.compose(v.set(x,railLv(x,z)+.23,z),q,sc);im.setMatrixAt(i,m4)});im.instanceMatrix.needsUpdate=true;scene.add(im)}
   if(segs.length){const im=new THREE.InstancedMesh(new THREE.BoxGeometry(.075,.15,1),new THREE.MeshLambertMaterial({color:0x5c6066}),segs.length*2),
       top=new THREE.InstancedMesh(new THREE.BoxGeometry(.06,.012,1),new THREE.MeshLambertMaterial({color:0xc9ced6,emissive:0x15181c}),segs.length*2);let j=0;
-    for(const[ax,az,bx,bz]of segs){const L=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/L,uz=(bz-az)/L,ha=gy(ax,az),hb=gy(bx,bz),f=Math.atan2(ux,uz),pt=-Math.atan2(hb-ha,L);
+    for(const[ax,az,bx,bz]of segs){const L=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/L,uz=(bz-az)/L,ha=railLv(ax,az),hb=railLv(bx,bz),f=Math.atan2(ux,uz),pt=-Math.atan2(hb-ha,L);
       e.set(pt,f,0);q.setFromEuler(e);
       for(const sd of[-.7175,.7175]){const mx=(ax+bx)/2+uz*sd,mz=(az+bz)/2-ux*sd,my=(ha+hb)/2+.375;
         sc.set(1,1,L+.02);m4.compose(v.set(mx,my,mz),q,sc);im.setMatrixAt(j,m4);m4.compose(v.set(mx,my+.08,mz),q,sc);top.setMatrixAt(j,m4);j++}}
     sc.set(1,1,1);im.instanceMatrix.needsUpdate=top.instanceMatrix.needsUpdate=true;scene.add(im,top)}}
+/* železniční mosty: nosná deska, římsy se zábradlím a opěry na koncích (úseky RPS s br) */
+{const gb=GB(),cc=new THREE.Color(0x9c9a94),cd=new THREE.Color(0x7d7b76),rl=new THREE.Color(0x3d4148);let run=[];
+  const flush=()=>{if(!run.length)return;
+    for(const s of run){const mx=(s.ax+s.bx)/2,mz=(s.az+s.bz)/2,my=(s.ha+s.hb)/2,ry=Math.atan2(s.ux,s.uz),pt=-Math.atan2(s.hb-s.ha,s.l);
+      gbPrim(gb,'box',mx,my-.45,mz,5,.9,s.l+.05,ry,pt,cc);
+      for(const sd of[-2.45,2.45]){const x=mx+s.uz*sd,z=mz-s.ux*sd;gbPrim(gb,'box',x,my+.1,z,.25,.5,s.l+.05,ry,pt,cd);gbPrim(gb,'box',x,my+.95,z,.06,.06,s.l+.05,ry,pt,rl);
+        gbPrim(gb,'box',x,my+.62,z,.05,.7,.05,ry,0,rl)}}
+    for(const[s,e]of[[run[0],0],[run[run.length-1],1]]){const x=e?s.bx:s.ax,z=e?s.bz:s.az,h=e?s.hb:s.ha,g=Math.min(gyRaw(x,z)-H0,h-1.2)-1,ry=Math.atan2(s.ux,s.uz),hh=h-.4-g;
+      gbPrim(gb,'box',x,g+hh/2,z,6.2,hh,1.6,ry,0,cc)}
+    run=[]};
+  for(const s of RPS){if(s.br&&(!run.length||run[run.length-1].w===s.w&&Math.hypot(run[run.length-1].bx-s.ax,run[run.length-1].bz-s.az)<.1))run.push(s);else{flush();if(s.br)run.push(s)}}flush();
+  if(gb.p.length)scene.add(gbMesh(gb))}
 {const P=M.poly.concat([M.poly[0]]);scene.add(new THREE.Mesh(ribbons([{p:P}],0.2,()=>0xd1495b,()=>0.7),new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.55})))}
 
 /* silnice + mosty (přestavitelné z editoru) */
