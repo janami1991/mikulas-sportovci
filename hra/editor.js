@@ -370,7 +370,9 @@ function panelDum(){const b=ED.b;
       <div class="btns"><button class="btn" id="eFlip" type="button">Na druhou stranu střechy (otočit o 180°)</button></div>
       <div class="row"><label>Otočení</label><input type="range" id="eRot" min="-180" max="180" step="1" value="${+el.rot||0}"><span>${+el.rot||0}°</span></div>
       ${dorm?col('eC','Barva stěn',el.c||hexOf(wallColor(b)),el.c)+col('eCr','Barva střechy',el.cr||hexOf(roofColor(b)),el.cr):''}
-      ${col('eRm','Barva rámu',el.rm||(dorm?o.rm||'#dedbd2':'#3b3f46'),el.rm)}${litSel('eSv',el.sv)}
+      ${dorm?`<div class="grp"><h3>Okno ve vikýři</h3><div class="row"><label>Okno</label><span class="btns" style="margin:0"><button class="btn ${el.on===0?'':'pri'}" id="eOn1" type="button">Ano</button><button class="btn ${el.on===0?'pri':''}" id="eOn0" type="button">Smazat okno</button></span></div>
+        ${el.on===0?'':num('eOw','Šířka okna (m)',+el.ow||'',.05,.2,12,'auto')+num('eOh','Výška okna (m)',+el.oh||'',.05,.2,6,'auto')+num('eOy','Posun nahoru/dolů (m)',+el.oy||0,.05,-3,3)+sel('eOp','Příčky',Object.entries(WIN_P),el.op||'s')}</div>`:''}
+      ${dorm&&el.on===0?'':col('eRm','Barva rámu',el.rm||(dorm?o.rm||'#dedbd2':'#3b3f46'),el.rm)+litSel('eSv',el.sv)}
       <div class="btns"><button class="btn" id="eDup" type="button">Duplikovat</button><button class="btn warn" id="eDel" type="button">Smazat</button></div>`}
     rs+=S('sr_okna','Střešní okna a vikýře',ro);
     rs+=S('sr_dily','Díly střechy (L, T, U)',rpPanel(b,o));
@@ -507,6 +509,9 @@ function bindDum(){const b=ED.b,on=(id,ev,f)=>{const el=$(id);if(el)el.addEventL
   on('eRot','change',e=>edit(()=>setK(curEl(),'rot',+e.target.value||null)));
   on('eC','change',e=>edit(()=>curEl().c=e.target.value));on('eCr','change',e=>edit(()=>curEl().cr=e.target.value));on('eRm','change',e=>edit(()=>curEl().rm=e.target.value));
   on('eSv','change',e=>edit(()=>setK(curEl(),'sv',e.target.value===''?null:+e.target.value)));
+  on('eOn1','click',()=>edit(()=>{delete curEl().on}));on('eOn0','click',()=>edit(()=>{curEl().on=0}));
+  for(const[id,k]of[['eOw','ow'],['eOh','oh'],['eOy','oy']])on(id,'change',e=>edit(()=>{const q=curEl(),v=e.target.value;if(v===''||(k!=='oy'&&!(+v>0)))delete q[k];else q[k]=r2(+v)}));
+  on('eOp','change',e=>edit(()=>{const q=curEl();if(e.target.value==='s')delete q.op;else q.op=e.target.value}));
   on('eFlip','click',()=>edit(()=>{const q=curEl();roofElFix(b,q);q.fa=r1(((+q.fa+180)%360+360)%360)}));
   on('eDup','click',()=>edit(q=>{const c=JSON.parse(JSON.stringify(curEl()));c.x=r2(c.x+1.5);q.ro.push(c);ED.part={t:'ro',i:q.ro.length-1}}));
   on('eDel','click',delPart);

@@ -522,11 +522,14 @@ function roofElement(b,el,gb,win,winC,wall,roofC,frame,seed){const F0=roofElFram
     const eL=eave-o*gh/w2,rg=eave+gh+.05;
     for(const sd of[-1,1])gbQuad(gb,P(sd*(w2+o),o,eL),P(0,o,rg),P(0,-d,rg),P(sd*(w2+o),-d,eL),rc)}
   else gbQuad(gb,P(-w2-o,o,eave+.03-o*.12),P(w2+o,o,eave+.03-o*.12),P(w2+o,-d,tB+.05),P(-w2-o,-d,tB+.05),rc);
-  const ww=Math.max(.3,Math.min(w*.55,w-.4)),wh=Math.max(.3,Math.min(h*.6,h-.3)),Y=yF+Math.max(.3,h*.55),ry=Math.atan2(f[0],f[1]);
+  /* okno ve vikýři: el.on=0 bez okna, el.ow/el.oh rozměry, el.oy posun nahoru/dolů, el.op příčky (WIN_P) */
+  if(el.on===0||el.on==='0')return;
+  const dw=Math.max(.3,Math.min(w*.55,w-.4)),dh=Math.max(.3,Math.min(h*.6,h-.3)),ww=clamp(+el.ow||dw,.2,w-.1),wh=clamp(+el.oh||dh,.2,Math.max(.2,h-.1)),Y=yF+Math.max(.3,h*.55)+(+el.oy||0),ry=Math.atan2(f[0],f[1]);
   gbPrim(gb,'box',x+f[0]*.03,Y,z+f[1]*.03,ww+.16,wh+.16,.06,ry,0,fc);
   const g=(sa,dy)=>[x+s[0]*sa+f[0]*.08,Y+dy,z+s[1]*sa+f[1]*.08];
   pushQuad(win,winC,g(-ww/2,-wh/2),g(ww/2,-wh/2),g(ww/2,wh/2),g(-ww/2,wh/2),lit?LIT:DARK);
-  gbPrim(gb,'box',x+f[0]*.1,Y,z+f[1]*.1,.05,wh,.03,ry,0,fc);
+  const pr=WIN_P[el.op]?el.op:'s',hw=ww/2,hh=wh/2,Vb=(sa,y0,y1)=>{const p=[x+s[0]*sa+f[0]*.1,Y+(y0+y1)/2,z+s[1]*sa+f[1]*.1];gbPrim(gb,'box',p[0],p[1],p[2],.05,y1-y0,.03,ry,0,fc)},Hb=y=>gbPrim(gb,'box',x+f[0]*.1,Y+y,z+f[1]*.1,ww,.05,.03,ry,0,fc);
+  if(pr==='k'){Vb(0,-hh,hh);Hb(hh*.25)}else if(pr==='s')Vb(0,-hh,hh);else if(pr==='h')Hb(0);else if(pr==='3'){Vb(-hw/3,-hh,hh);Vb(hw/3,-hh,hh)}else if(pr==='ns')Hb(hh*.45);else if(pr==='nss'){Hb(hh*.45);Vb(0,-hh,hh*.45)}
   gbPrim(gb,'box',x+f[0]*.14,Y-wh/2-.06,z+f[1]*.14,ww+.25,.07,.2,ry,0,0xf2f5fa)}
 /* okna jedné stěny: vlastní (ov.wo[i]) nebo automaticky; x = vzdálenost od začátku stěny, y = výška středu nad domem */
 function wallWins(b,i,E,door){const ov=b.ov,c=ov.wo&&ov.wo[i];if(c)return c.map(w=>({x:+w.x,y:+w.y,w:+w.w||1.1,h:+w.h||1.2,c:w.c,s:w.s,k:w.k,p:w.p}));
