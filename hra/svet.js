@@ -492,9 +492,14 @@ function gableRec(R,e){const g=R&&R.gs&&R.gs[e];if(!g)return 0;return clamp(+g.r
 const ROOF_EL={o:{n:'Střešní okno',w:.8,d:1.1},vp:{n:'Vikýř pultový',w:2.2,h:1.4,d:3},vs:{n:'Vikýř sedlový',w:2.2,h:1.3,d:3}};
 const elOpt=(el,k)=>el[k]!==undefined&&el[k]!==''?+el[k]:ROOF_EL[el.k][k];
 /* poloha a natočení prvku: f = směr dolů po střeše (vodorovně), s = napříč */
+/* zafixuje směr prvku střechy podle spádu v místě, kde právě je */
+function roofElFix(b,el){if(el.fa!==undefined&&el.fa!=='')return;const r=el.rot;el.rot=0;const F=roofElFrame(b,el);el.rot=r;
+  const q0=b.itf(F.x,F.z),q1=b.itf(F.x+F.f[0],F.z+F.f[1]);el.fa=Math.round(Math.atan2(q1[0]-q0[0],q1[1]-q0[1])*1800/Math.PI)/10;if(el.rot===undefined)delete el.rot}
 function roofElFrame(b,el){const[x,z]=b.tf(b.c0[0]+el.x,b.c0[1]+el.z),e=.12;
   let gx=roofYb(b,x+e,z)-roofYb(b,x-e,z),gz=roofYb(b,x,z+e)-roofYb(b,x,z-e),l=Math.hypot(gx,gz);
   let fx,fz;if(l<1e-4){const R=b._R;fx=R?R.vx:0;fz=R?R.vz:1}else{fx=-gx/l;fz=-gz/l}
+  /* uložený směr (el.fa, ° v souřadnicích domu) – prvek se při posunu sám neotáčí */
+  if(el.fa!==undefined&&el.fa!==''&&isFinite(+el.fa)){const t=+el.fa*Math.PI/180,p0=b.tf(b.c0[0],b.c0[1]),p1=b.tf(b.c0[0]+Math.sin(t),b.c0[1]+Math.cos(t)),dx=p1[0]-p0[0],dz=p1[1]-p0[1],dl=Math.hypot(dx,dz)||1;fx=dx/dl;fz=dz/dl}
   const a=(+el.rot||0)*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a),f=[fx*ca-fz*sa,fx*sa+fz*ca];
   return {x,z,f,s:[f[1],-f[0]],y:roofYb(b,x,z)}}
 function gbTri(gb,a,b,c,col){const C=col.isColor?col:new THREE.Color(col);

@@ -86,7 +86,7 @@ function click(e){
   if(ED.tab==='dum'){
     if(ED.placeRo&&ED.b){const hit=pickList(e,houseMeshes().filter(m=>selGroup.children.includes(m)));if(!hit){toast('Klikni na střechu vybraného domu');return}
       const b=ED.b,o=ov(b),l=b.itf(hit.point.x,hit.point.z);snap();o.ro=o.ro||[];const el={k:ED.placeRo,x:r2(l[0]-b.c0[0]),z:r2(l[1]-b.c0[1])};
-      if(el.k!=='o'){/* vikýř: kliknutý bod = střed, předek je níž po svahu */const F=roofElFrame(b,el),d=elOpt(el,'d')/2,q=b.itf(F.x+F.f[0]*d,F.z+F.f[1]*d);el.x=r2(q[0]-b.c0[0]);el.z=r2(q[1]-b.c0[1])}
+      roofElFix(b,el);if(el.k!=='o'){/* vikýř: kliknutý bod = střed, předek je níž po svahu */const F=roofElFrame(b,el),d=elOpt(el,'d')/2,q=b.itf(F.x+F.f[0]*d,F.z+F.f[1]*d);el.x=r2(q[0]-b.c0[0]);el.z=r2(q[1]-b.c0[1])}
       o.ro.push(el);ED.part={t:'ro',i:o.ro.length-1};ED.placeRo=null;refreshHouse();render();return}
     const hit=pickList(e,houseMeshes());if(hit){const b=houseAt(hit.point.x,hit.point.z);if(b){const w=distToBuilding(b,hit.point.x,hit.point.z).e;
       /* klik na střechu (plocha s normálou nahoru nad stěnami) → sekce Střecha, jinak stěna */
@@ -117,7 +117,7 @@ canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture&&(()=>{try{ca
       if(d.mid){const P=ED.line.pts,q=P[d.mid%P.length],a=P[d.mid-1],x=r1((a[0]+q[0])/2),z=r1((a[1]+q[1])/2);P.splice(d.mid,0,a.length>2?[x,z,r2(((+a[2]||0)+(+q[2]||0))/2)]:[x,z]);ED.vi=d.mid}else ED.vi=d.i;
       drag={type:'v'};overlay();return}}
     if(ED.tab==='dum'&&ED.b&&!ED.placeRo){
-      if(ED.part&&partDistance(e)<.35){snap();const q=partInfo();if(q&&q.F){ED.dragY=q.F.y;const p=rayFlat(e,q.F.y);ED.dragOff=p?[q.F.x-p[0],q.F.z-p[1]]:[0,0]}drag={type:'part'};return}
+      if(ED.part&&partDistance(e)<.35){snap();const q=partInfo();if(q&&q.F){ED.dragY=q.F.y;if(q.el)roofElFix(ED.b,q.el);const p=rayFlat(e,q.F.y);ED.dragOff=p?[q.F.x-p[0],q.F.z-p[1]]:[0,0]}drag={type:'part'};return}
       if(ED.moveH){const h=pickList(e,houseMeshes().filter(m=>selGroup.children.includes(m)));if(h){const g=pickGround(e);if(g){snap();const o=ov(ED.b);drag={type:'h',g0:g,mx:+o.mx||0,mz:+o.mz||0};return}}}}
     if(ED.tab==='obj'&&!ED.draw&&!ED.place){
       /* stisk na objektu ho vybere a hned jde táhnout (plot se posune celý) */
@@ -367,6 +367,7 @@ function panelDum(){const b=ED.b;
         const sl=(id,lab,v,a,c)=>`<div class="row"><label>${lab}</label><input type="range" id="${id}r" min="${(a-1).toFixed(1)}" max="${(c+1).toFixed(1)}" step="0.05" value="${v}"><input type="number" id="${id}" step="0.05" value="${v}" style="width:70px"></div>`;
         return sl('eX','Poloha X (m)',+el.x,x0,x1)+sl('eZ','Poloha Z (m)',+el.z,z0,z1)+'<div class="note">Výšku určuje střecha (prvek na ní leží); u vikýře nastavíš výšku čela.</div>'})()}
       ${num('eW','Šířka (m)',elOpt(el,'w'),.1,.3,12)}${num('eD',dorm?'Hloubka (m)':'Délka (m)',elOpt(el,'d'),.1,.3,12)}${dorm?num('eH','Výška čela (m)',elOpt(el,'h'),.1,.4,6):''}
+      <div class="btns"><button class="btn" id="eFlip" type="button">Na druhou stranu střechy (otočit o 180°)</button></div>
       <div class="row"><label>Otočení</label><input type="range" id="eRot" min="-180" max="180" step="1" value="${+el.rot||0}"><span>${+el.rot||0}°</span></div>
       ${dorm?col('eC','Barva stěn',el.c||hexOf(wallColor(b)),el.c)+col('eCr','Barva střechy',el.cr||hexOf(roofColor(b)),el.cr):''}
       ${col('eRm','Barva rámu',el.rm||(dorm?o.rm||'#dedbd2':'#3b3f46'),el.rm)}${litSel('eSv',el.sv)}
@@ -415,7 +416,7 @@ function bindDum2(b){const on=(id,ev,f)=>{const el=$(id);if(el)el.addEventListen
   on('chAll','click',()=>edit(q=>{delete q.wh;delete q.ch}));
   on('rTilt','change',e=>setHouse('rt',e.target.checked?1:null));
   /* poloha prvku střechy posuvníkem / číslem (posuvník živě, změna se uloží při puštění) */
-  for(const k of['x','z']){const id=k==='x'?'eX':'eZ',el=()=>o().ro[ED.part.i];
+  for(const k of['x','z']){const id=k==='x'?'eX':'eZ',el=()=>{const q=o().ro[ED.part.i];roofElFix(b,q);return q};
     on(id+'r','input',e=>{const v=+e.target.value;el()[k]=r2(v);b.ov=o();applyB(b);buildSel();overlay();const n=$(id);if(n)n.value=v});
     on(id+'r','pointerdown',()=>snap());on(id+'r','change',()=>{refreshHouse();renderPanel()});
     on(id,'change',e=>{const v=+e.target.value;if(e.target.value===''||isNaN(v))return;edit(()=>{el()[k]=r2(v)})})}
@@ -506,6 +507,7 @@ function bindDum(){const b=ED.b,on=(id,ev,f)=>{const el=$(id);if(el)el.addEventL
   on('eRot','change',e=>edit(()=>setK(curEl(),'rot',+e.target.value||null)));
   on('eC','change',e=>edit(()=>curEl().c=e.target.value));on('eCr','change',e=>edit(()=>curEl().cr=e.target.value));on('eRm','change',e=>edit(()=>curEl().rm=e.target.value));
   on('eSv','change',e=>edit(()=>setK(curEl(),'sv',e.target.value===''?null:+e.target.value)));
+  on('eFlip','click',()=>edit(()=>{const q=curEl();roofElFix(b,q);q.fa=r1(((+q.fa+180)%360+360)%360)}));
   on('eDup','click',()=>edit(q=>{const c=JSON.parse(JSON.stringify(curEl()));c.x=r2(c.x+1.5);q.ro.push(c);ED.part={t:'ro',i:q.ro.length-1}}));
   on('eDel','click',delPart);
   /* okna na vybrané stěně */
@@ -666,7 +668,7 @@ function gzStart(q){const b=ED.b,o=b?ov(b):null;
   if(q.k==='w'){const w=o.wo[q.e][q.j];return {x:+w.x,y:+w.y}}
   if(q.k==='d'){const d=b.door;return {t:d.t,l:d.E.l,e:d.e}}
   if(q.k==='op'){const p=o.op[q.e][q.j];return {x:+p.x||0,y:+p.y||0}}
-  if(q.k==='ro'){const el=o.ro[q.j];return {x:+el.x,z:+el.z}}
+  if(q.k==='ro'){const el=o.ro[q.j];roofElFix(b,el);return {x:+el.x,z:+el.z}}
   if(q.k==='o'){const ob=ED.obj;return {x:ob.x,y:+ob.y||0,z:ob.z}}
   if(q.k==='rf')return {x:+o.rox||0,z:+o.roz||0,y:+o.roy||0};if(q.k==='ry')return {y:+o.roy||0};
   if(q.k==='pp'){const sp=houseSpotsW(b);return {p:sp[q.i].slice()}}
