@@ -21,7 +21,7 @@ function saveUpr(){UPR.t=Date.now();try{localStorage.setItem(UPR_KEY,JSON.string
 
 /* ===================== TERÉN ===================== */
 /* digitální model reliéfu ČÚZK (DMR 5G), mřížka 10 m; gy(x,z) = výška nad místem startu */
-const TER=(()=>{const T=M.ter;if(!T)return null;const bin=atob(T.d),a=new Float32Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=T.min+bin.charCodeAt(i)*T.step;return {...T,a}})();
+const TER=(()=>{const T=M.ter;if(!T)return null;const bin=atob(T.d),b2=T.b2?2:1,a=new Float32Array(bin.length/b2);for(let i=0;i<a.length;i++)a[i]=T.min+(b2==2?bin.charCodeAt(2*i)*256+bin.charCodeAt(2*i+1):bin.charCodeAt(i))*T.step;return {...T,a}})();
 function tNode(i,j){const T=TER;i=i<0?0:i>=T.nx?T.nx-1:i;j=j<0?0:j>=T.nz?T.nz-1:j;return T.a[j*T.nx+i]}
 function gyRaw(x,z){const T=TER;if(!T)return 0;const fx=(x-T.x0)/T.s,fz=(z-T.z0)/T.s,i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j;
   const h00=tNode(i,j),h10=tNode(i+1,j),h01=tNode(i,j+1),h11=tNode(i+1,j+1);
@@ -225,7 +225,31 @@ const MAT={pave:PO(new THREE.MeshLambertMaterial({map:PAVETEX}),-2),track:PO(new
   vc:new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),mesh:new THREE.MeshLambertMaterial({map:MESHTEX,transparent:true,alphaTest:.3,side:THREE.DoubleSide})};
 /* voda a koleje se nemění */
 scene.add(new THREE.Mesh(ribbons(M.w,0,()=>0x3d5a78,r=>r.w+0.5,6,(x,z,r)=>gy(x,z)-(r.d||1.5)),PO(new THREE.MeshLambertMaterial({vertexColors:true,emissive:0x060c18}),-1)));
-scene.add(new THREE.Mesh(ribbons(M.rail,0.07,()=>0x4a4038,()=>2.6),PO(new THREE.MeshLambertMaterial({vertexColors:true}),-3)));
+/* železnice: štěrkové lože (se svahy), dřevěné pražce po 0,6 m a dvě kolejnice (rozchod 1,435 m) */
+function ballastTex(){const W=256,H=128,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');let r=11;const R=()=>{r=(r*16807)%2147483647;return r/2147483647};
+  x.fillStyle='#77746e';x.fillRect(0,0,W,H);
+  for(let i=0;i<2600;i++){const g=90+R()*90|0;x.fillStyle=`rgb(${g},${g-4|0},${g-10|0})`;x.beginPath();x.ellipse(R()*W,R()*H,1+R()*2.6,1+R()*2,R()*3,0,7);x.fill()}
+  for(let i=0;i<500;i++){x.fillStyle=`rgba(40,36,32,${.3+R()*.4})`;x.fillRect(R()*W,R()*H,1+R()*2,1+R()*2)}
+  for(let i=0;i<90;i++){x.fillStyle=`rgba(245,248,252,${.35+R()*.45})`;x.beginPath();x.ellipse(R()*W,(R()<.5?R()*.18:1-R()*.18)*H,4+R()*14,2+R()*5,0,0,7);x.fill()}   /* sníh hlavně po krajích */
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t}
+{const RL=M.rail||[];
+  scene.add(new THREE.Mesh(ribbons(RL,0.04,()=>0xb9b6b0,()=>4.4,4),PO(new THREE.MeshLambertMaterial({vertexColors:true,map:ballastTex()}),-3)));     /* svahy lože */
+  scene.add(new THREE.Mesh(ribbons(RL,0.16,()=>0xffffff,()=>3.0,3),PO(new THREE.MeshLambertMaterial({map:ballastTex()}),-4)));                       /* koruna lože */
+  const segs=[],sl=[];
+  for(const r of RL){const p=r.p;let acc=.3;for(let i=1;i<p.length;i++){const[ax,az]=p[i-1],[bx,bz]=p[i],L=Math.hypot(bx-ax,bz-az);if(L<.05)continue;
+    const ux=(bx-ax)/L,uz=(bz-az)/L,n=Math.max(1,Math.ceil(L/2));
+    for(let k=0;k<n;k++){const a=k*L/n,b=(k+1)*L/n;segs.push([ax+ux*a,az+uz*a,ax+ux*b,az+uz*b])}
+    while(acc<L){sl.push([ax+ux*acc,az+uz*acc,Math.atan2(ux,uz)]);acc+=.6}acc-=L}}
+  const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(0,0,0,'YXZ'),v=new THREE.Vector3(),sc=new THREE.Vector3(1,1,1);
+  if(sl.length){const im=new THREE.InstancedMesh(new THREE.BoxGeometry(2.5,.14,.24),new THREE.MeshLambertMaterial({color:0x4a3a2c}),sl.length);
+    sl.forEach(([x,z,f],i)=>{e.set(0,f,0);q.setFromEuler(e);m4.compose(v.set(x,gy(x,z)+.23,z),q,sc);im.setMatrixAt(i,m4)});im.instanceMatrix.needsUpdate=true;scene.add(im)}
+  if(segs.length){const im=new THREE.InstancedMesh(new THREE.BoxGeometry(.075,.15,1),new THREE.MeshLambertMaterial({color:0x5c6066}),segs.length*2),
+      top=new THREE.InstancedMesh(new THREE.BoxGeometry(.06,.012,1),new THREE.MeshLambertMaterial({color:0xc9ced6,emissive:0x15181c}),segs.length*2);let j=0;
+    for(const[ax,az,bx,bz]of segs){const L=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/L,uz=(bz-az)/L,ha=gy(ax,az),hb=gy(bx,bz),f=Math.atan2(ux,uz),pt=-Math.atan2(hb-ha,L);
+      e.set(pt,f,0);q.setFromEuler(e);
+      for(const sd of[-.7175,.7175]){const mx=(ax+bx)/2+uz*sd,mz=(az+bz)/2-ux*sd,my=(ha+hb)/2+.375;
+        sc.set(1,1,L+.02);m4.compose(v.set(mx,my,mz),q,sc);im.setMatrixAt(j,m4);m4.compose(v.set(mx,my+.08,mz),q,sc);top.setMatrixAt(j,m4);j++}}
+    sc.set(1,1,1);im.instanceMatrix.needsUpdate=top.instanceMatrix.needsUpdate=true;scene.add(im,top)}}
 {const P=M.poly.concat([M.poly[0]]);scene.add(new THREE.Mesh(ribbons([{p:P}],0.2,()=>0xd1495b,()=>0.7),new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.55})))}
 
 /* silnice + mosty (přestavitelné z editoru) */

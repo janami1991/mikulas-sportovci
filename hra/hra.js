@@ -361,7 +361,7 @@ function resetGame(team,st){HINT.clear();
   player.face=Math.PI;cam.yaw=Math.PI;cam.cur=undefined;
   route=makeRoute(s[0],s[1]);setMarks();planTo(0);makeDogs();makeBins();makeBikes();makeTractors();
   if(isHost()){const n=CFG.napalovacu+(NET.on?Math.floor(Math.max(0,humansD().length-1)*.77):0);for(let i=0;i<n;i++)kids.push(newKid(i))}
-  $('hHousesT').textContent=route.length;$('tScare').textContent=ROLE[player.role].akce;$('tHit').textContent=player.nap?'Koule':player.role==='mikulas'?'Bonbon':'Udeřit';$('tHit').classList.toggle('nap',!!player.nap);hudLabels();updHud();if(window.dpReset)dpReset();
+  $('hHousesT').textContent=route.length;$('tScare').textContent=ROLE[player.role].akce;$('tHit').textContent=player.nap?'Koule':player.role==='mikulas'?'Bonbon':'Udeřit';$('tHit').classList.toggle('nap',!!player.nap);hudLabels();updHud();if(window.dpReset)dpReset();if(window.vlekReset)vlekReset();
 }
 
 function addEnt(t,i){const me=NET.on?NET.me:'me',isP=t.pid!=null&&t.pid===me;const e=newEnt(t.r,isP,i,t.v);
@@ -371,7 +371,7 @@ function addEnt(t,i){const me=NET.on?NET.me:'me',isP=t.pid!=null&&t.pid===me;con
 /* ===================== OVLÁDÁNÍ ===================== */
 const keys=new Set();
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys.add(k);if(state!=='play')return;
-  if(k===' '||k==='j'){e.preventDefault();if(isKidO(player.carry)){offBike();grabKey()}else if(canAim(player)){offBike();if(!e.repeat)aimStart()}else{offBike();if(player.carry)binKey();else attack(player)}}if(k==='f'){offBike();if(!grabKey())binKey()}if(k==='b'){if(!trakKey())bikeKey()}if(k==='q'||k==='e'){offBike();scare()}if(k==='r'){setAuto(!autoRun);toast(autoRun?'Automatický běh (R nebo S = stop)':'Automatický běh vypnut',1200)}if(k==='s'||k==='arrowdown')setAuto(false);if(k==='escape'||k==='p')pause(true);if(player.role==='mikulas'&&(k==='1'||k==='2'||k==='3'))otzAsk(+k-1);if(player.role==='mikulas'&&k==='n')otzGive()});
+  if(k===' '||k==='j'){e.preventDefault();if(isKidO(player.carry)){offBike();grabKey()}else if(canAim(player)){offBike();if(!e.repeat)aimStart()}else{offBike();if(player.carry)binKey();else attack(player)}}if(k==='f'){offBike();if(!grabKey())binKey()}if(k==='b'){if(!trakKey())bikeKey()}if(k==='l'&&window.vlekKey)vlekKey();if(k==='q'||k==='e'){offBike();scare()}if(k==='r'){setAuto(!autoRun);toast(autoRun?'Automatický běh (R nebo S = stop)':'Automatický běh vypnut',1200)}if(k==='s'||k==='arrowdown')setAuto(false);if(k==='escape'||k==='p')pause(true);if(player.role==='mikulas'&&(k==='1'||k==='2'||k==='3'))otzAsk(+k-1);if(player.role==='mikulas'&&k==='n')otzGive()});
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys.delete(k);if((k===' '||k==='j')&&player&&canAim(player))aimRelease()});
 const joy={id:null,x:0,y:0,dx:0,dy:0,run:false,lock:false},look={id:null,x:0,y:0};let runHeld=false,autoRun=false;
 function setAuto(on){autoRun=on;$('autoRun').classList.toggle('hide',!on)}
@@ -401,12 +401,12 @@ const aimPtr={id:null,x:0,y:0};
   b.addEventListener('pointermove',e=>{if(e.pointerId!==aimPtr.id||!player||!player.aiming)return;const dx=e.clientX-aimPtr.x,dy=e.clientY-aimPtr.y;aimPtr.x=e.clientX;aimPtr.y=e.clientY;
     cam.yaw-=dx*0.008;if(dy){if(player.aimD===undefined)player.aimD=aimPoint(player)[3];player.aimD=clamp(player.aimD-dy*0.06,NAP.min,NAP.max)}});
   const u=e=>{if(e.type==='pointerleave'&&e.pointerId===aimPtr.id)return;b.classList.remove('on');if(e.pointerId===aimPtr.id)aimPtr.id=null;if(player&&canAim(player))aimRelease()};
-  ['pointerup','pointercancel','pointerleave'].forEach(t=>b.addEventListener(t,u))}tb('tBin',()=>{offBike();if(!grabKey())binKey()});tb('tKolo',()=>{if(!trakKey())bikeKey()});tb('tRun',()=>{runHeld=true;setAuto(false)},()=>runHeld=false);
+  ['pointerup','pointercancel','pointerleave'].forEach(t=>b.addEventListener(t,u))}tb('tBin',()=>{offBike();if(!grabKey())binKey()});tb('tKolo',()=>{if(!trakKey())bikeKey()});tb('tLyze',()=>{if(window.vlekKey)vlekKey()});tb('tRun',()=>{runHeld=true;setAuto(false)},()=>runHeld=false);
 $('autoRun').addEventListener('pointerdown',e=>{e.preventDefault();setAuto(false)});tb('tScare',()=>{offBike();scare()});
 addEventListener('contextmenu',e=>e.preventDefault());
 
 /* nápovědy (pravidla, ovládání) se ukážou jen 1× za hru – zbytek je v okně (i) u postavy */
-const HINT=new Set(),HINT_TXT=['Body za strašení jsou jen u domu','Napalovač nad hlavou','Popelnice nad hlavou','Jedeš na kole','Jedeš na vlečce','Traktor zastavil','Traktor jede','Na vlečku můžou jen','Nejdřív hoď','Nejdřív se dětí na něco zeptej','Teď dej dětem nadílku','Nadílka jde ukrást jen','Připlíž se k Mikulášovi','Tenhle už bonbon dostal','Tomuhle čertovi už jsi zvonil','U tohoto domu už stačí','Nadílka už je rozdaná','Přijď blíž ke dveřím','Žádné kolo poblíž','Žádná popelnice poblíž','Vlečka je plná','V tomhle domě nikdo není',' ho drží – rychle udeř','Další nadílku můžeš ukrást'];
+const HINT=new Set(),HINT_TXT=['Body za strašení jsou jen u domu','Napalovač nad hlavou','Popelnice nad hlavou','Jedeš na kole','Jedeš na vlečce','Traktor zastavil','Traktor jede','Na vlečku můžou jen','Nejdřív hoď','Nejdřív se dětí na něco zeptej','Teď dej dětem nadílku','Nadílka jde ukrást jen','Připlíž se k Mikulášovi','Tenhle už bonbon dostal','Tomuhle čertovi už jsi zvonil','U tohoto domu už stačí','Nadílka už je rozdaná','Přijď blíž ke dveřím','Žádné kolo poblíž','Žádná popelnice poblíž','Vlečka je plná','V tomhle domě nikdo není',' ho drží – rychle udeř','Další nadílku můžeš ukrást','Lyže se nazouvají dole','Máš lyže!','Nahoře! Sjeď dolů'];
 {const t0=toast;toast=function(t,ms){const h=typeof t==='string'&&HINT_TXT.find(x=>t.includes(x));if(h){if(HINT.has(h))return;HINT.add(h)}t0(t,ms)}}
 /* ===================== ÚDER (pro hráče i počítač) ===================== */
 const ATK={wind:.15,strike:.09,rec:.3};
@@ -810,10 +810,11 @@ function update(dt){
   const running=wantRun&&!P.tired&&!P.carry&&!P.aiming;P.running=running;
   if(P.slow>0)P.slow-=dt;const spd=(P.bike?(running?2*R.beh:R.beh):(running?R.beh:R.chuze))*il*(P.attack>0?.35:1)*(P.slow>0?.5:1);
   P.stamina=clamp(P.stamina+(running?-R.drain:il>0.1?9:15)*dt,0,100);
-  if(il>0.05){const sy=Math.sin(cam.yaw),cy=Math.cos(cam.yaw);const fx=-sy*(-iz)+cy*ix,fz=-cy*(-iz)-sy*ix;
+  const vlm=!!(window.vlekMove&&vlekMove(P,ix,iz,il,running,dt));   /* lyže / vlek (vlek.js) */
+  if(!vlm&&il>0.05){const sy=Math.sin(cam.yaw),cy=Math.cos(cam.yaw);const fx=-sy*(-iz)+cy*ix,fz=-cy*(-iz)-sy*ix;
     const Lq=Math.hypot(fx,fz)||1;P.pos.x+=fx/Lq*spd*dt;P.pos.z+=fz/Lq*spd*dt;
     const tf=Math.atan2(fx,fz);let d=tf-P.face;d=Math.atan2(Math.sin(d),Math.cos(d));P.face+=d*Math.min(1,dt*12);P.phase+=dt*spd*2.4}
-  if(!napBusy(P))pushOut(P.pos,.45);P.spd=spd;
+  if(!vlm){if(!napBusy(P))pushOut(P.pos,.45);P.spd=spd}
   const st=$('stamina');st.style.width=P.stamina+'%';st.classList.toggle('low',P.tired);
   if(NET.on)netLocal(dt);
   /* družina (počítá hostitel, ostatní dostávají jeho stav) */
@@ -839,7 +840,7 @@ function update(dt){
   else if(P.role==='mikulas'){$('prompt').classList.remove('hide');const w=grp.wt||0;$('promptT').textContent=grp.auto?`Družina jde k domu ${ri+1}/${route.length} bez tebe! (−${CFG.rebelPen})`:`Veď družinu k domu ${ri+1}/${route.length} (žluté světlo) – zbývá ${Math.max(0,Math.ceil(CFG.rebelS-w))} s`;$('promptBar').style.width=grp.auto?'100%':Math.min(100,w/CFG.rebelS*100)+'%'}
   else $('prompt').classList.add('hide');
   /* napalovači a auta */
-  if(isHost()){kidSep();for(const k of kids)updKid(k,dt);updCars(dt);for(const t of tractors)updTractor(t,dt)}else{for(const k of kids)viewKid(k,dt);viewCars(dt);for(const t of tractors)viewTractor(t,dt)}updSnow(dt);if(window.dpUpd)dpUpd(dt);
+  if(isHost()){kidSep();for(const k of kids)updKid(k,dt);updCars(dt);for(const t of tractors)updTractor(t,dt)}else{for(const k of kids)viewKid(k,dt);viewCars(dt);for(const t of tractors)viewTractor(t,dt)}updSnow(dt);if(window.dpUpd)dpUpd(dt);if(window.vlekUpd)vlekUpd(dt);
   /* koule */
   for(let i=balls.length-1;i>=0;i--){const b=balls[i];b.v.y-=9.8*dt;b.m.position.addScaledVector(b.v,dt);
     const dx=b.m.position.x-P.pos.x,dz=b.m.position.z-P.pos.z;
@@ -1348,7 +1349,7 @@ function drawMap(){const W=mapC.width,R=W/2,sc=W/(mapBig?420:160),f=mapBig?1.7:1
   /* spoluhráči zeleně (Mikuláš větší s bílým okrajem), protivníci červeně */
   for(const e of ents){if(e.isPlayer)continue;if(e.nap&&(!e.human||e.gone>0))continue;const x=e.pos.x-bx[0],z=e.pos.z-bx[1],mk=e.role==='mikulas';mx.fillStyle=e.nap?'#ef4444':'#22c55e';mx.beginPath();mx.arc(x,z,(mk?3:e.human?2.6:1.9)*f,0,Math.PI*2);mx.fill();
     if(mk||e.human){mx.strokeStyle='#fff';mx.lineWidth=.8*f;mx.stroke()}}
-  if(window.dpMap)dpMap(mx,bx,f);mx.fillStyle='#b91c1c';for(const t of tractors){mx.fillRect(t.pos.x-bx[0]-2.2*f,t.pos.z-bx[1]-2.2*f,4.4*f,4.4*f)}
+  if(window.dpMap)dpMap(mx,bx,f);if(window.vlekMap)vlekMap(mx,bx,f);mx.fillStyle='#b91c1c';for(const t of tractors){mx.fillRect(t.pos.x-bx[0]-2.2*f,t.pos.z-bx[1]-2.2*f,4.4*f,4.4*f)}
   mx.fillStyle='#f59e0b';for(const g of dogs){if(g.st!=='atk'&&g.st!=='back')continue;mx.beginPath();mx.arc(g.pos.x-bx[0],g.pos.z-bx[1],1.8*f,0,Math.PI*2);mx.fill()}
   mx.fillStyle='#ef4444';for(const k of kids){if(k.gone>0)continue;mx.beginPath();mx.arc(k.pos.x-bx[0],k.pos.z-bx[1],2.2*f,0,Math.PI*2);mx.fill()}
   mx.restore();const a=mapBig?2:1;
@@ -1383,7 +1384,8 @@ let selChar=store('obchuzka-postava')||'cert',selSide=STRANA,selVar=+store('obch
 if(!POSTAVY.some(p=>p.id===selChar&&!p.off))selChar='cert';
 /* (i) u postav: účel a schopnosti (číselné údaje odpovídají ROLE, CFG, NAP) */
 function postavaInfo(){const C=CFG;
-const SPOL=`<li>Přemoženého (ležícího) napalovače zvedne <b>F</b> a nosí nad hlavou nejvýš 30 s; <b>F / Mezerník</b> = hodit. Zásah jiného napalovače = <b>kombo +${C.bodyKombo}</b>.</li><li>Na kolo u domu nasedne <b>B</b> (Shift / Běh = rychle, bere sílu; <b>B</b> = sesednout).</li>`;
+const VLK=M.vlek?`<li><b>Vlek</b> (jen ${STRANA_N}): dole u stojanu s lyžemi <b>L</b> / tlačítko Lyže = nazout lyže, u nástupiště <b>L</b> = chytit kotvu, nahoře se pustí a sjíždí se dolů (směr jako chůze, z kopce zrychluje). <b>L</b> = zout lyže.</li>`:'';
+const SPOL=VLK+`<li>Přemoženého (ležícího) napalovače zvedne <b>F</b> a nosí nad hlavou nejvýš 30 s; <b>F / Mezerník</b> = hodit. Zásah jiného napalovače = <b>kombo +${C.bodyKombo}</b>.</li><li>Na kolo u domu nasedne <b>B</b> (Shift / Běh = rychle, bere sílu; <b>B</b> = sesednout).</li>`;
 const BODY_D=`<li>Dům s družinou <b>+${C.bodyDum}</b>, strašení <b>+${C.bodyStrach}</b> (4× na dům, jen u domu s družinou), přemožený napalovač <b>+${C.bodyChycen}</b>, zahnaný pes <b>+${C.bodyPes}</b>.</li>`;
 return {
   cert:{u:'Chrání družinu před napalovači a u domů straší.',s:`<li><b>Nejsilnější rána</b>: napalovače složí 5 ranami (ostatní 8), psa 3 (ostatní 4).</li><li><b>Popelnice</b>: <b>F</b> zvedne, <b>F / Mezerník</b> hodí; zásah = 2 rány čerta.</li><li>Na stojící vlečku traktoru naskočí <b>B</b> (traktor zastavíš, když se mu postavíš do cesty); <b>B</b> = seskočit.</li><li>Při běhu se unaví nejrychleji z družiny (kromě Mikuláše).</li>${SPOL}`,b:BODY_D},
@@ -1391,7 +1393,7 @@ return {
   konik:{u:'Nejrychlejší člen družiny – dožene utíkající napalovače.',s:`<li><b>Nejrychlejší běh</b> a dlouhá výdrž.</li><li>Útok = seknutí šavlí do kříže; u domu (Q) točí šavlí.</li><li>Napalovači se ho bojí z větší dálky (o 25 % víc než čerta).</li><li>Rána je slabší: napalovač 8 ran, pes 4.</li>${SPOL}`,b:BODY_D},
   smrtka:{u:'Drží napalovače od družiny dlouhou kosou.',s:`<li><b>Nejdelší dosah</b> úderu kosou (3,4 m).</li><li>U domu (Q) klepe na kosu.</li><li>Napalovači se jí bojí z větší dálky (o 25 % víc než čerta).</li><li>Rána je slabší: napalovač 8 ran, pes 4.</li>${SPOL}`,b:BODY_D},
   mikulas:{u:'Vede družinu od domu k domu (dům se žlutým světlem) a u dveří mluví s dětmi.',s:`<li>Od vyrážení k dalšímu domu má ${C.rebelS} s, aby došel ke dveřím domu, jinak jde družina sama: <b>−${C.rebelPen}</b> a body za dům nedostane.</li><li>U domu se ptá dětí (<b>1–3</b>), pak dá nadílku (<b>Q / N</b>) – jednou za dům.</li><li><b>Bonbony</b>: Mezerník držet = mířit, pustit = hodit (stejný napalovač nejvýš 1× za 8 s).</li><li>Nepere se; napalovači se ho nebojí.</li><li>Nejpomalejší běh a nejkratší výdrž.</li>${SPOL}`,b:`<li>Dům <b>+${C.bodyDumMik}</b>, pochválit děti <b>+${C.bodyStrachMik}</b> (2× na dům), nadílka <b>+${C.bodyNadilka}</b>, bonbon do napalovače <b>+${C.bodyBonbon}</b>, kombo <b>+${C.bodyKombo}</b>.</li>`},
-  napalovac:{u:'Zlobí družinu – hází koule, krade nadílku a nesmí se nechat chytit.',s:`<li><b>Koule</b>: Mezerník držet = mířit (5–18 m), pustit = hodit. Na mobilu tlačítko Koule držet a táhnout prstem (do stran = směr, nahoru/dolů = vzdálenost).</li><li><b>Q</b> u Mikuláše při návštěvě domu = ukrást nadílku (1× za 60 s); pak ho honí 3 masky.</li><li><b>Q</b> u čerta = zazvonit mu zvonci (stejný čert 1× za 20 s).</li><li>Když ho družina přemůže, 5 s leží; člen družiny ho může zvednout a jednou hodit. Pak se objeví jinde.</li><li>Za domy body nedostává; psi si ho nevšímají.</li>`,b:`<li>Zásah masky koulí <b>+${NAP.koule}</b>, ukradená nadílka <b>+${NAP.kradez}</b>, zvonce <b>+${NAP.zvonce}</b>, chycení <b>−${NAP.chycen}</b>.</li>`},
+  napalovac:{u:'Zlobí družinu – hází koule, krade nadílku a nesmí se nechat chytit.',s:`${VLK}<li><b>Koule</b>: Mezerník držet = mířit (5–18 m), pustit = hodit. Na mobilu tlačítko Koule držet a táhnout prstem (do stran = směr, nahoru/dolů = vzdálenost).</li><li><b>Q</b> u Mikuláše při návštěvě domu = ukrást nadílku (1× za 60 s); pak ho honí 3 masky.</li><li><b>Q</b> u čerta = zazvonit mu zvonci (stejný čert 1× za 20 s).</li><li>Když ho družina přemůže, 5 s leží; člen družiny ho může zvednout a jednou hodit. Pak se objeví jinde.</li><li>Za domy body nedostává; psi si ho nevšímají.</li>`,b:`<li>Zásah masky koulí <b>+${NAP.koule}</b>, ukradená nadílka <b>+${NAP.kradez}</b>, zvonce <b>+${NAP.zvonce}</b>, chycení <b>−${NAP.chycen}</b>.</li>`},
 }}
 const POSTAVA_INFO=postavaInfo();
 function showInfo(id){const I=postavaInfo()[id],R=ROLE[id];if(!I)return;let box=$('infBox');

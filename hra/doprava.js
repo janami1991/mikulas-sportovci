@@ -182,7 +182,7 @@ function dpUpd(dt){if(!DP.init)return;const host=isHost(),RD=DP.rd;
   if(RL){if(!TT){for(const m of DP.tr)m.visible=false}
     else{let off=0;TRAIN_P.forEach((p,i)=>{const m=DP.tr[i],c=TT.s-TT.dir*(off+p.len/2),a=c+TT.dir*(p.len/2-1.6),b=c-TT.dir*(p.len/2-1.6);off+=p.len+.6;
         const A=dpAt(RL,a),Bq=dpAt(RL,b),ha=dpRailH(a),hb=dpRailH(b);
-        m.visible=true;m.position.set((A.x+Bq.x)/2,(ha+hb)/2+.07,(A.z+Bq.z)/2);m.rotation.set(-Math.atan2(ha-hb,Math.hypot(A.x-Bq.x,A.z-Bq.z)||1),Math.atan2(A.x-Bq.x,A.z-Bq.z),0,'YXZ');
+        m.visible=true;m.position.set((A.x+Bq.x)/2,(ha+hb)/2+.46,(A.z+Bq.z)/2);m.rotation.set(-Math.atan2(ha-hb,Math.hypot(A.x-Bq.x,A.z-Bq.z)||1),Math.atan2(A.x-Bq.x,A.z-Bq.z),0,'YXZ');
         const u=m.userData;if(u.wheels)u.wheels.forEach(w=>w.rotation.x+=TT.spd*dt/u.r)});
       /* kouř z komína */
       DP.smT=(DP.smT||0)-dt;if(DP.smT<=0){DP.smT=.07;const L0=DP.tr[0];L0.updateMatrixWorld();const p=L0.userData.chim.clone().applyMatrix4(L0.matrixWorld);
