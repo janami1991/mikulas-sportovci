@@ -117,7 +117,7 @@ canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture&&(()=>{try{ca
       if(d.mid){const P=ED.line.pts,q=P[d.mid%P.length],a=P[d.mid-1],x=r1((a[0]+q[0])/2),z=r1((a[1]+q[1])/2);P.splice(d.mid,0,a.length>2?[x,z,r2(((+a[2]||0)+(+q[2]||0))/2)]:[x,z]);ED.vi=d.mid}else ED.vi=d.i;
       drag={type:'v'};overlay();return}}
     if(ED.tab==='dum'&&ED.b&&!ED.placeRo){
-      if(ED.part&&partDistance(e)<.35){snap();const q=partInfo();if(q&&q.F){const p=rayFlat(e,q.F.y);ED.dragOff=p?[q.F.x-p[0],q.F.z-p[1]]:[0,0]}drag={type:'part'};return}
+      if(ED.part&&partDistance(e)<.35){snap();const q=partInfo();if(q&&q.F){ED.dragY=q.F.y;const p=rayFlat(e,q.F.y);ED.dragOff=p?[q.F.x-p[0],q.F.z-p[1]]:[0,0]}drag={type:'part'};return}
       if(ED.moveH){const h=pickList(e,houseMeshes().filter(m=>selGroup.children.includes(m)));if(h){const g=pickGround(e);if(g){snap();const o=ov(ED.b);drag={type:'h',g0:g,mx:+o.mx||0,mz:+o.mz||0};return}}}}
     if(ED.tab==='obj'&&!ED.draw&&!ED.place){
       /* stisk na objektu ho vybere a hned jde táhnout (plot se posune celý) */
@@ -229,7 +229,7 @@ function dragPart(e){const q=partInfo();if(!q)return;const b=ED.b,o=ov(b);
   else if(q.op){const r=rayWall(e,q.E);if(!r)return;const w=+q.op.w||2,h=+q.op.h||2;q.op.x=r2(clamp(r.along,w/2,q.E.l-w/2));q.op.y=r2(clamp(r.y-opBase(b,q.E,q.op.x)-h/2,0,Math.max(0,gableTop(b,q.E,q.op.x)+b.y0-opBase(b,q.E,q.op.x)-h)))}
   else if(q.bl){const x0=q.bl.x!==undefined?+q.bl.x:q.E.l/2,p=rayFlat(e,opBase(b,q.E,x0)+(q.bl.y!==undefined?+q.bl.y:3));if(!p)return;const E=q.E,w=+q.bl.w||3;q.bl.x=r2(clamp((p[0]-E.ax)*E.dx+(p[1]-E.az)*E.dz,w/2,Math.max(w/2,E.l-w/2)))}
   else if(q.d){const r=rayWall(e,q.d.E);if(!r)return;o.dv=o.dv||{e:q.d.e,t:q.d.t};o.dv.e=q.d.e;o.dv.t=r2(clamp(r.along/q.d.E.l,0,1))}
-  else{const p=rayFlat(e,q.F.y);if(!p)return;const ox=q.el.x,oz=q.el.z,l=b.itf(p[0]+ED.dragOff[0],p[1]+ED.dragOff[1]);q.el.x=r2(l[0]-b.c0[0]);q.el.z=r2(l[1]-b.c0[1]);
+  else{const p=rayFlat(e,ED.dragY!==undefined?ED.dragY:q.F.y);if(!p)return;const ox=q.el.x,oz=q.el.z,l=b.itf(p[0]+ED.dragOff[0],p[1]+ED.dragOff[1]);q.el.x=r2(l[0]-b.c0[0]);q.el.z=r2(l[1]-b.c0[1]);
     /* prvek musí zůstat na střeše (střed i předek uvnitř obrysu domu) */
     const F=roofElFrame(b,q.el),c=roCenter({el:q.el,F});if(!inPoly(c[0],c[1],b.p)||!inPoly(F.x-F.f[0]*.05,F.z-F.f[1]*.05,b.p)){q.el.x=ox;q.el.z=oz}}
   b.ov=o;applyB(b);buildSel();overlay()}
@@ -363,6 +363,9 @@ function panelDum(){const b=ED.b;
       ${(o.ro||[]).length?`<div class="list">${o.ro.map((el,i)=>`<button type="button" data-selro="${i}" aria-pressed="${P&&P.t==='ro'&&P.i===i}">${ROOF_EL[el.k].n} ${i+1}</button>`).join('')}</div>`:'<div class="note">Vyber druh a klikni na střechu domu.</div>'}`;
     if(P&&P.t==='ro'&&o.ro&&o.ro[P.i]){const el=o.ro[P.i],dorm=el.k!=='o';
       ro+=`<div class="info">${ROOF_EL[el.k].n} ${P.i+1} – táhni ho po střeše myší.</div>
+      ${(()=>{let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of b.p){const l=b.itf(p[0],p[1]);x0=Math.min(x0,l[0]-b.c0[0]);x1=Math.max(x1,l[0]-b.c0[0]);z0=Math.min(z0,l[1]-b.c0[1]);z1=Math.max(z1,l[1]-b.c0[1])}
+        const sl=(id,lab,v,a,c)=>`<div class="row"><label>${lab}</label><input type="range" id="${id}r" min="${(a-1).toFixed(1)}" max="${(c+1).toFixed(1)}" step="0.05" value="${v}"><input type="number" id="${id}" step="0.05" value="${v}" style="width:70px"></div>`;
+        return sl('eX','Poloha X (m)',+el.x,x0,x1)+sl('eZ','Poloha Z (m)',+el.z,z0,z1)+'<div class="note">Výšku určuje střecha (prvek na ní leží); u vikýře nastavíš výšku čela.</div>'})()}
       ${num('eW','Šířka (m)',elOpt(el,'w'),.1,.3,12)}${num('eD',dorm?'Hloubka (m)':'Délka (m)',elOpt(el,'d'),.1,.3,12)}${dorm?num('eH','Výška čela (m)',elOpt(el,'h'),.1,.4,6):''}
       <div class="row"><label>Otočení</label><input type="range" id="eRot" min="-180" max="180" step="1" value="${+el.rot||0}"><span>${+el.rot||0}°</span></div>
       ${dorm?col('eC','Barva stěn',el.c||hexOf(wallColor(b)),el.c)+col('eCr','Barva střechy',el.cr||hexOf(roofColor(b)),el.cr):''}
@@ -411,6 +414,11 @@ function bindDum2(b){const on=(id,ev,f)=>{const el=$(id);if(el)el.addEventListen
   on('chDef','click',()=>edit(q=>{if(q.wh){delete q.wh[i];if(!Object.keys(q.wh).length)delete q.wh}}));
   on('chAll','click',()=>edit(q=>{delete q.wh;delete q.ch}));
   on('rTilt','change',e=>setHouse('rt',e.target.checked?1:null));
+  /* poloha prvku střechy posuvníkem / číslem (posuvník živě, změna se uloží při puštění) */
+  for(const k of['x','z']){const id=k==='x'?'eX':'eZ',el=()=>o().ro[ED.part.i];
+    on(id+'r','input',e=>{const v=+e.target.value;el()[k]=r2(v);b.ov=o();applyB(b);buildSel();overlay();const n=$(id);if(n)n.value=v});
+    on(id+'r','pointerdown',()=>snap());on(id+'r','change',()=>{refreshHouse();renderPanel()});
+    on(id,'change',e=>{const v=+e.target.value;if(e.target.value===''||isNaN(v))return;edit(()=>{el()[k]=r2(v)})})}
   /* dělicí čáry */
   const fpSet=P=>{snap();fpApply(b,fpSnapshot(b),P);refreshHouse(true);renderPanel()};
   on('dlAdd','click',()=>{const P=b.p.map(q=>q.slice()),a=P[(i-1+n)%n],c=P[i];P.splice(i,0,[(a[0]+c[0])/2,(a[1]+c[1])/2]);fpSet(P);ED.wall=i;render();toast('Stěna rozdělena – vybraná je první část')});
