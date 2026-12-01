@@ -93,6 +93,7 @@ function onMsg(m){
   case 'nes':if(inGame&&NET.host)onNes(m,entBy(m.from));break;
   case 'kolo':if(inGame)onKolo(m,entBy(m.from));break;
   case 'vlek':if(inGame&&window.vlMsg)vlMsg(m,entBy(m.from));break;
+  case 'lez':if(inGame&&window.lzMsg)lzMsg(m,entBy(m.from));break;
   case 'trak':if(inGame)onTrak(m,entBy(m.from));break;
   case 'scare':if(inGame&&NET.host){const e=entBy(m.from);if(e)doScare(e)}break;
   case 'join':if(inGame&&NET.host)hostJoin(m.from);break;
@@ -219,6 +220,7 @@ function applySnap(m){lastSnap=m;joinT=0;timeLeft=m.tm;m.ri=Math.min(m.ri,route.
     else if(ev[0]==='pb'){if(ev[1]===NET.me)biteMe()}
     else if(ev[0]==='kt'){const k=kids[ev[1]];if(k&&ev[8]!==NET.me){const e=ents.find(x=>x.pid===ev[8]);if(e&&e.carry===k)e.carry=null;nesFly(k,{face:Math.atan2(ev[5],ev[7])},ev[2],ev[3],ev[4],ev[5],ev[6],ev[7]);k.by=null;k.fl=true}}
     else if(ev[0]==='df'){if(window.dpEv)dpEv(ev)}
+    else if(ev[0]==='lz'){if(window.lzEv)lzEv(ev)}
     else if(ev[0]==='b')addBall(ev[1],ev[2],ev[3],ev[4],ev[5],ev[6]);
     else if(ev[0]==='z'){const r=route[ev[1]];if(r)toast(`Zastávka: ${r.b.adr||'dům '+(ev[1]+1)}`,1400)}}
   if(m.b){NET.board=m.b;const b=m.b[NET.me];if(b)myStats(b);renderBoard()}}

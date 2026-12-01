@@ -94,11 +94,13 @@ function edgeOf(b,i){const P=b.p,n=P.length,j=(i-1+n)%n,ax=P[j][0],az=P[j][1],bx
 
 /* ===================== KOLIZE: zdi, ploty, zábradlí, objekty ===================== */
 const WALLG=new Map(),WC=8;let CIRC=new Map();
-function addWallSeg(ax,az,bx,bz,t){const s=[ax,az,bx,bz,t||.1];
+/* s = [ax,az,bx,bz,tloušťka,výška plotu (0 = nejde přelézt),branka] */
+function addWallSeg(ax,az,bx,bz,t,h,gate){const s=[ax,az,bx,bz,t||.1,h||0,gate?1:0];
   for(let gx=Math.floor((Math.min(ax,bx)-1)/WC);gx<=Math.floor((Math.max(ax,bx)+1)/WC);gx++)for(let gz=Math.floor((Math.min(az,bz)-1)/WC);gz<=Math.floor((Math.max(az,bz)+1)/WC);gz++){
     const k=gx+','+gz;if(!WALLG.has(k))WALLG.set(k,[]);WALLG.get(k).push(s)}}
 function addCirc(x,z,r){const k=Math.floor(x/WC)+','+Math.floor(z/WC);if(!CIRC.has(k))CIRC.set(k,[]);CIRC.get(k).push([x,z,r])}
-function pushOut(pos,r){
+let PO_F=null,PO_GATE=false;   /* PO_F = plot, o který se postava naposledy zarazila; PO_GATE = branky propustí (postavy počítače je otevřou) */
+function pushOut(pos,r){PO_F=null;
   for(let it=0;it<2;it++)for(const b of near(pos.x,pos.z)){
     if(pos.x<b.x0-r||pos.x>b.x1+r||pos.z<b.z0-r||pos.z>b.z1+r)continue;
     const q=distToBuilding(b,pos.x,pos.z);
@@ -106,8 +108,8 @@ function pushOut(pos,r){
     else if(q.d<r){const dx=pos.x-q.cp[0],dz=pos.z-q.cp[1],l=q.d||1;pos.x=q.cp[0]+dx/l*r;pos.z=q.cp[1]+dz/l*r}}
   const gx=Math.floor(pos.x/WC),gz=Math.floor(pos.z/WC);
   for(let a=-1;a<=1;a++)for(let c=-1;c<=1;c++){const k=(gx+a)+','+(gz+c);
-    const wl=WALLG.get(k);if(wl)for(const s of wl){const q=closestOnSeg(pos.x,pos.z,s[0],s[1],s[2],s[3]);let dx=pos.x-q[0],dz=pos.z-q[1];const d=Math.hypot(dx,dz),m=r+s[4];
-      if(d<m){if(d<1e-4){const l=Math.hypot(s[2]-s[0],s[3]-s[1])||1;dx=-(s[3]-s[1])/l;dz=(s[2]-s[0])/l}else{dx/=d;dz/=d}pos.x=q[0]+dx*m;pos.z=q[1]+dz*m}}
+    const wl=WALLG.get(k);if(wl)for(const s of wl){if(PO_GATE&&s[6])continue;const q=closestOnSeg(pos.x,pos.z,s[0],s[1],s[2],s[3]);let dx=pos.x-q[0],dz=pos.z-q[1];const d=Math.hypot(dx,dz),m=r+s[4];
+      if(d<m){if(d<1e-4){const l=Math.hypot(s[2]-s[0],s[3]-s[1])||1;dx=-(s[3]-s[1])/l;dz=(s[2]-s[0])/l}else{dx/=d;dz/=d}pos.x=q[0]+dx*m;pos.z=q[1]+dz*m;if(s[5])PO_F=s}}
     const cl=CIRC.get(k);if(cl)for(const o of cl){const dx=pos.x-o[0],dz=pos.z-o[1],d=Math.hypot(dx,dz),m=r+o[2];if(d<m&&d>1e-4){pos.x=o[0]+dx/d*m;pos.z=o[1]+dz/d*m}}}
   treeBlock(pos,r);
   const bx=M.box;pos.x=clamp(pos.x,bx[0]+2,bx[2]-2);pos.z=clamp(pos.z,bx[1]+2,bx[3]-2);
@@ -289,10 +291,12 @@ function buildRoads(){M.r=roadsEff();scene.remove(roadGroup);roadGroup.traverse(
 const GR={n:[],adj:[],key:new Map()};
 function gNode(x,z){const k=Math.round(x*2)+','+Math.round(z*2);let id=GR.key.get(k);if(id===undefined){id=GR.n.length;GR.key.set(k,id);GR.n.push([x,z]);GR.adj.push([])}return id}
 function rebuildGR(){GR.n.length=0;GR.adj.length=0;GR.key.clear();
-  for(const r of M.r){if(r.t==='steps')continue;let prev=null;
+  /* cena úseku: chodník a pěšina levnější (chodí se po nich), hlavní silnice dražší */
+  const W={footway:.8,path:.9,track:1.1,primary:1.4};
+  for(const r of M.r){if(r.t==='steps')continue;let prev=null;const w=W[r.t]||1;
     for(let i=0;i<r.p.length;i++){const[x,z]=r.p[i];
       if(i>0){const[px,pz]=r.p[i-1];const d=Math.hypot(x-px,z-pz),n=Math.ceil(d/8);
-        for(let k=1;k<=n;k++){const id=gNode(px+(x-px)*k/n,pz+(z-pz)*k/n);if(prev!==null&&prev!==id){const l=Math.hypot(GR.n[id][0]-GR.n[prev][0],GR.n[id][1]-GR.n[prev][1]);GR.adj[prev].push([id,l]);GR.adj[id].push([prev,l])}prev=id}}
+        for(let k=1;k<=n;k++){const id=gNode(px+(x-px)*k/n,pz+(z-pz)*k/n);if(prev!==null&&prev!==id){const l=w*Math.hypot(GR.n[id][0]-GR.n[prev][0],GR.n[id][1]-GR.n[prev][1]);GR.adj[prev].push([id,l]);GR.adj[id].push([prev,l])}prev=id}}
       else prev=gNode(x,z)}}}
 function nearestNode(x,z){let b=-1,bd=1e9;for(let i=0;i<GR.n.length;i++){const d=(GR.n[i][0]-x)**2+(GR.n[i][1]-z)**2;if(d<bd){bd=d;b=i}}return b}
 function findPath(a,b,G){G=G||GR;/* A* */const N=G.n.length,g=new Float64Array(N).fill(Infinity),from=new Int32Array(N).fill(-1),open=new Set([a]),h=i=>Math.hypot(G.n[i][0]-G.n[b][0],G.n[i][1]-G.n[b][1]);
@@ -629,12 +633,12 @@ function objMesh(o){const g=new THREE.Group(),gb=GB(),glass={p:[]},k=o.k,c=o.c||
   g.position.set(x,groundH(x,z)+(+o.y||0),z);g.rotation.y=(+o.rot||0)*Math.PI/180;return g}   /* o.y = výška nad zemí (editace tahem) */
 /* kolizní tvar objektu */
 function objCollide(o){const k=o.k;
-  if(OBJ_KINDS[k].line){for(let i=1;i<o.p.length;i++)addWallSeg(o.p[i-1][0],o.p[i-1][1],o.p[i][0],o.p[i][1],o.st==='zivy'?.4:.15);return}
+  if(OBJ_KINDS[k].line){const h=+objOpt(o,'h')||1.2;for(let i=1;i<o.p.length;i++)addWallSeg(o.p[i-1][0],o.p[i-1][1],o.p[i][0],o.p[i][1],o.st==='zivy'?.4:.15,h);return}
   const a=(+o.rot||0)*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a),R=(lx,lz)=>[o.x+lx*ca+lz*sa,o.z-lx*sa+lz*ca];
   const rect=(w,d)=>{const P=[R(-w/2,-d/2),R(w/2,-d/2),R(w/2,d/2),R(-w/2,d/2)];for(let i=0;i<4;i++)addWallSeg(P[i][0],P[i][1],P[(i+1)%4][0],P[(i+1)%4][1],.05)};
   const w=+objOpt(o,'w')||1,s=+objOpt(o,'s')||1;
   if(k==='kvadr')rect(w,+objOpt(o,'d')||w);else if(k==='auto')rect(1.9,4.9);else if(k==='drevo')rect(w,.9);else if(k==='kaplicka')rect(2,2);
-  else if(k==='branka'){const P=[R(-w/2,0),R(w/2,0)];addWallSeg(P[0][0],P[0][1],P[1][0],P[1][1],.1)}
+  else if(k==='branka'){const P=[R(-w/2,0),R(w/2,0)];addWallSeg(P[0][0],P[0][1],P[1][0],P[1][1],.1,+objOpt(o,'h')||1.2,1)}
   else addCirc(o.x,o.z,{valec:w/2,strom_j:.4,strom_l:.35,ker:.6*s,lavicka:.6,snehulak:.45*s,popelnice:.45,lampa:.15,kriz:.4,model:.4*s}[k]||.4)}
 let objGroup=new THREE.Group();scene.add(objGroup);const objMeshes=new Map();
 const OSMFENCES=(M.f||[]).map((f,i)=>({id:'osm'+i,k:'plot',st:f.t==='fence'?'pletivo':'zed',h:f.t==='retaining_wall'?.8:1.5,p:f.p,osm:true}));
