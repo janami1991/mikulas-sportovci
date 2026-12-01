@@ -370,9 +370,18 @@ function panelDum(){const b=ED.b;
       <div class="btns"><button class="btn" id="eFlip" type="button">Na druhou stranu střechy (otočit o 180°)</button></div>
       <div class="row"><label>Otočení</label><input type="range" id="eRot" min="-180" max="180" step="1" value="${+el.rot||0}"><span>${+el.rot||0}°</span></div>
       ${dorm?col('eC','Barva stěn',el.c||hexOf(wallColor(b)),el.c)+col('eCr','Barva střechy',el.cr||hexOf(roofColor(b)),el.cr):''}
-      ${dorm?`<div class="grp"><h3>Okno ve vikýři</h3><div class="row"><label>Okno</label><span class="btns" style="margin:0"><button class="btn ${el.on===0?'':'pri'}" id="eOn1" type="button">Ano</button><button class="btn ${el.on===0?'pri':''}" id="eOn0" type="button">Smazat okno</button></span></div>
-        ${el.on===0?'':num('eOw','Šířka okna (m)',+el.ow||'',.05,.2,12,'auto')+num('eOh','Výška okna (m)',+el.oh||'',.05,.2,6,'auto')+num('eOy','Posun nahoru/dolů (m)',+el.oy||0,.05,-3,3)+sel('eOp','Příčky',Object.entries(WIN_P),el.op||'s')}</div>`:''}
-      ${dorm&&el.on===0?'':col('eRm','Barva rámu',el.rm||(dorm?o.rm||'#dedbd2':'#3b3f46'),el.rm)+litSel('eSv',el.sv)}
+      ${dorm?(()=>{const L=dormerWins(el),cw=Array.isArray(el.wo),k=P.dw,W=elOpt(el,'w'),H=elOpt(el,'h')+(el.k==='vs'?W*.4:0);
+        let h2=`<div class="grp"><h3>Okna v čele vikýře</h3>${cw?'':'<div class="note">Zatím jedno automatické okno. Klikni na něj nebo přidej další.</div>'}
+        ${L.length?`<div class="list">${L.map((q,j)=>`<button type="button" data-seldw="${j}" aria-pressed="${k===j}">Okno ${j+1} · ${q.w.toFixed(1)}×${q.h.toFixed(1)} m</button>`).join('')}</div>`:'<div class="note">Čelo je bez oken.</div>'}
+        <div class="btns"><button class="btn" id="dwAdd" type="button">+ Okno</button>${cw?'<button class="btn" id="dwAuto" type="button">Automatické okno</button>':''}</div>`;
+        if(k!==undefined&&L[k]){const q=L[k];h2+=`<div class="info">Okno ${k+1} v čele vikýře (čelo ${W.toFixed(1)} m široké).</div>
+          <div class="row"><label>Od levého kraje čela (m)</label><input type="range" id="dwXr" min="0" max="${W.toFixed(2)}" step="0.05" value="${q.x}"><input type="number" id="dwX" step="0.05" value="${r2(q.x)}" style="width:70px"></div>
+          <div class="row"><label>Spodní hrana nad střechou (m)</label><input type="range" id="dwYr" min="0" max="${Math.max(.5,H).toFixed(2)}" step="0.05" value="${q.y}"><input type="number" id="dwY" step="0.05" value="${r2(q.y)}" style="width:70px"></div>
+          ${num('dwW','Šířka (m)',r2(q.w),.05,.2,12)}${num('dwH','Výška (m)',r2(q.h),.05,.2,6)}${sel('dwP','Příčky',Object.entries(WIN_P),q.p||'s')}
+          ${col('dwC','Barva rámu',q.c||el.rm||o.rm||'#dedbd2',q.c)}${litSel('dwS',q.s)}
+          <div class="btns"><button class="btn" id="dwDup" type="button">Duplikovat</button><button class="btn warn" id="dwDel" type="button">Smazat okno</button></div>`}
+        return h2+'</div>'})():''}
+      ${col('eRm',dorm?'Barva rámů (výchozí)':'Barva rámu',el.rm||(dorm?o.rm||'#dedbd2':'#3b3f46'),el.rm)+litSel('eSv',el.sv)}
       <div class="btns"><button class="btn" id="eDup" type="button">Duplikovat</button><button class="btn warn" id="eDel" type="button">Smazat</button></div>`}
     rs+=S('sr_okna','Střešní okna a vikýře',ro);
     rs+=S('sr_dily','Díly střechy (L, T, U)',rpPanel(b,o));
@@ -467,7 +476,7 @@ function bindDum2(b){const on=(id,ev,f)=>{const el=$(id);if(el)el.addEventListen
     on('gsZt'+e,'change',ev=>gset('zt',ev.target.value==='nerez'?null:ev.target.value));on('gsZh'+e,'change',ev=>gset('zh',+ev.target.value>0?r2(+ev.target.value):null))}
   /* výchozí barvy nových prvků */
   document.querySelectorAll('[data-def]').forEach(el=>{const id=el.dataset.def;
-    const m={cWallI:q=>{if(q.wc){delete q.wc[i];if(!Object.keys(q.wc).length)delete q.wc}},cSof:q=>{delete q.cp},blC:()=>{delete curB().c},blZc:()=>{delete curB().zc}}[id]
+    const m={cWallI:q=>{if(q.wc){delete q.wc[i];if(!Object.keys(q.wc).length)delete q.wc}},cSof:q=>{delete q.cp},blC:()=>{delete curB().c},blZc:()=>{delete curB().zc},dwC:q=>{const el=q.ro&&q.ro[ED.part.i];if(el&&el.wo&&el.wo[ED.part.dw])delete el.wo[ED.part.dw].c}}[id]
       ||(/^gs(C|Zc)[01]$/.test(id)?q=>{const e=+id.slice(-1),k=id.startsWith('gsC')?'c':'zc';if(q.gs&&q.gs[e])delete q.gs[e][k]}:null);
     if(m)el.onclick=()=>edit(m)});
   /* místa pro psa, popelnici, kolo */
@@ -509,9 +518,20 @@ function bindDum(){const b=ED.b,on=(id,ev,f)=>{const el=$(id);if(el)el.addEventL
   on('eRot','change',e=>edit(()=>setK(curEl(),'rot',+e.target.value||null)));
   on('eC','change',e=>edit(()=>curEl().c=e.target.value));on('eCr','change',e=>edit(()=>curEl().cr=e.target.value));on('eRm','change',e=>edit(()=>curEl().rm=e.target.value));
   on('eSv','change',e=>edit(()=>setK(curEl(),'sv',e.target.value===''?null:+e.target.value)));
-  on('eOn1','click',()=>edit(()=>{delete curEl().on}));on('eOn0','click',()=>edit(()=>{curEl().on=0}));
-  for(const[id,k]of[['eOw','ow'],['eOh','oh'],['eOy','oy']])on(id,'change',e=>edit(()=>{const q=curEl(),v=e.target.value;if(v===''||(k!=='oy'&&!(+v>0)))delete q[k];else q[k]=r2(+v)}));
-  on('eOp','change',e=>edit(()=>{const q=curEl();if(e.target.value==='s')delete q.op;else q.op=e.target.value}));
+  /* okna v čele vikýře: první úprava převezme automatické okno do seznamu el.wo */
+  const dwList=()=>{const q=curEl();if(!Array.isArray(q.wo)){q.wo=dormerWins(q).map(w=>({x:r2(w.x),y:r2(w.y),w:r2(w.w),h:r2(w.h),...(w.p?{p:w.p}:{})}));for(const k of['on','ow','oh','oy','op'])delete q[k]}return q.wo};
+  const dwCur=()=>dwList()[ED.part.dw];
+  document.querySelectorAll('[data-seldw]').forEach(x=>x.onclick=()=>{const j=+x.dataset.seldw;if(!Array.isArray(curEl().wo))edit(()=>dwList());ED.part={...ED.part,dw:j};render()});
+  on('dwAdd','click',()=>edit(()=>{const q=curEl(),L=dwList(),W=elOpt(q,'w');L.push({x:r2(W/2),y:.3,w:.7,h:.8});ED.part={...ED.part,dw:L.length-1}}));
+  on('dwAuto','click',()=>edit(()=>{delete curEl().wo;delete ED.part.dw}));
+  on('dwDup','click',()=>edit(()=>{const L=dwList(),c={...dwCur()};c.x=r2(c.x+c.w+.2);L.push(c);ED.part={...ED.part,dw:L.length-1}}));
+  on('dwDel','click',()=>edit(()=>{dwList().splice(ED.part.dw,1);delete ED.part.dw}));
+  for(const[id,k]of[['dwX','x'],['dwY','y']]){on(id+'r','pointerdown',()=>snap());
+    on(id+'r','input',e=>{const v=+e.target.value;dwCur()[k]=r2(v);b.ov=o();applyB(b);buildSel();overlay();const n=$(id);if(n)n.value=v});on(id+'r','change',()=>{refreshHouse();renderPanel()});
+    on(id,'change',e=>{const v=+e.target.value;if(e.target.value===''||isNaN(v))return;edit(()=>{dwCur()[k]=r2(v)})})}
+  for(const[id,k]of[['dwW','w'],['dwH','h']])on(id,'change',e=>{const v=+e.target.value;if(!(v>0))return;edit(()=>{dwCur()[k]=r2(v)})});
+  on('dwP','change',e=>edit(()=>{const q=dwCur();if(e.target.value==='s')delete q.p;else q.p=e.target.value}));
+  on('dwC','change',e=>edit(()=>{dwCur().c=e.target.value}));on('dwS','change',e=>edit(()=>{const q=dwCur();if(e.target.value==='')delete q.s;else q.s=+e.target.value}));
   on('eFlip','click',()=>edit(()=>{const q=curEl();roofElFix(b,q);q.fa=r1(((+q.fa+180)%360+360)%360)}));
   on('eDup','click',()=>edit(q=>{const c=JSON.parse(JSON.stringify(curEl()));c.x=r2(c.x+1.5);q.ro.push(c);ED.part={t:'ro',i:q.ro.length-1}}));
   on('eDel','click',delPart);
