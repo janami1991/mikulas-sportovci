@@ -27,7 +27,10 @@ function gyRaw(x,z){const T=TER;if(!T)return 0;const fx=(x-T.x0)/T.s,fz=(z-T.z0)
   const h00=tNode(i,j),h10=tNode(i+1,j),h01=tNode(i,j+1),h11=tNode(i+1,j+1);
   return u+v<1?h00+(h10-h00)*u+(h01-h00)*v:h11+(h01-h11)*(1-u)+(h10-h11)*(1-v)}
 const H0=M.start?gyRaw(M.start[0],M.start[1]):0;
-function gy(x,z){const h=gyRaw(x,z)-H0;if(!RPS.length)return h;const s=railNear(x,z,RP_R);if(!s||s.br)return h;
+/* terén: DMR + úpravy u trati (gyBase) + vyhlazené cesty (roadAdj) */
+let RDS=[];const RDG=new Map(),RDC=8;
+function gy(x,z){const h=gyBase(x,z);return RDS.length?roadAdj(x,z,h):h}
+function gyBase(x,z){const h=gyRaw(x,z)-H0;if(!RPS.length)return h;if(PODJ.length){const lw=podjLow(x,z);if(lw>0)return h-lw}const s=railNear(x,z,RP_R);if(!s||s.br)return h;
   const c=s.d<=2.3?0:(s.d-2.3)/1.5;return Math.min(Math.max(h,s.h-c),s.h+c)}   /* u trati násep / zářez */
 /* ===================== TRAŤ: vyhlazený výškový profil, násep/zářez, mosty =====================
    Výška kolejí se nebere bod po bodu z terénu (DMR nemá mosty a má 10m mřížku), ale vyhladí se:
@@ -52,6 +55,19 @@ const rpKey=(i,j)=>i+','+j;
     const sg={ax:A.x,az:A.z,bx:B.x,bz:B.z,ha:A.h,hb:B.h,br:A.br&&B.br,bra:A.br,brb:B.br,l,ux:(B.x-A.x)/l,uz:(B.z-A.z)/l,w:A.w};RPS.push(sg);
     for(let gx=Math.floor((Math.min(A.x,B.x)-RP_R)/RPC);gx<=Math.floor((Math.max(A.x,B.x)+RP_R)/RPC);gx++)for(let gz=Math.floor((Math.min(A.z,B.z)-RP_R)/RPC);gz<=Math.floor((Math.max(A.z,B.z)+RP_R)/RPC);gz++){
       const k=rpKey(gx,gz);if(!RPG.has(k))RPG.set(k,[]);RPG.get(k).push(sg)}}})();
+/* podjezdy: cesta, která vede pod mostem trati, se zahloubí tak, aby pod spodkem mostu bylo aspoň 2,5 m (spodek mostu = kolej − 0,9 m);
+   nájezdy ve sklonu 10 %, okraje zářezu svahem 1:1 */
+const PODJ=[],POD_CLR=2.5,POD_DECK=.9,POD_RAMP=.1;
+(()=>{const spans=RPS.filter(s=>s.br);if(!spans.length)return;
+  for(const r of (M.r||[])){const P=r.p;if(!P||P.length<2)continue;let acc=0;const cum=[0];for(let i=1;i<P.length;i++){acc+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);cum.push(acc)}
+    for(let i=1;i<P.length;i++){const[ax,az]=P[i-1],[bx,bz]=P[i];
+      for(const s of spans){const d1x=bx-ax,d1z=bz-az,d2x=s.bx-s.ax,d2z=s.bz-s.az,den=d1x*d2z-d1z*d2x;if(Math.abs(den)<1e-9)continue;
+        const t=((s.ax-ax)*d2z-(s.az-az)*d2x)/den,u=((s.ax-ax)*d1z-(s.az-az)*d1x)/den;if(t<0||t>1||u<-.05||u>1.05)continue;
+        const x=ax+d1x*t,z=az+d1z*t,rh=s.ha+(s.hb-s.ha)*clamp(u,0,1),g=gyRaw(x,z)-H0,dep=g-(rh-POD_DECK-POD_CLR-.2);
+        const s0=cum[i-1]+Math.hypot(d1x,d1z)*t;if(dep>.05&&!PODJ.some(q=>q.r===r&&Math.abs(q.s0-s0)<8))PODJ.push({r,cum,s0,dep,hw:(r.w||5)/2+.5,x,z,R:dep/POD_RAMP+12})}}}})();
+function podjLow(x,z){let best=0;for(const q of PODJ){if(Math.abs(x-q.x)>q.R+q.hw+q.dep+2||Math.abs(z-q.z)>q.R+q.hw+q.dep+2)continue;const P=q.r.p;
+    let bd=1e9,bs=0;for(let i=1;i<P.length;i++){const c=closestOnSeg(x,z,P[i-1][0],P[i-1][1],P[i][0],P[i][1]),d=Math.hypot(x-c[0],z-c[1]);if(d<bd){bd=d;bs=q.cum[i-1]+(q.cum[i]-q.cum[i-1])*c[2]}}
+    const along=Math.max(0,q.dep-POD_RAMP*Math.max(0,Math.abs(bs-q.s0)-6));if(along<=0)continue;const lw=bd<=q.hw?along:Math.max(0,along-(bd-q.hw));if(lw>best)best=lw}return best}
 /* nejbližší úsek trati do vzdálenosti R: {d, h výška kolejí (vyhlazená), br most} */
 function railNear(x,z,R){const l=RPG.get(rpKey(Math.floor(x/RPC),Math.floor(z/RPC)));if(!l)return null;let best=null,bd=R;
   for(const s of l){const t=clamp((x-s.ax)*s.ux+(z-s.az)*s.uz,0,s.l),qx=s.ax+s.ux*t,qz=s.az+s.uz*t,d=Math.hypot(x-qx,z-qz);if(d<bd){bd=d;const f=t/s.l;best={d,h:s.ha+(s.hb-s.ha)*f,br:f<.5?s.bra:s.brb,s}}}return best}
@@ -91,6 +107,20 @@ function roadsEff(){const out=[];
   for(const r of M.r0){const o=UPR.r[r.id];if(o&&o.del)continue;out.push(o?{...r,...o,id:r.id}:r)}
   for(const r of UPR.nr)if(!r.del)out.push(r);return out}
 M.r=roadsEff();
+/* vyhlazené cesty: výška podél cest se vyhladí (Gauss σ 5 m, napříč cesty z dalších cest v okolí), terén pod cestou se na ni srovná
+   (rovně v šířce cesty, do 3 m od kraje plynule přechází do terénu). Mosty silnic řeší roadH. Počítá se při načtení (úpravy cest v editoru se projeví po obnovení). */
+(()=>{const S=[];for(const r of M.r){if(r.br||r.t==='steps'||!r.p||r.p.length<2)continue;const P=r.p,hw=(r.w||3)/2;
+    for(let i=1;i<P.length;i++){const[ax,az]=P[i-1],[bx,bz]=P[i],L=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.ceil(L/2));
+      for(let j=(i===1?0:1);j<=n;j++){const t=j/n,x=ax+(bx-ax)*t,z=az+(bz-az)*t;S.push({x,z,r,hw,d:gyBase(x,z),j})}}}
+  if(!S.length)return;const SG=new Map(),C=8;S.forEach((s,i)=>{const k=Math.floor(s.x/C)+','+Math.floor(s.z/C);if(!SG.has(k))SG.set(k,[]);SG.get(k).push(i)});
+  const sig=5,R=12;for(const s of S){let a=0,b=0;for(let gx=Math.floor((s.x-R)/C);gx<=Math.floor((s.x+R)/C);gx++)for(let gz=Math.floor((s.z-R)/C);gz<=Math.floor((s.z+R)/C);gz++){const l=SG.get(gx+','+gz);if(l)for(const i of l){const t=S[i],dd=(t.x-s.x)**2+(t.z-s.z)**2;if(dd>R*R)continue;const w=Math.exp(-dd/(2*sig*sig));a+=w*t.d;b+=w}}s.h=a/b}
+  for(let i=1;i<S.length;i++){const A=S[i-1],B=S[i];if(A.r!==B.r)continue;const l=Math.hypot(B.x-A.x,B.z-A.z);if(l<.01)continue;const M2=A.hw+3.2;
+    const sg={ax:A.x,az:A.z,ux:(B.x-A.x)/l,uz:(B.z-A.z)/l,l,ha:A.h,hb:B.h,hw:A.hw};RDS.push(sg);
+    for(let gx=Math.floor((Math.min(A.x,B.x)-M2)/RDC);gx<=Math.floor((Math.max(A.x,B.x)+M2)/RDC);gx++)for(let gz=Math.floor((Math.min(A.z,B.z)-M2)/RDC);gz<=Math.floor((Math.max(A.z,B.z)+M2)/RDC);gz++){
+      const k=gx+','+gz;if(!RDG.has(k))RDG.set(k,[]);RDG.get(k).push(sg)}}})();
+function roadAdj(x,z,h){const l=RDG.get(Math.floor(x/RDC)+','+Math.floor(z/RDC));if(!l)return h;let best=null,bk=1e9;
+  for(const s of l){const t=clamp((x-s.ax)*s.ux+(z-s.az)*s.uz,0,s.l),d=Math.hypot(x-s.ax-s.ux*t,z-s.az-s.uz*t),k=d-s.hw;if(k<bk){bk=k;best=[s,t]}}
+  if(!best||bk>=3)return h;const[s,t]=best,hs=s.ha+(s.hb-s.ha)*t/s.l;if(bk<=0)return hs;const f=smooth(bk/3);return hs+(h-hs)*f}
 
 /* ===================== BUDOVY: data, mřížka pro kolize ===================== */
 const CELL=16, grid=new Map();
@@ -201,11 +231,14 @@ let groundMesh=null;
  const fine=c=>{const x=c[0]+S/2,z=c[1]+S/2;for(const s of WS){const q=closestOnSeg(x,z,s.ax,s.az,s.bx,s.bz);if(Math.hypot(x-q[0],z-q[1])<s.R+S*.75)return true}return false};
  /* jen buňky blízko vody mají jemnou síť */
  const nearR=new Set();for(const s of RPS)for(let i=Math.floor((Math.min(s.ax,s.bx)-RP_R-2-X0)/S);i<=Math.floor((Math.max(s.ax,s.bx)+RP_R+2-X0)/S);i++)for(let j=Math.floor((Math.min(s.az,s.bz)-RP_R-2-Z0)/S);j<=Math.floor((Math.max(s.az,s.bz)+RP_R+2-Z0)/S);j++)nearR.add(i+','+j);
+ const nearRd=new Set();for(const s of RDS)for(let i=Math.floor((Math.min(s.ax,s.ax+s.ux*s.l)-s.hw-4-X0)/S);i<=Math.floor((Math.max(s.ax,s.ax+s.ux*s.l)+s.hw+4-X0)/S);i++)for(let j=Math.floor((Math.min(s.az,s.az+s.uz*s.l)-s.hw-4-Z0)/S);j<=Math.floor((Math.max(s.az,s.az+s.uz*s.l)+s.hw+4-Z0)/S);j++)nearRd.add(i+','+j);
+ for(const q of PODJ){const R=q.R+q.hw+q.dep+4;for(let i=Math.floor((q.x-R-X0)/S);i<=Math.floor((q.x+R-X0)/S);i++)for(let j=Math.floor((q.z-R-Z0)/S);j<=Math.floor((q.z+R-Z0)/S);j++)nearR.add(i+','+j)}
  const nearW=new Set();for(const s of WS){for(let i=Math.floor((Math.min(s.ax,s.bx)-s.R-X0)/S)-1;i<=Math.floor((Math.max(s.ax,s.bx)+s.R-X0)/S)+1;i++)for(let j=Math.floor((Math.min(s.az,s.bz)-s.R-Z0)/S)-1;j<=Math.floor((Math.max(s.az,s.bz)+s.R-Z0)/S)+1;j++)nearW.add(i+','+j)}
  for(let j=j0;j<j1;j++)for(let i=i0;i<i1;i++){
-   if(nearR.has(i+','+j)||(nearW.has(i+','+j)&&fine([X0+i*S,Z0+j*S]))){const base=pos.length/3,n=SUB+1;
-     for(let b=0;b<=SUB;b++)for(let a=0;a<=SUB;a++){const x=X0+(i+a/SUB)*S,z=Z0+(j+b/SUB)*S,c=carve(x,z);pos.push(x,gy(x,z)-c,z);bank.set(pos.length/3-1,Math.min(1,c/1.2))}
-     for(let b=0;b<SUB;b++)for(let a=0;a<SUB;a++){const p=base+b*n+a,q=p+1,r=p+n,t=r+1;idx.push(p,r,q,q,r,t)}}
+   const ck=i+','+j,sb=nearR.has(ck)||(nearW.has(ck)&&fine([X0+i*S,Z0+j*S]))?SUB:nearRd.has(ck)?3:0;   /* jemná síť: voda a trať po 2 m, cesty po 3,3 m */
+   if(sb){const base=pos.length/3,n=sb+1;
+     for(let b=0;b<=sb;b++)for(let a=0;a<=sb;a++){const x=X0+(i+a/sb)*S,z=Z0+(j+b/sb)*S,c=carve(x,z);pos.push(x,gy(x,z)-c,z);bank.set(pos.length/3-1,Math.min(1,c/1.2))}
+     for(let b=0;b<sb;b++)for(let a=0;a<sb;a++){const p=base+b*n+a,q=p+1,r=p+n,t=r+1;idx.push(p,r,q,q,r,t)}}
    else{const a=(j-j0)*nx+(i-i0),b=a+1,c=a+nx,d=c+1;idx.push(a,c,b,b,c,d)}}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
  /* břehy potoků: tmavší (hlína a kamení pod sněhem) */
