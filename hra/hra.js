@@ -834,7 +834,7 @@ function update(dt){
   for(let i=puffs.length-1;i>=0;i--){const p=puffs[i];p.t-=dt;p.v.y-=9*dt;p.m.position.addScaledVector(p.v,dt);p.m.scale.setScalar(Math.max(.1,p.t/.7));if(p.t<=0||p.m.position.y<p.g){scene.remove(p.m);puffs.splice(i,1)}}
   /* ukazatele */
   const[gx,gz]=grpCenter(),far=Math.hypot(P.pos.x-gx,P.pos.z-gz)>28;
-  $('warn').textContent=!inPoly(P.pos.x,P.pos.z,M.poly)?'Jsi mimo stranu '+STRANA_N+' – domy tady nepočítáme':'Družina je daleko – vrať se k ní';
+  $('warn').textContent=!inPoly(P.pos.x,P.pos.z,M.poly)?'⚠ Mimo stranu '+STRANA_N:'⚠ Družina je daleko';
   $('warn').classList.toggle('hide',(P.nap||!far)&&inPoly(P.pos.x,P.pos.z,M.poly));
   if(grp.phase==='visit'){$('prompt').classList.remove('hide');$('promptT').textContent=P.nap?`Družina je u domu ${route[ri].b.adr||''} – ještě ${Math.ceil(grp.t)} s · u Mikuláše ${isTouch?'tlačítko':'Q'}: ukrást nadílku`:`${route[ri].b.adr||'Dům'} (${ri+1}/${route.length}) – zbývá ${Math.ceil(grp.t)} s · ${isTouch?'tlačítko':'Q'}: ${P.role==='mikulas'&&otz.ri===ri&&otz.st===2?'Dát nadílku':ROLE[P.role].akce}`;
     $('promptBar').style.width=((VISIT_S-grp.t)/VISIT_S*100)+'%'}
@@ -1291,7 +1291,7 @@ function otzAnswer(q,p,a){const ch=p.k==='h'||p.k==='k',f=p.k==='h'||p.k==='z',p
   if(!n)return 'Advent ještě nezačal, Mikuláši!';
   return pick([`${O[n][0].toUpperCase()+O[n].slice(1)}, ${J[n]}!`,`Už ${O[n]} – na věnci ${S[n]}.`,n<4?`Zlatou? … Ne, ${J[n]}!`:`${J[n][0].toUpperCase()+J[n].slice(1)}, už brzy budou Vánoce!`])}
 let otz={ri:-1,st:0,q:-1,a:0,t:0};
-function otzReset(){otz={ri,st:0,q:-1,a:0,t:0}}
+function otzReset(){otz={ri,st:0,q:-1,a:0,t:0};const o=document.querySelector('#otz .ot');if(o)o.textContent='Mikuláš se ptá dětí'}
 function otzG(){return RES.find(G=>G.ri===ri&&!G.dead)}
 function otzAsk(i){const P=player;if(!P||P.role!=='mikulas'||state!=='play'||grp.phase!=='visit')return;if(otz.ri!==ri)otzReset();
   if(otz.st===1)return;if(otz.st===3){toast('Nadílka už je rozdaná – veď družinu dál',1300);return}
@@ -1308,7 +1308,7 @@ function updOtz(dt){if(otz.ri!==ri)otzReset();
   for(const x of XB){const o=x.o;if(o._bubT>0){o._bubT-=dt*1000;if(o._bubT<=0)o._bub.classList.add('hide')}if(o.mesh&&!o.mesh.parent&&o._bub)o._bub.classList.add('hide')}
   if(otz.st===1&&grp.phase==='visit'){otz.t-=dt;if(otz.t<=0){const G=otzG(),st=G?G.people.filter(p=>p.st==='stand'):[];
     if(st.length){const ch=st.filter(p=>p.k==='h'||p.k==='k'),pool=ch.length?ch:st,p=pool[otz.a%pool.length],t=otzAnswer(otz.q,p,otz.a);
-      p.ans=Math.max(2.5,t.length*.07);xsay(p,p.k==='h'||p.k==='k'?1.5:2.1,t,p.ans*1000+400);otz.st=2;
+      p.ans=Math.max(2.5,t.length*.07);xsay(p,p.k==='h'||p.k==='k'?1.5:2.1,t,p.ans*1000+400);otz.st=2;{const o=document.querySelector('#otz .ot');if(o)o.textContent=({h:'Holka',k:'Kluk',m:'Táta',z:'Máma'}[p.k]||'Odpověď')+': „'+t+'“'}
       if(player.role==='mikulas')setTimeout(()=>{if(otz.st===2&&state==='play')toast(`Teď dej dětem nadílku (${isTouch?'tlačítko':'Q'})`,1500)},Math.min(2500,p.ans*600))}
     else if(G&&!G.people.length)otz.st=0}}
   const P=player,el=$('otz');if(!el||!P)return;const G=otzG(),show=state==='play'&&P.role==='mikulas'&&grp.phase==='visit'&&G&&G.people.length&&otz.st<3;
