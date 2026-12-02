@@ -155,6 +155,15 @@ button.big2{background:transparent}
 .res .me{text-decoration:underline}
 </style>
 <script src="../vprohlizeci.js"></script>
+<script>
+/* iOS Safari ignoruje user-scalable=no: blokovat pinch (2 prsty: joystick + tlačítko) a dvojklep */
+(function(){const no=e=>{if(e.cancelable)e.preventDefault()};
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,no,{passive:false}));
+document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))no(e)},{passive:false});
+let last=0;document.addEventListener('touchend',e=>{const n=Date.now(),t=e.target;
+ if(n-last<350&&!(t&&t.closest&&t.closest('input,textarea,select')))no(e);last=n},{passive:false});
+document.addEventListener('dblclick',no,{passive:false});})();
+</script>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -284,7 +293,7 @@ button.big2{background:transparent}
 <script type="module">
 /* mapa zvolené strany; úpravy mapy uložené v editoru (databáze); když databáze nejde, zůstane soubor upravy.js (jen Polňák) */
 /* VERZE = při každém nahrání změnit → prohlížeč načte všechny skripty nové najednou (ne starý svet.js s novým hra.js) */
-const VERZE='20261201-1700';
+const VERZE='20261202-0925';
 const load=s=>new Promise((ok,ko)=>{const e=document.createElement('script');e.src=s+(s.includes('?')?'&':'?')+'v='+VERZE;e.onload=ok;e.onerror=ko;document.body.appendChild(e)});
 document.getElementById('loading').textContent='Načítám Lidečko – '+STRANA_N+'…';
 await load(STRANA+'.js');if(STRANA==='polnak')await load('upravy.js').catch(()=>{});
