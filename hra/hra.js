@@ -1449,7 +1449,6 @@ function finish(timeUp,done){state='end';$('pause').classList.add('hide');setAut
   showBest($('best'))}
 
 /* ===================== ŽEBŘÍČEK (databáze, zapíše se kdokoliv s přezdívkou) ===================== */
-/* Jo, vím, že se body dají přepsat. Řešit to nebudu, falešný skóre mažu. */
 const ZEB={st:null,saved:null,busy:false};
 const zesc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const zebScr=id=>{for(const x of['menu','sp','end','zebS'])$(x).classList.toggle('hide',x!==id);if($('mp'))$('mp').classList.add('hide')};
