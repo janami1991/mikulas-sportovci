@@ -2,6 +2,8 @@
    Data mapy: © přispěvatelé OpenStreetMap (ODbL), ČÚZK (CC BY 4.0), viz polnak.js
    Grafická knihovna: three.js r128 (MIT) */
 'use strict';
+/* zpráva pro ty, kdo otevřou konzoli (F12) */
+try{console.log('%cano dá sa to tu přepsat, ale nedělaj to, čert to vidí :-)','font-size:18px;font-weight:bold')}catch(e){}
 const CFG = {
   aut: 3,                // kolik aut může jezdit najednou
   limit: 25*60,          // délka obchůzky v sekundách
@@ -1447,6 +1449,7 @@ function finish(timeUp,done){state='end';$('pause').classList.add('hide');setAut
   showBest($('best'))}
 
 /* ===================== ŽEBŘÍČEK (databáze, zapíše se kdokoliv s přezdívkou) ===================== */
+/* Jo, vím, že se body dají přepsat. Řešit to nebudu, falešný skóre mažu. */
 const ZEB={st:null,saved:null,busy:false};
 const zesc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const zebScr=id=>{for(const x of['menu','sp','end','zebS'])$(x).classList.toggle('hide',x!==id);if($('mp'))$('mp').classList.add('hide')};
