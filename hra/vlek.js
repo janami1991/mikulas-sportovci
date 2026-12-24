@@ -67,7 +67,7 @@ const VL={on:false};
 function vlSkis(m,col,poles){const u=m.userData;if(u.skis)return u.skis;const g=new THREE.Group(),c=lam(col||0x1d4ed8);
   for(const x of[-.12,.12]){const s=box(.09,.035,1.7,c,x,.02,.15);g.add(s);const tip=box(.09,.035,.2,c,x,.07,1.02);tip.rotation.x=-.5;g.add(tip)}
   m.add(g);u.skis=g;
-  if(poles){const pm=lam(0x9ca3af);u.poles=[];for(const a of[u.armL,u.armR]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,1.15,5),pm);p.position.set(0,-.95,.1);a.add(p);u.poles.push(p)}}
+  if(poles){const pm=lam(0x9ca3af);u.poles=[];for(const a of[u.gripL||u.armL,u.gripR||u.armR]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,1.15,5),pm);if(u.gripL){p.position.set(0,-.4,-.12);p.rotation.x=.3}else p.position.set(0,-.95,.1);a.add(p);u.poles.push(p)}}
   return g}
 function vlSkisShow(e,on){const u=e.mesh.userData;if(on){vlSkis(e.mesh,VLC.cols[(e.pid?String(e.pid).length:3)%VLC.cols.length],true);e.mesh.rotation.order='YXZ'}
   if(u.skis)u.skis.visible=!!on;if(u.poles)u.poles.forEach(p=>p.visible=!!on)}

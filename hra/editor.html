@@ -123,7 +123,7 @@ details.sec details.sec>summary{text-transform:none;letter-spacing:0;font-size:1
 <script src="strany.js?v=20261128-2245"></script>
 <script type="module">
 /* VERZE = při každém nahrání změnit (stejně jako v index.html) */
-const VERZE='20261202-0935';
+const VERZE='20261224-2300';
 /* editor je jen pro správce (role 3); ukládá do databáze, neuložený koncept drží v prohlížeči */
 const $=id=>document.getElementById(id),load=s=>new Promise((ok,ko)=>{const e=document.createElement('script');e.src=s+(s.includes('?')?'&':'?')+'v='+VERZE;e.onload=ok;e.onerror=ko;document.body.appendChild(e)});
 const canon=u=>JSON.stringify(Object.assign({},u,{t:0}));
@@ -147,7 +147,7 @@ if(await gate()){
   const useDraft=!!draft&&(!pubU||(draft.t||0)>(pubU.t||0))&&canon(draft)!==(pubU?canon(pubU):canon({}));
   window.UPRAVY=useDraft?draft:pubU;
   window.EDDB={pub:pubU,info:pub?{t:pub.t,by:pub.by}:null,draft:useDraft,save:(json,t)=>db.saveMapa(json,t,STRANA),me:db.me()};
-  $('gate').remove();await load('svet.js');await load('editor.js');
+  $('gate').remove();await load('grafika.js');await load('modely.js');await load('domy.js');await load('opravy.js');await load('svet.js');await load('editor.js');
 }
 </script>
 </body>

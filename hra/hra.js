@@ -32,260 +32,28 @@ const DUM = ['Děti řekly básničku.','Malá Anička zazpívala písničku.','
 
 
 /* sněžení */
-const snow=(()=>{const n=1400,g=new THREE.BufferGeometry(),p=new Float32Array(n*3);for(let i=0;i<n;i++){p[i*3]=rnd(-40,40);p[i*3+1]=rnd(0,25);p[i*3+2]=rnd(-40,40)}
- g.setAttribute('position',new THREE.BufferAttribute(p,3));const m=new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:0.13,transparent:true,opacity:.85,depthWrite:false}));
+const snow=(()=>{const n=GFX.q===2?2400:1300,g=new THREE.BufferGeometry(),p=new Float32Array(n*3);for(let i=0;i<n;i++){p[i*3]=rnd(-40,40);p[i*3+1]=rnd(0,25);p[i*3+2]=rnd(-40,40)}
+ g.setAttribute('position',new THREE.BufferAttribute(p,3));const m=new THREE.Points(g,new THREE.PointsMaterial({color:0xeef4ff,map:GLOW,size:.2,transparent:true,opacity:.95,depthWrite:false}));m.renderOrder=9;
  m.frustumCulled=false;scene.add(m);return m})();
 
 
 /* ===================== POSTAVY ===================== */
 const lam=c=>new THREE.MeshLambertMaterial({color:c});
-function box(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);return o}
+function box(w,h,d,m,x,y,z){const o=new THREE.Mesh(GFX.rbox(w,h,d,Math.min(.05,Math.min(w,h,d)*.3)),m);o.position.set(x,y,z);return o}   /* hrany jsou zaoblené */
 function limb(w,h,d,m,x,y,z){const piv=new THREE.Group();piv.position.set(x,y,z);const o=box(w,h,d,m,0,-h/2,0);piv.add(o);return piv}
-/* huňatý kožich: koule/válec s náhodně vystouplými body a skvrnitou barvou */
-/* ===== ČERT Z LIDEČKA (podle předlohy): světlá kožešinová bunda, tmavá dlouhá kožešina, kapuce s rohy, maska, zvonce vpředu i vzadu ===== */
-function woolTex(base,light,dark,seed,long){const S=256,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');let r=seed||7;const R=()=>{r=(r*16807)%2147483647;return r/2147483647};
-  x.fillStyle=base;x.fillRect(0,0,S,S);x.lineCap='round';
-  for(let i=0;i<1900;i++){const px=R()*S,py=R()*S;x.lineWidth=1+R()*2.2;x.strokeStyle=R()<.5?light:dark;x.globalAlpha=.45+R()*.5;
-    for(const ox of[-S,0,S])for(const oy of[-S,0,S]){x.beginPath();
-      if(long){const l=6+R()*12,a=Math.PI/2+(R()-.5)*.7;x.moveTo(px+ox,py+oy);x.quadraticCurveTo(px+ox+(R()-.5)*6,py+oy+l/2,px+ox+Math.cos(a)*l*.3,py+oy+l)}
-      else{const rad=2.5+R()*5,a0=R()*6.3;x.arc(px+ox,py+oy,rad,a0,a0+2.4+R()*2.4)}x.stroke()}}
-  x.globalAlpha=1;const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
-const TEX={tan:woolTex('#cfac74','#ecd3a2','#9c7a48',11),dark:woolTex('#3b2719','#6a4a33','#1e130b',5,true),cream:woolTex('#e6d6b2','#fbf2de','#bba57c',9),black:woolTex('#161616','#3c3c3c','#040404',13,true),hair:woolTex('#b08a5e','#d6b68c','#86663f',17,true)};
-function furM(kind,rx,ry,col,em){const t=TEX[kind].clone();t.needsUpdate=true;t.repeat.set(rx,ry);
-  return new THREE.MeshStandardMaterial({map:t,bumpMap:t,bumpScale:.04,roughness:1,metalness:0,color:col||0xffffff,emissive:em||0x2a1e10})}
-function lumpy(geo,amp,seed){const p=geo.attributes.position,m=new Map();let r=seed||3;const R=()=>{r=(r*16807)%2147483647;return r/2147483647};
-  for(let i=0;i<p.count;i++){const k=Math.round(p.getX(i)*200)+','+Math.round(p.getY(i)*200)+','+Math.round(p.getZ(i)*200);if(!m.has(k))m.set(k,[(R()-.5)*amp,(R()-.5)*amp*.5,(R()-.5)*amp]);
-    const d=m.get(k);p.setXYZ(i,p.getX(i)+d[0],p.getY(i)+d[1],p.getZ(i)+d[2])}geo.computeVertexNormals();return geo}
-function lathe(profile,segs){return new THREE.LatheGeometry(profile.map(([r,y])=>new THREE.Vector2(r,y)),segs||24)}
-/* roh: silný u kořene, zahnutý dozadu, s proužky */
-function horn(side){const s=side;const path=new THREE.CatmullRomCurve3([new THREE.Vector3(.07*s,0,.02),new THREE.Vector3(.1*s,.25,-.02),new THREE.Vector3(.15*s,.48,-.12),new THREE.Vector3(.2*s,.62,-.28),new THREE.Vector3(.24*s,.66,-.42)]);
-  const segs=26,rad=8,g=new THREE.TubeGeometry(path,segs,.065,rad,false),p=g.attributes.position,col=new Float32Array(p.count*3);
-  const A=new THREE.Color(0xb89a72),B=new THREE.Color(0x7d6446);
-  for(let i=0;i<p.count;i++){const seg=Math.floor(i/(rad+1)),t=seg/segs,c=path.getPointAt(t),f=1-t*.8;p.setXYZ(i,c.x+(p.getX(i)-c.x)*f,c.y+(p.getY(i)-c.y)*f,c.z+(p.getZ(i)-c.z)*f);
-    const cc=(seg%2===0&&t<.8)?B:A;col[i*3]=cc.r;col[i*3+1]=cc.g;col[i*3+2]=cc.b}
-  g.setAttribute('color',new THREE.BufferAttribute(col,3));g.computeVertexNormals();return new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55}))}
-/* zvonec */
-const bellGeo=lathe([[0,.0],[.035,.0],[.045,-.035],[.055,-.1],[.07,-.17],[.1,-.23],[.11,-.24]],14);
-const bellMat=stdM(0x6a5a48,{metalness:.3,roughness:.55,side:THREE.DoubleSide,emissive:0x0d0906});
-const clapGeo=new THREE.SphereGeometry(.028,6,5),clapMat=stdM(0x1d1712);
-function bellCluster(pts,dir){const g=new THREE.Group(),list=[];
-  for(const[x,y,z,tilt]of pts){const b=new THREE.Group();b.position.set(x,y,z*dir);const m=new THREE.Mesh(bellGeo,bellMat);m.scale.setScalar(1.45);
-    m.rotation.x=-tilt*dir;m.rotation.z=-x*1.2*dir;const cl=new THREE.Mesh(clapGeo,clapMat);cl.position.y=-.2;m.add(cl);b.add(m);g.add(b);list.push(b)}return {g,list}}
-const BELLS_F=[[-.22,1.5,.4,.9],[-.08,1.47,.44,.8],[.07,1.48,.44,.85],[.22,1.5,.4,.9],[-.15,1.3,.44,.55],[0,1.28,.46,.5],[.15,1.3,.44,.55],[-.05,1.12,.45,.35],[.1,1.13,.44,.35]];
-const BELLS_B=[[-.24,1.5,.4,.85],[-.08,1.46,.43,.75],[.08,1.46,.43,.75],[.24,1.5,.4,.85],[-.14,1.29,.43,.5],[.03,1.27,.44,.45],[.17,1.3,.42,.5]];
-/* přírodní rozsocha: zvlněná hůl, nahoře se dělí na dva hroty */
-function forkStick(){const g=new THREE.Group(),m=stdM(0xc2a57a,{roughness:.9});
-  const tube=(pts,r0,r1)=>{const path=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)));const segs=18,rad=6,geo=new THREE.TubeGeometry(path,segs,r0,rad,false),p=geo.attributes.position;
-    for(let i=0;i<p.count;i++){const t=Math.floor(i/(rad+1))/segs,c=path.getPointAt(t),f=1-(1-r1/r0)*t;p.setXYZ(i,c.x+(p.getX(i)-c.x)*f,c.y+(p.getY(i)-c.y)*f,c.z+(p.getZ(i)-c.z)*f)}geo.computeVertexNormals();return new THREE.Mesh(geo,m)};
-  /* osa -y = od ruky ven (hroty), +y = konec násady */
-  g.add(tube([[0,.95,0],[.015,.4,0],[-.01,-.2,0],[.01,-.7,0],[0,-1.05,0]],.032,.03));
-  g.add(tube([[0,-1.05,0],[-.04,-1.3,0],[-.08,-1.55,0],[-.09,-1.72,0]],.028,.014));
-  g.add(tube([[0,-1.05,0],[.03,-1.32,0],[.06,-1.6,0],[.07,-1.78,0]],.028,.014));
-  return g}
-function cagan(){const g=new THREE.Group(),m=stdM(0x9c7a52,{roughness:.95});const path=new THREE.CatmullRomCurve3([[0,.9,0],[.01,.3,0],[-.012,-.3,0],[.01,-.9,0],[0,-1.35,0]].map(p=>new THREE.Vector3(...p)));
-  g.add(new THREE.Mesh(new THREE.TubeGeometry(path,16,.03,6,false),m));const k=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),m);k.position.y=-1.37;g.add(k);return g}
-function makeCert(opt){opt=opt||{};
-  const g=new THREE.Group(),rig=new THREE.Group();g.add(rig);
-  const jeans=stdM(0x3f58c8,{roughness:.85}),bootM=stdM(0x7a776e,{roughness:.9}),soleM=stdM(0x2b2a28);
-  const legMat=opt.prda?furM('dark',1.2,1,0x9c8270,0x0e0804):jeans;
-  const leg=x=>{const piv=new THREE.Group();piv.position.set(x,.72,0);const l=new THREE.Mesh(opt.prda?lumpy(new THREE.CylinderGeometry(.14,.16,.6,10,3),.04,x>0?61:62):new THREE.CylinderGeometry(.115,.125,.6,10),legMat);l.position.y=-.3;
-    const b=new THREE.Mesh(new THREE.BoxGeometry(.19,.15,.32),bootM);b.position.set(0,-.64,.05);const so=new THREE.Mesh(new THREE.BoxGeometry(.2,.04,.33),soleM);so.position.set(0,-.71,.05);
-    const an=new THREE.Mesh(new THREE.CylinderGeometry(.11,.12,.14,10),bootM);an.position.y=-.55;piv.add(l,an,b,so);return piv};
-  const legL=leg(-.15),legR=leg(.15);
-  /* tmavá dlouhá kožešina (od pasu po kolena) */
-  const V=opt.prda?1:(+opt.v||1),blk=V===5;
-  /* každý vzhled má trochu jiný odstín kožichu: bunda a rukávy (JT), dlouhá kožešina (ST); 5 = černý kožich se světlými rukávy */
-  const JT=[0,0xf2c58a,0xb8773f,0xfff2d2,0xa49884,0xf2c58a][V],ST=[0,0x8c7464,0x5e3a26,0xb09a86,0x58534e,0][V];
-  const skirt=new THREE.Mesh(lumpy(lathe([[.47,.5],[.46,.56],[.44,.75],[.42,.95],[.41,1.02]],26),.05,4),(blk?furM('black',4,1.5,0xffffff,0x050505):furM('dark',4,1.5,ST,0x0e0804)));skirt.scale.z=.85;
-  /* světlá kožešinová bunda */
-  const jacket=new THREE.Mesh(lumpy(lathe([[.47,.94],[.48,.98],[.46,1.1],[.44,1.25],[.46,1.42],[.45,1.55],[.38,1.66],[.22,1.73]],26),.05,6),(blk?furM('black',4,2.4,0xffffff,0x060606):furM('tan',4,2.4,JT)));jacket.scale.z=.82;
-  /* opasek, přezka, visící řemeny, řetěz */
-  const leather=stdM(0x4a2f1d,{roughness:.6}),iron=stdM(0x8c8c88,{metalness:.7,roughness:.4});
-  const belt=new THREE.Mesh(new THREE.TorusGeometry(.47,.035,4,30),leather);belt.rotation.x=Math.PI/2;belt.scale.set(1,.83,1);belt.position.y=1.06;
-  const buckle=new THREE.Mesh(new THREE.BoxGeometry(.1,.08,.02),iron);buckle.position.set(0,1.06,.405);
-  const hang=new THREE.Group();for(const[x,l]of[[-.04,.42],[.05,.5],[-.2,.36]]){const s=new THREE.Mesh(new THREE.BoxGeometry(.045,l,.015),leather);s.position.set(x,1.04-l/2,.41);hang.add(s)}
-  const chain=new THREE.Group();for(let i=0;i<9;i++){const ln=new THREE.Mesh(new THREE.TorusGeometry(.022,.006,4,8),iron);ln.position.set(.22+Math.sin(i*.5)*.02,1.4-i*.05,.37+i*.004);ln.rotation.y=i%2?Math.PI/2:0;chain.add(ln)}
-  /* kapuce: vysoká, s klapkami přes uši a pelerínou na ramena */
-  const cape=new THREE.Mesh(lumpy(lathe([[.44,1.5],[.42,1.58],[.34,1.7],[.24,1.8]],22),.05,8),furM('cream',3,1));cape.scale.z=.85;
-  const hood=new THREE.Mesh(lumpy(lathe([[.22,1.76],[.25,1.9],[.255,2.1],[.245,2.28],[.2,2.4],[.11,2.46],[0,2.48]],22),.03,9),furM('cream',2,1.4));
-  const flaps=new THREE.Group();for(const s of[-1,1]){const f=new THREE.Mesh(lumpy(new THREE.SphereGeometry(.13,10,8),.03,s+20),furM('cream',1,1));f.scale.set(.75,1.15,.9);f.position.set(s*.23,1.83,.06);flaps.add(f)}
-  /* maska: černá, v otvorech je vidět obličej */
-  const maskM=stdM(0x0f0f0f,{roughness:.6,side:THREE.DoubleSide}),skin=stdM(0xd9a688,{roughness:.7});
-  const mask=new THREE.Mesh(new THREE.CylinderGeometry(.25,.235,.36,18,1,true,-0.8,1.6),maskM);mask.position.y=1.96;
-  const face=new THREE.Group();
-  for(const sx of[-1,1]){const e=new THREE.Mesh(new THREE.CircleGeometry(.038,14),skin);e.position.set(sx*.08,2.04,.247);const w=new THREE.Mesh(new THREE.CircleGeometry(.02,10),stdM(0xf2efe8));w.position.set(sx*.08,2.04,.249);
-    const pu=new THREE.Mesh(new THREE.CircleGeometry(.01,8),stdM(0x2b4a7a));pu.position.set(sx*.08,2.04,.251);face.add(e,w,pu)}
-  const nose=new THREE.Mesh(new THREE.SphereGeometry(.03,8,6),skin);nose.position.set(0,1.97,.255);nose.scale.set(1,1.2,.8);
-  const mouth=new THREE.Mesh(new THREE.CircleGeometry(.045,14),skin);mouth.position.set(0,1.885,.247);mouth.scale.y=.55;
-  const teeth=new THREE.Mesh(new THREE.PlaneGeometry(.05,.012),stdM(0xffffff));teeth.position.set(0,1.893,.25);
-  const tongue=new THREE.Mesh(new THREE.BoxGeometry(.085,.46,.02),stdM(0xd3121c,{roughness:.5}));tongue.position.set(0,1.66,.29);tongue.rotation.x=-.15;
-  face.add(nose,mouth,teeth);
-  /* rohy a růže */
-  const hL=horn(-1),hR=horn(1);hL.position.set(0,2.38,0);hR.position.set(0,2.38,0);hL.scale.setScalar(.75);hR.scale.setScalar(.75);
-  const ros=new THREE.Group();
-  for(const[x,y]of[[-.07,0],[0,.02],[.07,0]]){const r=new THREE.Group();const core=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),stdM(0xc1121f));r.add(core);
-    for(let i=0;i<6;i++){const a=i/6*Math.PI*2,p=new THREE.Mesh(new THREE.SphereGeometry(.028,6,4),stdM(0xe01e2b));p.position.set(Math.cos(a)*.04,Math.sin(a)*.04,-.01);r.add(p)}r.position.set(x,y,0);ros.add(r)}
-  for(const x of[-.03,.03]){const y=new THREE.Mesh(new THREE.SphereGeometry(.035,6,5),stdM(0xf4b400));y.position.set(x,.07,-.02);ros.add(y)}
-  ros.position.set(0,2.36,.19);ros.rotation.x=-.4;
-  /* postroj na zvonce: řemeny přes ramena vpředu i vzadu */
-  const harness=new THREE.Group();for(const z of[.36,-.36])for(const s of[-1,1]){const st=new THREE.Mesh(new THREE.BoxGeometry(.045,.42,.015),leather);st.position.set(s*.17,1.42,z);st.rotation.z=s*.35;harness.add(st)}
-  const fr=bellCluster(BELLS_F,1),bk=bellCluster(BELLS_B,-1);
-  /* rukávy, tmavé manžety, ruce */
-  const arm=(x,sd)=>{const piv=new THREE.Group();piv.position.set(x,1.6,0);
-    const sl=new THREE.Mesh(lumpy(new THREE.CylinderGeometry(.14,.16,.58,12,4),.035,sd),furM('tan',1.5,1.4,JT));sl.position.y=-.29;
-    const cuff=new THREE.Mesh(lumpy(new THREE.CylinderGeometry(.17,.18,.18,12,2),.04,sd+1),furM('dark',1.5,.6,0x8c7464,0x0e0804));cuff.position.y=-.64;
-    const hand=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),skin);hand.scale.set(.9,1.2,.8);hand.position.y=-.79;piv.add(sl,cuff,hand);return piv};
-  const armL=arm(-.52,13),armR=arm(.52,17);
-  const fork=opt.prda?cagan():forkStick();fork.position.set(0,-.79,0);fork.rotation.x=Math.PI;armR.add(fork);
-  /* varianty masky: 2 a 5 = celá přední část hlavy černá, 3 = okolo očí, nosu a úst, 4 = nad očima */
-  if(V>1){const HP=[[1.76,.22],[1.9,.25],[2.1,.255],[2.28,.245],[2.4,.2]],hr=y=>{for(let i=1;i<HP.length;i++)if(y<=HP[i][0]){const[a,ra]=HP[i-1],[b,rb]=HP[i];return ra+(rb-ra)*(y-a)/(b-a)}return .2};
-    const[y0,y1,ph]={2:[1.78,2.36,1.05],5:[1.78,2.36,1.05],3:[1.84,2.12,.78],4:[2.09,2.36,.95]}[V],pr=[];for(let k=0;k<=10;k++){const y=y0+(y1-y0)*k/10;pr.push(new THREE.Vector2(hr(y)+.035,y))}
-    rig.add(new THREE.Mesh(new THREE.LatheGeometry(pr,18,-ph,ph*2),maskM));face.position.z+=.045;tongue.position.z+=.04}
-  rig.add(legL,legR,skirt,jacket,belt,buckle,hang,chain,cape,hood,mask,face,tongue,armL,armR);
-  if(!opt.prda)rig.add(hL,hR,harness,fr.g,bk.g,flaps,ros);
-  g.userData={legL,legR,armL,armR,fork,rig,bells:opt.prda?[]:fr.list.concat(bk.list)};return g}
-/* ===== PROVIZORNÍ POSTAVY (doladíme podle fotek) ===== */
-function legPair(mat,shoe){const mk=x=>{const piv=new THREE.Group();piv.position.set(x,.72,0);const l=new THREE.Mesh(new THREE.CylinderGeometry(.11,.12,.6,8),mat);l.position.y=-.3;
-  const b=new THREE.Mesh(new THREE.BoxGeometry(.18,.14,.3),shoe);b.position.set(0,-.65,.05);piv.add(l,b);return piv};return [mk(-.14),mk(.14)]}
-function sleeveArm(x,mat,handMat,len){const piv=new THREE.Group();piv.position.set(x,1.6,0);const s=new THREE.Mesh(new THREE.CylinderGeometry(.11,.14,len||.66,10),mat);s.position.y=-(len||.66)/2;
-  const h=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),handMat);h.position.y=-(len||.66)-.08;piv.add(s,h);return piv}
-function finish3(g,rig,legL,legR,armL,armR,tool,bells){tool.position.set(0,-.79,0);tool.rotation.x=Math.PI;armR.add(tool);g.userData={legL,legR,armL,armR,fork:tool,rig,bells:bells||[]};return g}
-/* textura pleteného svetru */
-function knitTex(base,light){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,128,128);x.strokeStyle=light;x.lineWidth=3;x.globalAlpha=.5;
-  for(let col=0;col<8;col++)for(let row=0;row<16;row++){const cx=col*16+8,cy=row*8;x.beginPath();x.moveTo(cx-5,cy);x.lineTo(cx,cy+6);x.lineTo(cx+5,cy);x.stroke()}
-  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
-/* Koník: zelený pletený svetr, černý obličej a vousy, brýle, červená čepice, červená sukně s koníkem a zvonky, dřevěná šavle */
-function makeKonik(){const g=new THREE.Group(),rig=new THREE.Group();g.add(rig);
-  const kt=knitTex('#1f4a3a','#2f6a52');kt.repeat.set(4,4);const sweater=new THREE.MeshStandardMaterial({map:kt,bumpMap:kt,bumpScale:.03,roughness:1});
-  const black=stdM(0x161616),red=stdM(0xc8202a,{roughness:.7}),white=stdM(0xf3f1ec,{roughness:.4}),gold=stdM(0xd4af37,{metalness:.7,roughness:.35}),brown=stdM(0x7a4a2a);
-  const [legL,legR]=legPair(stdM(0x1e1e22),black);
-  const body=new THREE.Mesh(lathe([[.32,1.0],[.36,1.2],[.36,1.45],[.28,1.62],[.14,1.72]],18),sweater);
-  const skirt=new THREE.Mesh(lathe([[.52,.5],[.5,.7],[.47,.95],[.44,1.05]],22),red);skirt.scale.z=.9;
-  const stripes=new THREE.Group();for(const y of[.6,.68]){const s=new THREE.Mesh(new THREE.TorusGeometry(.515,.012,4,30),white);s.rotation.x=Math.PI/2;s.position.y=y;s.scale.set(1,.9,1);stripes.add(s)}
-  /* bílá zástěra vpředu na sukni + pásek v pase */
-  const SK=[[.52,.5],[.5,.7],[.47,.95],[.44,1.05]],skR=y=>{for(let i=1;i<SK.length;i++)if(y<=SK[i][1]){const[ra,a]=SK[i-1],[rb,b]=SK[i];return ra+(rb-ra)*(y-a)/(b-a)}return .44};
-  const apP=[];for(let k=0;k<=8;k++){const y=.74+(1.05-.74)*k/8;apP.push(new THREE.Vector2(skR(y)+.018,y))}
-  const frill=new THREE.Mesh(new THREE.LatheGeometry(apP,16,-.85,1.7),stdM(0xf3f1ec,{roughness:.6,side:THREE.DoubleSide}));frill.scale.z=.9;
-  const ftrim=new THREE.Mesh(new THREE.TorusGeometry(.445,.02,5,30),white);ftrim.rotation.x=Math.PI/2;ftrim.position.y=1.05;ftrim.scale.set(1,.9,1);
-  /* koník vpředu */
-  const horse=new THREE.Group();const hh=new THREE.Mesh(new THREE.BoxGeometry(.16,.3,.14),brown);const sn=new THREE.Mesh(new THREE.BoxGeometry(.13,.12,.12),brown);sn.position.set(0,-.16,.04);
-  const ears=[-.05,.05].map(x=>{const e=new THREE.Mesh(new THREE.ConeGeometry(.025,.08,4),brown);e.position.set(x,.18,0);return e});
-  const eyes=[-.08,.08].map(x=>{const e=new THREE.Mesh(new THREE.SphereGeometry(.018,6,4),black);e.position.set(x,.04,.05);return e});
-  const mane=new THREE.Mesh(new THREE.BoxGeometry(.03,.26,.04),black);mane.position.set(0,.04,-.07);
-  horse.add(hh,sn,...ears,...eyes,mane);horse.position.set(0,1.0,.52);horse.rotation.x=-.15;
-  const bells=[];for(const x of[-.06,.06]){const b=new THREE.Group();const m=new THREE.Mesh(bellGeo,gold);m.scale.setScalar(.8);b.add(m);b.position.set(x,.82,.56);bells.push(b)}
-  /* hlava */
-  const face=new THREE.Mesh(new THREE.SphereGeometry(.17,12,10),black);face.position.y=1.88;
-  const beard=new THREE.Mesh(lumpy(new THREE.SphereGeometry(.17,10,8),.05,31),stdM(0x221811,{roughness:1}));beard.scale.set(1.1,1.5,.75);beard.position.set(0,1.7,.08);
-  const cap=new THREE.Mesh(new THREE.SphereGeometry(.18,12,8,0,Math.PI*2,0,Math.PI/2),red);cap.position.y=1.94;cap.scale.y=1.1;
-  const capRim=new THREE.Mesh(new THREE.TorusGeometry(.175,.03,6,18),red);capRim.rotation.x=Math.PI/2;capRim.position.y=1.95;
-  const goggles=new THREE.Group();for(const x of[-.07,.07]){const r=new THREE.Mesh(new THREE.TorusGeometry(.045,.014,6,14),white);r.position.set(x,1.9,.16);const l=new THREE.Mesh(new THREE.CircleGeometry(.04,12),stdM(0x9aa3ad,{metalness:.5,roughness:.2}));l.position.set(x,1.9,.165);goggles.add(r,l)}
-  const mouth=new THREE.Mesh(new THREE.SphereGeometry(.025,8,6),stdM(0xb0303a));mouth.position.set(0,1.79,.16);mouth.scale.set(1.2,.7,.5);
-  const glove=black;const armL=sleeveArm(-.42,sweater,glove,.62),armR=sleeveArm(.42,sweater,glove,.62);
-  /* zahnutá dřevěná šavle */
-  const sab=new THREE.Group(),wood=stdM(0x8a4a22,{roughness:.6});const grip=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.16,6),stdM(0x3b2414));grip.position.y=.04;sab.add(grip);
-  const tas=new THREE.Mesh(new THREE.SphereGeometry(.04,6,5),stdM(0xddd3b8));tas.position.y=.14;sab.add(tas);
-  for(let i=0;i<9;i++){const s=new THREE.Mesh(new THREE.BoxGeometry(.03,.12,.075),wood);s.position.set(0,-.08-i*.1,-(i*i)*.005);s.rotation.x=i*.03;sab.add(s)}
-  rig.add(legL,legR,skirt,stripes,frill,ftrim,body,horse,...bells,face,beard,cap,capRim,goggles,mouth,armL,armR);return finish3(g,rig,legL,legR,armL,armR,sab,bells)}
-/* Smrtka: chudák v bílém, bílá plachta přes hlavu, maska s dlouhým špičatým nosem, červený věneček a šerpa, gumáky, bílá dřevěná kosa s nápisem */
-function scytheTex(){const c=document.createElement('canvas');c.width=512;c.height=64;const x=c.getContext('2d');x.fillStyle='#f4f2ea';x.fillRect(0,0,512,64);
-  x.fillStyle='#222';x.font='bold 34px Arial';x.textBaseline='middle';x.fillText('BERU STARÉ KLEBETNICE',14,34);return new THREE.CanvasTexture(c)}
-function makeSmrtka(){const g=new THREE.Group(),rig=new THREE.Group();g.add(rig);
-  const white=stdM(0xf1f0ea,{roughness:.95}),sheet=stdM(0xf6f5f0,{roughness:1,side:THREE.DoubleSide}),rubber=stdM(0x121212,{roughness:.5}),mud=stdM(0x8d8a80),red=stdM(0xd21f2a);
-  const mk=x=>{const piv=new THREE.Group();piv.position.set(x,.72,0);const l=new THREE.Mesh(new THREE.CylinderGeometry(.12,.13,.4,8),white);l.position.y=-.2;
-    const bt=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.36,10),rubber);bt.position.y=-.5;const ft=new THREE.Mesh(new THREE.BoxGeometry(.2,.13,.3),mud);ft.position.set(0,-.66,.05);piv.add(l,bt,ft);return piv};
-  const legL=mk(-.14),legR=mk(.14);
-  const body=new THREE.Mesh(lathe([[.3,.7],[.3,1.0],[.31,1.3],[.3,1.5],[.22,1.64],[.1,1.7]],16),white);
-  /* plachta: přes hlavu a ramena, vpředu otevřená */
-  const cloak=new THREE.Mesh(lathe([[.5,.75],[.48,1.0],[.45,1.3],[.42,1.55],[.33,1.7],[.25,1.85],[.22,2.02],[.15,2.12],[.02,2.16]],24,).clone(),sheet);
-  cloak.geometry=new THREE.LatheGeometry([[.5,.75],[.48,1.0],[.45,1.3],[.42,1.55],[.33,1.7],[.25,1.85],[.22,2.02],[.15,2.12],[.02,2.16]].map(([r,y])=>new THREE.Vector2(r,y)),24,.75,Math.PI*2-1.5);
-  lumpy(cloak.geometry,.04,44);
-  const head=new THREE.Mesh(new THREE.SphereGeometry(.17,14,10),white);head.position.set(0,1.88,.03);
-  const eyeR=stdM(0xffffff),eyeB=stdM(0x080808);const eyes=new THREE.Group();
-  for(const x of[-.065,.065]){const r=new THREE.Mesh(new THREE.CircleGeometry(.05,14),eyeB);r.position.set(x,1.92,.18);const pu=new THREE.Mesh(new THREE.CircleGeometry(.02,10),eyeR);pu.position.set(x+.01,1.92,.182);eyes.add(r,pu)}
-  const nose=new THREE.Mesh(new THREE.ConeGeometry(.04,.36,10),white);nose.rotation.x=Math.PI/2+.35;nose.position.set(0,1.8,.33);
-  const wreath=new THREE.Group();for(let i=0;i<10;i++){const a=i/10*Math.PI*2,f=new THREE.Mesh(new THREE.SphereGeometry(.035,6,4),red);f.position.set(Math.cos(a)*.15,0,Math.sin(a)*.15);wreath.add(f)}wreath.position.set(0,2.02,.04);
-  /* červená kravata: uzel a list rovně dolů */
-  const sash=new THREE.Group(),tieS=new THREE.Shape([[-.03,0],[.03,0],[.055,-.27],[0,-.33],[-.055,-.27]].map(([x,y])=>new THREE.Vector2(x,y)));
-  const tie=new THREE.Mesh(new THREE.ExtrudeGeometry(tieS,{depth:.015,bevelEnabled:false}),red);tie.position.set(0,1.555,.3);tie.rotation.x=-.06;
-  const knot=new THREE.Mesh(new THREE.BoxGeometry(.075,.06,.04),red);knot.position.set(0,1.585,.3);sash.add(tie,knot);
-  const glove=stdM(0xf7f6f2);const armL=sleeveArm(-.36,white,glove,.64),armR=sleeveArm(.36,white,glove,.64);
-  const brush=new THREE.Group();brush.add(new THREE.Mesh(new THREE.BoxGeometry(.07,.05,.22),stdM(0x8a5a32)));const br2=new THREE.Mesh(new THREE.BoxGeometry(.06,.05,.2),stdM(0x2a2018));br2.position.y=-.045;brush.add(br2);brush.position.set(0,-.78,.08);armL.add(brush);
-  /* bílá dřevěná kosa s nápisem na kose */
-  const k=new THREE.Group(),wood=stdM(0xeeece4,{roughness:.9});const sh=new THREE.Mesh(new THREE.BoxGeometry(.05,2.3,.05),wood);sh.position.y=-.45;k.add(sh);
-  const grip2=new THREE.Mesh(new THREE.BoxGeometry(.04,.04,.16),wood);grip2.position.set(0,-.2,.08);k.add(grip2);
-  const tex=scytheTex();const bladeMats=[wood,wood,wood,wood,new THREE.MeshStandardMaterial({map:tex,roughness:.9}),new THREE.MeshStandardMaterial({map:tex,roughness:.9})];
-  const blade=new THREE.Mesh(new THREE.BoxGeometry(.02,.12,.95),[wood,wood,wood,wood,wood,wood]);
-  const bl=new THREE.Mesh(new THREE.BoxGeometry(.95,.13,.02),bladeMats);bl.rotation.y=Math.PI/2;bl.position.set(0,-1.56,.46);bl.rotation.z=.12;k.add(bl);
-  rig.add(legL,legR,body,head,eyes,nose,wreath,sash,cloak,armL,armR);return finish3(g,rig,legL,legR,armL,armR,k)}
-/* Mikuláš: bílá alba, zlatý ornát s červeným lemem a křížem, zlatá mitra, dlouhé bílé vousy, bílé rukavice, košík, berla se spirálou */
-function at(o,x,y,z){o.position.set(x,y,z);return o}
-function makeMikulas(){const g=new THREE.Group(),rig=new THREE.Group();g.add(rig);
-  const white=stdM(0xf6f5f0,{roughness:.7}),gold=stdM(0xd8b445,{metalness:.65,roughness:.35,emissive:0x2a1e05}),red=stdM(0xc1121f,{roughness:.6}),skin=stdM(0xe8bfa2),shoe=stdM(0x141414);
-  const [legL,legR]=legPair(white,shoe);
-  const alba=new THREE.Mesh(lathe([[.42,.08],[.41,.4],[.37,.9],[.34,1.3],[.33,1.55],[.2,1.7],[.1,1.74]],20),white);
-  const prof=[[.46,.55],[.44,.8],[.4,1.1],[.37,1.4],[.34,1.58],[.24,1.7],[.14,1.75]].map(([r,y])=>new THREE.Vector2(r,y));
-  const front=new THREE.Mesh(new THREE.LatheGeometry(prof,14,-1.05,2.1),stdM(0xd8b445,{metalness:.65,roughness:.35,emissive:0x2a1e05,side:THREE.DoubleSide}));
-  const back=new THREE.Mesh(new THREE.LatheGeometry(prof,14,Math.PI-1.05,2.1),front.material);
-  const trimF=new THREE.Mesh(new THREE.TorusGeometry(.46,.018,4,16,2.1),red);trimF.rotation.x=Math.PI/2;trimF.rotation.z=Math.PI/2-1.05-2.1;trimF.position.y=.55;
-  const trimB=trimF.clone();trimB.rotation.z+=Math.PI;
-  const cross=new THREE.Group();cross.add(new THREE.Mesh(new THREE.BoxGeometry(.08,.5,.015),red),at(new THREE.Mesh(new THREE.BoxGeometry(.32,.08,.015),red),0,.1,0));cross.position.set(0,1.12,.405);cross.rotation.x=-.08;
-  const head=new THREE.Mesh(new THREE.SphereGeometry(.16,12,10),skin);head.position.y=1.9;
-  const beard=new THREE.Mesh(lumpy(new THREE.SphereGeometry(.18,12,10),.05,51),furM('cream',1,1,0xffffff,0x3a3a36));beard.scale.set(1.15,1.5,.7);beard.position.set(0,1.56,.11);
-  /* dlouhá část vousů přes ornát až k horní části kříže */
-  const beard2=new THREE.Mesh(lumpy(new THREE.SphereGeometry(.18,12,10),.05,55),beard.material);beard2.scale.set(1.1,1.3,.42);beard2.position.set(0,1.6,.27);beard2.rotation.x=-.38;
-  const must=new THREE.Mesh(lumpy(new THREE.SphereGeometry(.07,8,6),.02,52),beard.material);must.scale.set(2,.7,.8);must.position.set(0,1.815,.16);
-  /* oči, obočí a nos (vousy začínají až pod nosem) */
-  const mface=new THREE.Group();for(const x of[-.058,.058]){const w=new THREE.Mesh(new THREE.SphereGeometry(.026,10,8),stdM(0xffffff,{roughness:.3}));w.position.set(x,1.935,.138);w.scale.z=.6;
-    const pu=new THREE.Mesh(new THREE.SphereGeometry(.013,8,6),stdM(0x2a3f66));pu.position.set(x,1.935,.153);
-    const br=new THREE.Mesh(lumpy(new THREE.SphereGeometry(.03,6,4),.01,54+x*10),beard.material);br.scale.set(1.6,.55,.6);br.position.set(x,1.978,.14);mface.add(w,pu,br)}
-  const mnose=new THREE.Mesh(new THREE.SphereGeometry(.034,10,8),stdM(0xe3a98c));mnose.scale.set(.9,1.1,1);mnose.position.set(0,1.875,.16);mface.add(mnose);
-  /* světle hnědé vlasy pod mitrou: vzadu a po stranách až po ramena, obličej volný */
-  const hairP=[[.172,2.04],[.19,1.96],[.2,1.86],[.195,1.76],[.18,1.68],[.15,1.62]].map(([r,y])=>new THREE.Vector2(r,y));
-  const hair=new THREE.Mesh(lumpy(new THREE.LatheGeometry(hairP,18,.85,Math.PI*2-1.7),.025,53),furM('hair',2,1.2,0xffffff,0x1e140a));hair.material.side=THREE.DoubleSide;hair.position.z=-.01;
-  /* mitra */
-  const ms=new THREE.Shape();ms.moveTo(-.16,0);ms.lineTo(.16,0);ms.lineTo(.17,.24);ms.quadraticCurveTo(.12,.4,0,.5);ms.quadraticCurveTo(-.12,.4,-.17,.24);ms.lineTo(-.16,0);
-  const mg=new THREE.ExtrudeGeometry(ms,{depth:.2,bevelEnabled:true,bevelSize:.02,bevelThickness:.02,bevelSegments:2});mg.translate(0,0,-.1);
-  const mitre=new THREE.Mesh(mg,gold);mitre.position.y=2.02;
-  const mcross=new THREE.Group();mcross.add(new THREE.Mesh(new THREE.BoxGeometry(.04,.2,.01),red),at(new THREE.Mesh(new THREE.BoxGeometry(.14,.04,.01),red),0,.03,0));mcross.position.set(0,2.27,.125);
-  const band=new THREE.Mesh(new THREE.CylinderGeometry(.175,.175,.05,18),red);band.position.y=2.03;
-  const fur=new THREE.Mesh(new THREE.TorusGeometry(.17,.035,6,18),white);fur.rotation.x=Math.PI/2;fur.position.y=2.0;
-  const glove=stdM(0xfafafa);const armL=sleeveArm(-.4,white,glove,.62),armR=sleeveArm(.4,white,glove,.62);
-  /* košík v levé ruce */
-  const bas=new THREE.Group();const bw=stdM(0x9a6a3a,{roughness:1});const bowl=new THREE.Mesh(lathe([[.0,0],[.14,0],[.17,.14]],12),bw);bowl.material.side=THREE.DoubleSide;
-  const handle=new THREE.Mesh(new THREE.TorusGeometry(.14,.012,4,14,Math.PI),bw);handle.position.y=.14;bas.add(bowl,handle);bas.position.set(0,-.95,.05);armL.add(bas);
-  /* berla se spirálou */
-  const b=new THREE.Group();const sh=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,2.2,6),stdM(0xd8d0c0,{metalness:.5,roughness:.4}));sh.position.y=-.35;b.add(sh);
-  const sp=[];for(let i=0;i<40;i++){const a=i/40*Math.PI*3.2,r=.14*(1-i/52);sp.push(new THREE.Vector3(0,-1.45-Math.sin(a)*r-r,Math.cos(a)*r-.0))}
-  const spiral=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sp),60,.018,6,false),gold);b.add(spiral);
-  rig.add(legL,legR,alba,front,back,trimF,trimB,cross,head,hair,beard,beard2,must,mface,mitre,mcross,band,fur,armL,armR);return finish3(g,rig,legL,legR,armL,armR,b)}
+/* modely postav jsou v modely.js (čert – 5 vzhledů, prďa, koník, smrtka, mikuláš, napalovač, obyvatelé, psi) */
+const makeCert=o=>MODELY.cert(o),makeKonik=()=>MODELY.konik(),makeMikulas=()=>MODELY.mikulas();
+/* nápis na kose */
+function scytheTex(){const c=document.createElement('canvas');c.width=1024;c.height=128;const x=c.getContext('2d'),R=GFX.rng(4);x.fillStyle='#efece2';x.fillRect(0,0,1024,128);for(let i=0;i<90;i++){x.fillStyle=`rgba(150,135,105,${R()*.12})`;x.fillRect(0,R()*128,1024,1+R()*2)}
+  x.fillStyle='#1d1b19';x.font='bold 62px Arial';x.textBaseline='middle';x.fillText('BERU STARÉ KLEBETNICE',26,66,840);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t}
+let SCY=null;const makeSmrtka=()=>MODELY.smrtka(SCY||(SCY=scytheTex()));
 function makeRole(r,v){return r==='konik'?makeKonik():r==='smrtka'?makeSmrtka():r==='mikulas'?makeMikulas():r==='napalovac'?makeKid(0):makeCert({prda:r==='prda',v})}
 
 
 
 const JACKETS=[0xe63946,0x2a9d8f,0x457b9d,0xf4a261,0x8338ec,0x06d6a0,0xffbe0b,0xfb5607,0x3a86ff,0xff006e,0x6a994e,0xbc6c25];
 const PANTS=[0x2b4c7e,0x22223b,0x3d405b,0x4a4e69,0x1d3557],BOOTS=[0x3b2a1e,0x1b1b1b,0x5c3d2e,0x7a1f1f];
-function makeKid(i){
-  const g=new THREE.Group(),jc=JACKETS[i%JACKETS.length],jacket=lam(jc),jeans=lam(PANTS[i%PANTS.length]),skin=lam(0xf1c9a0),hc=JACKETS[(i+3)%JACKETS.length],hat=lam(hc),
-    dk=lam(0x1b1b1b),boot=lam(BOOTS[i%BOOTS.length]),glove=lam(JACKETS[(i+5)%JACKETS.length]),scarf=lam(JACKETS[(i+2)%JACKETS.length]),white=lam(0xffffff);
-  const legL=limb(.18,.7,.2,jeans,-.11,.7,0),legR=limb(.18,.7,.2,jeans,.11,.7,0);
-  for(const l of[legL,legR])l.add(box(.21,.16,.3,boot,0,-.64,.04));                       /* boty */
-  const body=box(.5,.62,.32,jacket,0,1.02,0);
-  const zip=box(.03,.5,.01,dk,0,1.04,.165),pk1=box(.12,.08,.01,dk,-.14,.86,.165),pk2=box(.12,.08,.01,dk,.14,.86,.165);
-  const head=new THREE.Mesh(new THREE.SphereGeometry(.2,12,10),skin);head.position.y=1.52;
-  /* obličej: oči, obočí, nos, pusa, červené tváře */
-  const face=new THREE.Group();face.position.set(0,1.52,0);
-  for(const x of[-.07,.07]){const ey=new THREE.Mesh(new THREE.SphereGeometry(.03,6,5),white);ey.position.set(x,.03,.175);const pu=new THREE.Mesh(new THREE.SphereGeometry(.017,6,5),dk);pu.position.set(x,.03,.2);
-    const ch=new THREE.Mesh(new THREE.SphereGeometry(.035,6,5),lam(0xf08a8a));ch.position.set(x*1.55,-.04,.15);ch.scale.z=.4;face.add(ey,pu,ch,box(.07,.015,.01,lam(0x5a3a22),x,.08,.19))}
-  const nose=new THREE.Mesh(new THREE.SphereGeometry(.035,6,5),lam(0xe8a888));nose.position.set(0,-.01,.2);face.add(nose,box(.09,.02,.01,lam(0x8a2b2b),0,-.08,.185));
-  const cap=new THREE.Mesh(new THREE.SphereGeometry(.21,12,6,0,Math.PI*2,0,Math.PI/2),hat);cap.position.y=1.56;
-  const rim=new THREE.Mesh(new THREE.TorusGeometry(.205,.035,6,16),lam(JACKETS[(i+6)%JACKETS.length]));rim.rotation.x=Math.PI/2;rim.position.y=1.585;
-  const pom=new THREE.Mesh(new THREE.SphereGeometry(.08,6,5),white);pom.position.y=1.79;
-  /* šála kolem krku s volným koncem */
-  const sc=new THREE.Mesh(new THREE.TorusGeometry(.15,.05,6,14),scarf);sc.rotation.x=Math.PI/2;sc.position.y=1.33;const sce=box(.1,.32,.04,scarf,.1,1.2,.17);sce.rotation.z=.15;
-  const armL=limb(.14,.58,.16,jacket,-.33,1.3,0),armR=limb(.14,.58,.16,jacket,.33,1.3,0);
-  for(const a of[armL,armR])a.add(box(.15,.13,.17,glove,0,-.62,0));                       /* rukavice */
-  g.add(legL,legR,body,zip,pk1,pk2,head,face,cap,rim,pom,sc,sce,armL,armR);g.userData={legL,legR,armL,armR};return g}
+function makeKid(i){return MODELY.kid(i)}
 function animWalk(m,phase,amt){const u=m.userData;const s=Math.sin(phase)*amt;u.legL.rotation.x=s;u.legR.rotation.x=-s;if(!u.attack){u.armL.rotation.x=-s*.8;u.armR.rotation.x=s*.5}
   if(u.bells)u.bells.forEach((b,i)=>{b.rotation.x=Math.sin(phase*2+i)*amt*.5;b.rotation.z=Math.cos(phase*2+i*1.3)*amt*.35})}
 
@@ -533,7 +301,7 @@ function scareAnim(e,t,on){const m=e.mesh,u=m.userData;if(e.attack>0)return;
   if(e.role==='cert'){m.position.y=e.pos.y+Math.abs(Math.sin(t*Math.PI*5))*.5;u.rig.rotation.y=t*Math.PI*2}
   else if(e.role==='konik'){m.position.y=e.pos.y+Math.abs(Math.sin(t*Math.PI*6))*.35;
     if((e.twirl||0)>0){u.armR.rotation.set(-3.0,0,0);u.fork.rotation.set(Math.PI/2,0,t*40)}else{u.armR.rotation.x=-.8+Math.sin(t*30)*.3}}
-  else if(e.role==='smrtka'){/* kosa svisle, kartáčem klepe o násadu */u.armR.rotation.set(-.35,0,0);u.fork.rotation.set(Math.PI,0,0);u.armL.rotation.set(-1.05+Math.abs(Math.sin(t*Math.PI*8))*.35,0,.75)}
+  else if(e.role==='smrtka'){/* kosa svisle, kartáčem klepe o násadu */u.armR.rotation.set(-.12,0,0);u.fork.rotation.set(Math.PI,0,0);u.armL.rotation.set(-1.05+Math.abs(Math.sin(t*Math.PI*8))*.35,0,.92)}
   else if(e.role==='prda'){u.armR.rotation.x=-.6+Math.sin(t*Math.PI*6)*.5;u.armL.rotation.x=-1.2+Math.sin(t*Math.PI*6+1)*.4}
   else if(e.role==='mikulas'){u.armR.rotation.set(-2.4,0,-.2);u.armL.rotation.x=-.4}}
 function placeEnt(e,dt){if(e.dpf){dpFlyStep(e,dt);return}if(e.nap){placeNap(e,dt);return}const m=e.mesh;e.pos.y=groundH(e.pos.x,e.pos.z)+.08;m.position.copy(e.pos);m.rotation.y=e.face;const sp=e.spd||0;
@@ -588,23 +356,7 @@ function updCars(dt){carT-=dt;if(carT<=0){const n=cars.length;if(n<CFG.aut)spawn
 /* ===================== TRAKTORY (2 červené: jeden s radlicí vzadu ohrnuje sníh, druhý s vlečkou vozí čerty) ===================== */
 /* jezdí pořád po silnicích na straně; zastaví, když mu někdo stojí v cestě. Stojící traktor s vlečkou: čert naskočí (B), vlečka ho veze, B = seskočit */
 const TRAK={spd:4.2,slots:[[-.45,-.55],[.45,-.55],[-.45,.25],[.45,.25],[-.45,1.05],[.45,1.05],[0,-.15],[0,.65]]};
-function makeTractor(kind){const g=new THREE.Group(),red=lam(0xc62828),dk=lam(0x1a1a1a),gr=lam(0x6b6b6b),gl=lam(0x22303a),yel=lam(0xffe08a);
-  const wh=(r,w,x,y,z)=>{const m=new THREE.Group();m.position.set(x,y,z);const t=new THREE.Mesh(new THREE.CylinderGeometry(r,r,w,16),dk);t.rotation.z=Math.PI/2;
-    const h=new THREE.Mesh(new THREE.CylinderGeometry(r*.55,r*.55,w+.02,10),red);h.rotation.z=Math.PI/2;m.add(t,h);return m};
-  const wheels=[wh(.62,.42,-.78,.62,-.55),wh(.62,.42,.78,.62,-.55),wh(.36,.26,-.66,.36,1.25),wh(.36,.26,.66,.36,1.25)];g.add(...wheels);
-  g.add(box(.9,.55,1.1,dk,0,.75,.75),box(.92,.7,1.5,red,0,1.15,.95),box(.96,.12,.2,dk,0,1.05,1.72),box(.15,.1,.05,yel,-.32,1.25,1.71),box(.15,.1,.05,yel,.32,1.25,1.71));
-  g.add(box(1.2,.35,1.3,red,0,.95,-.45),box(1.75,.08,.7,red,0,1.3,-.55));            /* tělo a blatníky */
-  const cab=new THREE.Group();cab.position.set(0,1.1,-.5);g.add(cab);
-  for(const x of[-.58,.58])for(const z of[-.6,.5])cab.add(box(.06,1.15,.06,dk,x,.6,z));
-  cab.add(box(1.24,.08,1.3,red,0,1.2,-.05),box(1.1,.95,.02,gl,0,.6,.5),box(1.1,.95,.02,gl,0,.6,-.6),box(.02,.85,1,gl,-.58,.62,-.05),box(.02,.85,1,gl,.58,.62,-.05),box(.5,.12,.45,dk,0,.25,-.15));
-  const ex=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.9,8),dk);ex.position.set(.36,1.9,1.2);g.add(ex);
-  const u={wheels,kind};
-  if(kind==='radlice'){/* zadní radlice na sníh, šikmo */const b=new THREE.Group();b.position.set(0,.05,-1.55);b.rotation.y=.35;
-    b.add(box(2.4,.62,.08,lam(0xf2b705),0,.36,0),box(2.4,.06,.12,gr,0,.04,.03),box(.1,.1,.6,gr,-.3,.6,.3),box(.1,.1,.6,gr,.3,.6,.3));g.add(b);u.blade=b}
-  else{/* vlečka: oj, valník s bočnicemi, dvě kola */const t=new THREE.Group();g.userData.trailer=t;
-    t.add(box(1.9,.12,3.2,lam(0x8a5a2b),0,.85,0));for(const x of[-.95,.95])t.add(box(.06,.4,3.2,red,x,1.1,0));t.add(box(1.9,.4,.06,red,0,1.1,-1.6),box(1.9,.4,.06,red,0,1.1,1.6));
-    t.add(box(.08,.08,1.3,gr,0,.6,2.2));const tw=[wh(.42,.26,-.92,.42,0),wh(.42,.26,.92,.42,0)];t.add(...tw);u.twheels=tw;u.trailerM=t}
-  Object.assign(g.userData,u);return g}
+function makeTractor(kind){return MODELY.tractor(kind)}
 function cgNear(x,z){let b=-1,bd=1e9;for(let i=0;i<CG.n.length;i++){const d=(CG.n[i][0]-x)**2+(CG.n[i][1]-z)**2;if(d<bd){bd=d;b=i}}return b}
 const tractors=[];let snowP=[];
 function clearTractors(){for(const t of tractors){scene.remove(t.mesh);if(t.trailer)scene.remove(t.trailer)}tractors.length=0;for(const p of snowP)scene.remove(p.m);snowP=[];for(const e of ents)e.ride=null}
@@ -644,7 +396,7 @@ function placeTractor(t,dt){const m=t.mesh,u=m.userData,fx=Math.sin(t.face),fz=M
   u.wheels.forEach((w,i)=>w.rotation.x+=t.spd*dt/(i<2?.62:.36));
   if(t.trailer){const tr=t.trailer;tr.position.set(t.tpos.x,groundH(t.tpos.x,t.tpos.z)+.02,t.tpos.z);tr.rotation.set(0,t.tface,0);u.twheels.forEach(w=>w.rotation.x+=t.spd*dt/.42)}
   /* radlice: sníh odlétá do strany */
-  if(t.kind==='radlice'&&t.spd>1&&dt>0&&snowP.length<60&&Math.random()<dt*25){const s=new THREE.Mesh(new THREE.BoxGeometry(.18,.18,.18),lam(0xf4f8ff));
+  if(t.kind==='radlice'&&t.spd>1&&dt>0&&snowP.length<60&&Math.random()<dt*25){const s=new THREE.Mesh(puffGeo,ballMat);s.scale.setScalar(.7+Math.random()*1.3);
     const bx=t.pos.x-fx*1.6+fz*1.2,bz=t.pos.z-fz*1.6-fx*1.2;s.position.set(bx,t.pos.y+.4,bz);scene.add(s);snowP.push({m:s,vx:fz*rnd(1.5,3)-fx*.5,vy:rnd(1.5,3),vz:-fx*rnd(1.5,3)-fz*.5,t:0})}}
 function updSnow(dt){for(let i=snowP.length-1;i>=0;i--){const p=snowP[i];p.t+=dt;p.vy-=9.8*dt;p.m.position.x+=p.vx*dt;p.m.position.y+=p.vy*dt;p.m.position.z+=p.vz*dt;
   if(p.t>1.2||p.m.position.y<groundH(p.m.position.x,p.m.position.z)-.1){scene.remove(p.m);snowP.splice(i,1)}}}
@@ -909,7 +661,7 @@ function updKid(k,dt){k.pos.y=groundH(k.pos.x,k.pos.z)+.08;
       else if(Math.random()<dt*0.08&&k.bubT<=0)say(k,POKRIK[Math.floor(Math.random()*POKRIK.length)])}}
   k.mesh.position.copy(k.pos);k.mesh.rotation.set(0,k.face,0);animWalk(k.mesh,k.phase,spd>0.1?Math.min(1,spd/5)*0.9:0);
   if(k.bubT>0){k.bubT-=dt*1000;if(k.bubT<=0)k.bub.classList.add('hide')}}
-function addBall(x,y,z,vx,vy,vz){const m=new THREE.Mesh(ballGeo,ballMat);m.position.set(x,y,z);scene.add(m);balls.push({m,v:new THREE.Vector3(vx,vy,vz),life:400})}
+function addBall(x,y,z,vx,vy,vz){const m=new THREE.Mesh(ballGeo,ballMat);m.castShadow=true;m.position.set(x,y,z);scene.add(m);balls.push({m,v:new THREE.Vector3(vx,vy,vz),life:400})}
 function throwBall(k,e){const t=Math.max(.5,Math.hypot(k.pos.x-e.pos.x,k.pos.z-e.pos.z)/15);
   const tx=e.pos.x+rnd(-1.3,1.3),tz=e.pos.z+rnd(-1.3,1.3),ty=e.pos.y+1.2,sx=k.pos.x,sz=k.pos.z,sy=k.pos.y+1.5;
   const v=new THREE.Vector3((tx-sx)/t,(ty-sy+0.5*9.8*t*t)/t,(tz-sz)/t);addBall(sx,sy,sz,v.x,v.y,v.z);NET.ev(['b',+sx.toFixed(2),+sy.toFixed(2),+sz.toFixed(2),+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2),k.i]);
@@ -918,14 +670,9 @@ function throwBall(k,e){const t=Math.max(.5,Math.hypot(k.pos.x-e.pos.x,k.pos.z-e
 
 /* ===================== PSI U DOMŮ ===================== */
 /* pes hlídá dvůr: když se družina přiblíží, napadá její členy; čert ho zažene 3 ranami, ostatní 4 (popelnice = 2 rány čerta). Počítá hostitel. */
-const DOGC=[[0x6b4a2b,0x3b2a1e],[0x2a2522,0x111111],[0xd9cbb0,0x9a7b4f],[0x9a6a3a,0x5d4037],[0x8f8a85,0x4a4540]];
-function makeDog(seed){const c=DOGC[seed%DOGC.length],fur=lam(c[0]),dark=lam(c[1]),g=new THREE.Group(),r=new THREE.Group();g.add(r);
-  const body=box(.34,.32,.68,fur,0,.5,0),chest=box(.32,.3,.2,fur,0,.55,.3);
-  const head=new THREE.Group();head.position.set(0,.68,.42);head.add(box(.24,.22,.24,fur,0,.04,.04),box(.13,.11,.17,fur,0,-.01,.22),box(.07,.05,.04,dark,0,.04,.31));
-  for(const s of[-1,1]){head.add(box(.06,.12,.04,dark,s*.1,.18,-.02));head.add(box(.03,.03,.02,lam(0x111111),s*.06,.08,.17))}
-  const legs=[[-.1,.27],[.1,.27],[-.1,-.27],[.1,-.27]].map(([x,z])=>limb(.1,.36,.1,fur,x,.38,z));
-  const tail=limb(.05,.26,.05,dark,0,.6,-.35);tail.rotation.x=-2.3;
-  r.add(body,chest,head,tail,...legs);g.userData={r,head,tail,legs};g.scale.setScalar(.9+(seed*37%10)/40);return g}
+/* plemena (modely.js): vlčák, doga, jezevčík, retrívr, ovčák, teriér */
+const PLEMENA=['vlcak','jezevcik','doga','retrivr','vlcak','ovcak','jezevcik2','terier','doga2'];
+function makeDog(seed){const g=MODELY.dog(PLEMENA[seed%PLEMENA.length]);g.scale.setScalar(.95+(seed*37%10)/100);return g}
 const q2=v=>Math.round(v*100)/100;
 const dogs=[],dogInfo=new Map();
 /* místa u domu: popelnice vedle dveří po jedné straně, pes po druhé */
@@ -960,7 +707,7 @@ function updDog(g,dt){if(g.st==='gone')return;g.cd-=dt;g.bark-=dt;
 function placeDog(g,dt){const m=g.mesh,u=m.userData;g.pos.y=groundH(g.pos.x,g.pos.z)+.02;m.position.copy(g.pos);m.rotation.y=g.face;
   const run=Math.min(1,g.spd/5),s=Math.sin(g.phase*2.2)*.9*run;
   u.legs[0].rotation.x=s;u.legs[3].rotation.x=s;u.legs[1].rotation.x=-s;u.legs[2].rotation.x=-s;u.r.position.y=Math.abs(Math.sin(g.phase*2.2))*.06*run;
-  u.tail.rotation.z=Math.sin(performance.now()/(g.st==='down'?60:120))*.5;u.tail.rotation.x=g.st==='down'?-.6:-2.3;
+  u.tail.rotation.z=Math.sin(performance.now()/(g.st==='down'?60:120))*.5;u.tail.rotation.x=g.st==='down'?-.5:u.tx;
   u.head.rotation.x=g.st==='atk'&&g.cd>1?.25:0}
 /* zásah psa (počítá hostitel); mult = kolik ran naráz (popelnice 2) */
 function hitDog(e,g,mult){if(g.st==='down'||g.st==='gone')return;const R=ROLE[e.role],n=e.role==='cert'?3:4,per=1/n;g.hp-=per*(mult||1);
@@ -1084,14 +831,7 @@ function updNapDown(dt){
 const BIN={reach:1.7,max:12,g:9.8};
 const bins=[];
 /* klasická černá plastová popelnice 120 l: dole užší, víko s přesahem a závěsem vzadu, madlo a dvě kolečka vzadu */
-function makeBinMesh(c){const g=new THREE.Group(),col=new THREE.MeshLambertMaterial({color:c||0x202020}),dk=lam(0x0d0d0d),inner=new THREE.Group();g.add(inner);
-  const bg=new THREE.BoxGeometry(.5,.9,.58),pa=bg.attributes.position;for(let i=0;i<pa.count;i++)if(pa.getY(i)<0){pa.setX(i,pa.getX(i)*.84);pa.setZ(i,pa.getZ(i)*.86)}bg.computeVertexNormals();
-  const body=new THREE.Mesh(bg,col);body.position.y=.5;inner.add(body);
-  inner.add(box(.54,.05,.66,col,0,.97,.02),box(.5,.08,.04,col,0,.9,.31),box(.44,.02,.02,dk,0,.75,.3),box(.44,.02,.02,dk,0,.55,.27));
-  const h=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.46,8),dk);h.rotation.z=Math.PI/2;h.position.set(0,.98,-.33);inner.add(h,box(.04,.12,.05,col,-.2,.92,-.31),box(.04,.12,.05,col,.2,.92,-.31));
-  for(const x of[-.21,.21]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,.06,12),dk);w.rotation.z=Math.PI/2;w.position.set(x,.1,-.27);inner.add(w)}
-  const ax=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,.48,6),dk);ax.rotation.z=Math.PI/2;ax.position.set(0,.1,-.27);inner.add(ax);
-  g.userData.inner=inner;return g}
+function makeBinMesh(c){return MODELY.bin(c||0x202020)}
 function clearBins(){for(const b of bins)scene.remove(b.mesh);bins.length=0;if(player)player.carry=null}
 function addBin(x,z,face,c,oid){const m=makeBinMesh(c);scene.add(m);const b={i:bins.length,mesh:m,pos:new THREE.Vector3(x,0,z),face,st:'idle',by:null,v:new THREE.Vector3(),spin:0,hit:new Set(),oid};bins.push(b);placeBin(b);return b}
 function makeBins(){clearBins();
@@ -1161,7 +901,7 @@ function makeBikeMesh(c){const g=new THREE.Group(),fr=lam(c),blk=lam(0x111111),m
   g.add(rod(.1,.015,met,0,.87,-.22,0));
   const bar=rod(.5,.018,blk,0,1.02,.36,0);bar.rotation.z=Math.PI/2;g.add(bar,rod(.2,.018,met,0,.93,.39,.3));
   const crank=new THREE.Group();crank.position.set(0,.36,0);crank.add(box(.04,.04,.34,met,.07,0,0),box(.04,.04,.34,met,-.07,0,0));const disc=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,.03,12),met);disc.rotation.z=Math.PI/2;disc.position.set(0,.36,0);g.add(crank,disc);
-  g.userData={wf,wr,crank};return g}
+  g.userData={wf,wr,crank};return GFX.bake(g,[wf,wr,crank])}
 function clearBikes(){for(const k of bikes)scene.remove(k.mesh);bikes.length=0;for(const e of ents)e.bike=null}
 function addBike(x,z,face,seed){const m=makeBikeMesh(BIKE.cols[seed%BIKE.cols.length]);scene.add(m);const k={i:bikes.length,mesh:m,pos:new THREE.Vector3(x,0,z),face,by:null,rot:0};bikes.push(k);placeBike(k,0);return k}
 function makeBikes(){clearBikes();B.forEach(b=>{if(!kolo(b))return;const s=houseSpots(b);if(s.bike)addBike(s.bike[0],s.bike[1],s.bface,b.i)})}
@@ -1208,24 +948,13 @@ for(const k of kids){if(k.bub.classList.contains('hide'))continue;projV.set(k.po
 const RES=[];
 const COATS=[0x6d4c41,0x37474f,0x546e7a,0x8d6e63,0x455a64,0x5d4037,0x3e5641,0x7b3f3f],DRESS=[0x8e3b46,0x4a5a8a,0x6a4c7a,0x2f6f6a,0x9a6a3a,0x5b6b3b],HAIRC=[0x3b2a1e,0x6b4a2b,0x9a7b4f,0x2a2522,0xc9a46a,0x8f8a85];
 function makePerson(kind,seed){const H=n=>((seed*2654435761+n*97)>>>0)%1000/1000,pick=(a,n)=>a[Math.floor(H(n)*a.length)];
-  const g=new THREE.Group(),skin=lam(0xf1c9a0),hair=lam(pick(HAIRC,1)),child=kind==='h'||kind==='k',fem=kind==='z'||kind==='h';
-  const top=lam(fem?pick(DRESS,2):pick(child?JACKETS:COATS,2)),pants=lam(fem?0x3a3a44:pick([0x2b4c7e,0x3a3a3a,0x4e4a42],3));
-  const legL=limb(.17,.82,.19,pants,-.11,.82,0),legR=limb(.17,.82,.19,pants,.11,.82,0);
-  const body=box(.52,.72,.3,top,0,1.18,0);
-  const head=new THREE.Mesh(new THREE.SphereGeometry(.2,10,8),skin);head.position.y=1.76;
-  const armL=limb(.13,.66,.15,top,-.33,1.5,0),armR=limb(.13,.66,.15,top,.33,1.5,0);
-  g.add(legL,legR,body,head,armL,armR);
-  if(fem){const sk=new THREE.Mesh(new THREE.CylinderGeometry(.27,.36,.5,10),top);sk.position.y=.62;g.add(sk);
-    const hb=box(.38,.42,.12,hair,0,1.68,-.15);g.add(hb);const ht=new THREE.Mesh(new THREE.SphereGeometry(.21,10,6,0,Math.PI*2,0,Math.PI/2),hair);ht.position.y=1.78;g.add(ht)}
-  else{const ht=new THREE.Mesh(new THREE.SphereGeometry(.205,10,6,0,Math.PI*2,0,Math.PI/2.4),hair);ht.position.y=1.79;g.add(ht);
-    if(kind==='k'){const cap=new THREE.Mesh(new THREE.SphereGeometry(.215,10,6,0,Math.PI*2,0,Math.PI/2),lam(pick(JACKETS,4)));cap.position.y=1.8;g.add(cap)}}
-  for(const sx of[-.075,.075]){const eye=box(.04,.04,.02,lam(0x222222),sx,1.79,.19);g.add(eye)}
-  const s=child?.62+H(5)*.12:fem?.94+H(5)*.05:1+H(5)*.06;g.scale.setScalar(s);
-  g.userData={legL,legR,armL,armR};return g}
+  const child=kind==='h'||kind==='k',fem=kind==='z'||kind==='h',top=fem?pick(DRESS,2):pick(child?JACKETS:COATS,2);
+  const g=MODELY.person(kind,Math.floor(H(6)*10),{top:child&&!fem?new THREE.Color(top).lerp(new THREE.Color(0x33302c),.2).getHex():top,pants:fem?0x3a3a44:pick([0x2b4c7e,0x3a3a3a,0x4e4a42],3),hair:pick(HAIRC,1),cap:pick([0x8a2f33,0x2f5a7a,0xb98a3a,0x4d6b45,0x6d4a72,0xa9a49a],4)});
+  const s=child?.62+H(5)*.12:fem?.94+H(5)*.05:1+H(5)*.06;g.scale.setScalar(s);return g}
 function resGroup(i){const o=route[i],b=o.b,ob=obyv(b),n=ob.m+ob.z+ob.h+ob.k;if(!n||!b.door)return null;
-  const d=b.door,E=d.E,dv=b.ov.dv||{},dw=+dv.w||1,dh=+dv.h||2.12,cp=d.cp,ry=Math.atan2(E.nx,E.nz),gh=gyC(cp[0],cp[1]);
+  const d=b.door,E=d.E,dv=b.ov.dv||{},dw=+dv.w||1,dh=+dv.h||2.12,cp=d.cp,ry=Math.atan2(E.nx,E.nz),gh=doorSill(b,d),hy=+dv.y>.8;   /* hy = dveře v patře: obyvatelé vyjdou na podestu schodů */
   const ux=Math.cos(ry),uz=-Math.sin(ry);   /* směr podél stěny (lokální osa x dveří) */
-  const G={ri:i,b,cp,E,ux,uz,open:0,leave:0,people:[],door:null};
+  const G={ri:i,b,cp,E,ux,uz,hy:hy?gh:null,open:0,leave:0,people:[],door:null};
   if(d.drawn){const piv=new THREE.Group();piv.position.set(cp[0]+E.nx*.12-ux*dw/2,gh,cp[1]+E.nz*.12-uz*dw/2);piv.rotation.y=ry;
     const leaf=box(dw,dh,.06,lam(dv.c||'#5a3a24'),dw/2,dh/2,0),knob=box(.08,.08,.06,lam(0xc9a227),dw-.15,Math.min(1,dh*.47),.06);piv.add(leaf,knob);
     const hole=new THREE.Mesh(new THREE.PlaneGeometry(dw,dh),new THREE.MeshBasicMaterial({color:0x6b4a24}));hole.position.set(cp[0]+E.nx*.105,gh+dh/2,cp[1]+E.nz*.105);hole.rotation.y=ry;hole.visible=false;
@@ -1233,8 +962,8 @@ function resGroup(i){const o=route[i],b=o.b,ob=obyv(b),n=ob.m+ob.z+ob.h+ob.k;if(
   /* místa před domem: dospělí u zdi po stranách dveří, děti před nimi */
   const kinds=[...Array(ob.m).fill('m'),...Array(ob.z).fill('z'),...Array(ob.h).fill('h'),...Array(ob.k).fill('k')];
   let ai=0,ci=0;const side=j=>(j%2?1:-1)*(1.3+Math.floor(j/2)*.8);
-  kinds.forEach((k,j)=>{const ch=k==='h'||k==='k',lat=ch?side(ci++)*.75:side(ai++),out=ch?1.9:.95;
-    const sp={x:cp[0]+E.nx*out+ux*lat,z:cp[1]+E.nz*out+uz*lat};pushOut(sp,.35);
+  kinds.forEach((k,j)=>{const ch=k==='h'||k==='k',lat=hy?(j-(kinds.length-1)/2)*Math.min(.6,1.5/kinds.length):ch?side(ci++)*.75:side(ai++),out=hy?(ch?.95:.6):ch?1.9:.95;
+    const sp={x:cp[0]+E.nx*out+ux*lat,z:cp[1]+E.nz*out+uz*lat};if(!hy)pushOut(sp,.35);
     const m=makePerson(k,b.i*13+j);m.visible=false;scene.add(m);
     G.people.push({k,mesh:m,pos:new THREE.Vector3(cp[0]-E.nx*.3,gh,cp[1]-E.nz*.3),face:ry,phase:rnd(0,6),slot:sp,st:'in',wp:0,delay:.9+j*.55,wave:0,t:rnd(0,5)})});
   return G}
@@ -1260,7 +989,7 @@ function updRes(dt){
       else if(p.st==='back'){moving=true;if(resWalk(p,P3[p.wp][0],P3[p.wp][1],dt)){if(p.wp>0)p.wp--;else{p.st='in';p.mesh.visible=false}}spd=1}
       else if(p.st==='stand'){const tx=L?L.pos.x:G.cp[0]+G.E.nx*3,tz=L?L.pos.z:G.cp[1]+G.E.nz*3,ansP=G.people.find(q=>q.ans>0);if(p.ans>0)p.ans-=dt;if(p.joy>0)p.joy-=dt;p.talk=active&&(ansP?p===ansP:p===resSpeaker(G)&&L&&Math.hypot(L.pos.x-p.pos.x,L.pos.z-p.pos.z)<5);let a=Math.atan2(tx-p.pos.x,tz-p.pos.z)-p.face;a=Math.atan2(Math.sin(a),Math.cos(a));p.face+=a*Math.min(1,dt*3)}
       if(p.st==='in')inside++;
-      const u=p.mesh.userData;p.pos.y=groundH(p.pos.x,p.pos.z);
+      const u=p.mesh.userData;p.pos.y=G.hy!==null?G.hy:groundH(p.pos.x,p.pos.z);
       let hop=0;if(p.st==='stand'){
         if(p.wave>0){p.wave-=dt;u.armR.rotation.x=-2.6;u.armR.rotation.z=Math.sin(p.t*9)*.35;if(p.wave<=0){u.armR.rotation.x=0;u.armR.rotation.z=0}}
         else if(p.talk){/* mluví s Mikulášem: gestikuluje */const g=Math.sin(p.t*3.1),h2=Math.sin(p.t*2.3+1);u.armR.rotation.x=-.55-.35*Math.max(0,g);u.armR.rotation.z=.15*h2;u.armL.rotation.x=-.25-.25*Math.max(0,-g);u.armL.rotation.z=0}
@@ -1409,13 +1138,13 @@ function opts(el,list,sel,cb,img,offCb){el.innerHTML=list.map(o=>`<button type="
 /* miniatury postav: vykreslí se jednou po načtení (celá postava, u čertů detail hlavy) */
 const thumbs=(()=>{let r=null;const cache={};
   return (key)=>{if(cache[key])return cache[key];const[role,v,head]=key.split(':');
-    if(!r){const c=document.createElement('canvas');c.width=240;c.height=300;r=new THREE.WebGLRenderer({canvas:c,antialias:true,alpha:true,preserveDrawingBuffer:true});r.setClearColor(0x000000,0)}
-    const s=new THREE.Scene();s.add(new THREE.HemisphereLight(0xffffff,0x606060,1.05));const d=new THREE.DirectionalLight(0xffffff,.75);d.position.set(2,4,6);s.add(d);
+    if(!r){const c=document.createElement('canvas');c.width=240;c.height=300;r=new THREE.WebGLRenderer({canvas:c,antialias:true,alpha:true,preserveDrawingBuffer:true});r.setClearColor(0x000000,0);r.env=GFX.envFor(r,true)}
+    const s=new THREE.Scene();s.environment=r.env;s.add(new THREE.HemisphereLight(0xffffff,0x606060,.75));const d=new THREE.DirectionalLight(0xffffff,.72);d.position.set(2,4,6);s.add(d);
     const m=makeRole(role,+v||1);s.add(m);m.rotation.y=.35;m.updateMatrixWorld(true);
     const bb=new THREE.Box3().setFromObject(m),c=bb.getCenter(new THREE.Vector3()),sz=bb.getSize(new THREE.Vector3());
     const cam=new THREE.PerspectiveCamera(24,240/300,.1,60);let cy=c.y,h=sz.y*1.08;if(head){cy=1.82;h=1.55;c.x=0;c.z=0;m.rotation.y=.2}
     const dist=h/2/Math.tan(12*Math.PI/180);cam.position.set(c.x,cy+(head?.05:.15),c.z+dist);cam.lookAt(c.x,cy,c.z);r.render(s,cam);
-    s.traverse(o=>{if(o.geometry)o.geometry.dispose()});return cache[key]=r.domElement.toDataURL()}})();
+    return cache[key]=r.domElement.toDataURL()}})();
 function fillThumbs(root){const imgs=[...root.querySelectorAll('img[data-th]')].filter(i=>!i.src);let k=0;
   const step=()=>{const i=imgs[k++];if(!i)return;try{i.src=thumbs(i.dataset.th)}catch(e){console.warn(e)}setTimeout(step,0)};setTimeout(step,30)}
 const VARIANTY=[1,2,3,4,5].map(v=>({id:v,n:String(v)}));
@@ -1475,10 +1204,13 @@ $('bSingle').onclick=()=>zebScr('sp');$('spBack').onclick=()=>zebScr('menu');
 {const q=new URLSearchParams(location.search);if(q.get('scr')==='sp'){zebScr('sp');q.delete('scr');try{history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:''))}catch(e){}}}   /* po přepnutí strany zpět na výběr */
 
 /* ===================== SMYČKA ===================== */
-let last=performance.now();
+/* lokty a zápěstí všech postav (držení věcí) – těsně před vykreslením */
+function poseAll(){for(const e of ents)MODELY.pose(e.mesh,e);for(const k of kids)if(k.mesh.visible)MODELY.pose(k.mesh);for(const g of RES)for(const p of g.people||[])if(p.mesh.visible)MODELY.pose(p.mesh);if(typeof VL!=='undefined'&&VL.skiers)for(const s of VL.skiers)MODELY.pose(s.m)}
+let last=performance.now(),tickT=last;
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(0.05,(now-last)/1000);last=now;
-  if(state==='play'){update(dt);placeBubbles()}
-  else if(state==='menu'||state==='end'){const t=now/9000;const s=M.start||[0,0];camera.position.set(s[0]+Math.sin(t)*70,45+gy(s[0],s[1]+130),s[1]+130+Math.cos(t)*70);camera.lookAt(s[0],gy(s[0],s[1]+130),s[1]+130)}
+  if(state==='play'){update(dt);placeBubbles();GFX.follow(player.pos.x,player.pos.y,player.pos.z);GFX.tick((now-tickT)/1000)}tickT=now;
+  if(state==='play')poseAll();
+  else if(state==='menu'||state==='end'){const t=now/9000;const s=M.start||[0,0];camera.position.set(s[0]+Math.sin(t)*70,45+gy(s[0],s[1]+130),s[1]+130+Math.cos(t)*70);camera.lookAt(s[0],gy(s[0],s[1]+130),s[1]+130);GFX.follow(s[0],gy(s[0],s[1]+130),s[1]+130)}
   renderer.render(scene,camera)}
 $('loading').remove();requestAnimationFrame(loop);
 window.__hra={showInfo,grabKey,nesPick,NES,get otz(){return otz},otzAsk,otzGive,candyHit,NET,get board(){return NET.board},scene,gy,groundH,carve,camera,cam,get player(){return player},get kids(){return kids},get ents(){return ents},get grp(){return grp},get route(){return route},get cars(){return cars},nballs,aimStart,aimRelease,napAction,hitNap,get napSt(){return napSt},tractors,trakKey,dogs,bins,binKey,hitDog,bikes,bikeKey,get ri(){return ri},RES,B,start,animAttack,state:()=>state,

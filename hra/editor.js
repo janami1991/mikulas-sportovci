@@ -201,7 +201,7 @@ function partRect(){const q=partInfo();if(!q)return null;const b=ED.b;
     return [[cx-E.dx*hw,y0,cz-E.dz*hw],[cx+E.dx*hw,y0,cz+E.dz*hw],[cx+E.dx*hw,y1,cz+E.dz*hw],[cx-E.dx*hw,y1,cz-E.dz*hw]]}
   if(q.bl){const{bl,E}=q,x=bl.x!==undefined?+bl.x:E.l/2,Y=opBase(b,E,x)+(bl.y!==undefined?+bl.y:3)+.05,hw=(+bl.w||3)/2,d=+bl.d||1.2,W=(u,dd)=>[E.ax+E.dx*u+E.nx*dd,Y,E.az+E.dz*u+E.nz*dd];
     return [W(x-hw,0),W(x+hw,0),W(x+hw,d),W(x-hw,d)]}
-  if(q.d){const d=q.d,E=d.E,dv=b.ov.dv||{},hw=(+dv.w||1)/2+.12,dh=(+dv.h||2.12)+.15,gh=gyC(d.cp[0],d.cp[1]),cx=d.cp[0]+E.nx*.12,cz=d.cp[1]+E.nz*.12;
+  if(q.d){const d=q.d,E=d.E,dv=b.ov.dv||{},hw=(+dv.w||1)/2+.12,dh=(+dv.h||2.12)+.15,gh=doorSill(b,d),cx=d.cp[0]+E.nx*.12,cz=d.cp[1]+E.nz*.12;
     return [[cx-E.dx*hw,gh,cz-E.dz*hw],[cx+E.dx*hw,gh,cz+E.dz*hw],[cx+E.dx*hw,gh+dh,cz+E.dz*hw],[cx-E.dx*hw,gh+dh,cz-E.dz*hw]]}
   const{el,F}=q,w=elOpt(el,'w')/2+.2,d=elOpt(el,'d'),y=F.y+(el.k==='o'?.25:elOpt(el,'h')+.4),fa0=el.k==='o'?-d/2-.2:-d,fa1=el.k==='o'?d/2+.2:.4,P=(sa,fa)=>[F.x+F.s[0]*sa+F.f[0]*fa,y,F.z+F.s[1]*sa+F.f[1]*fa];
   return [P(-w,fa0),P(w,fa0),P(w,fa1),P(-w,fa1)]}
@@ -286,6 +286,13 @@ function panelDum(){const b=ED.b;
     <div class="row"><label>Velikost (automatická okna)</label><input type="range" id="rWin" min="0.6" max="1.6" step="0.05" value="${o.ov||1}"></div>
     <div class="row"><label>Svítí</label><input type="range" id="rLit" min="0" max="1" step="0.05" value="${o.sv!==undefined?o.sv:.58}"></div>
     ${col('cFrame','Barva rámů',o.rm||'#dedbd2',o.rm)}${sel('sWp','Příčky (výchozí)',Object.entries(WIN_P),o.wp||'k')}</div>`);
+  /* ---- DETAILY DOMU ---- */
+  {const an=(id,lab,k)=>sel(id,lab,[['','Automaticky'],['1','Ano'],['0','Ne']],o[k]!==undefined?String(o[k]):'');
+    h+=S('detaily','Sokl, okapy, komín, stříška',`<div class="grp"><h3>Sokl</h3>${num('dSo','Výška soklu (m, 0 = bez)',o.dso!==undefined?o.dso:'',.05,0,5,'auto')}${col('dSc','Barva soklu',hexOf(new THREE.Color(detOpt(b,'dsc'))),o.dsc)}</div>
+    <div class="grp"><h3>Okapy a svody</h3>${an('dOk','Okapy a svody','dok')}${col('dOc','Barva okapů',hexOf(new THREE.Color(detOpt(b,'doc'))),o.doc)}</div>
+    <div class="grp"><h3>Komín</h3>${sel('dKo','Počet komínů',[['','Automaticky'],['0','Bez komínu'],['1','1'],['2','2'],['3','3']],o.dko!==undefined?String(o.dko):'')}${col('dKc','Barva komínu',hexOf(new THREE.Color(detOpt(b,'dkc'))),o.dkc)}
+    <div class="row"><label>Poloha podél hřebene</label><input type="range" id="dKp" min="-1" max="1" step="0.05" value="${detOpt(b,'dkp')}"></div></div>
+    <div class="grp"><h3>Dveře a okna</h3>${an('dSt','Stříška nad dveřmi','dst')}${an('dSa','Orámování oken','dsa')}${col('dSb','Barva orámování',o.dsb||'#ffffff',o.dsb)}</div>`)}
   /* ---- VYBRANÁ STĚNA ---- */
   let ws='';
   if(E){const i=ED.wall,j=(i-1+n)%n,cust=o.wo&&o.wo[i],tw=(o.tw&&o.tw[i])||'',wc=o.wc&&o.wc[i];
@@ -459,6 +466,7 @@ function bindDum2(b){const on=(id,ev,f)=>{const el=$(id);if(el)el.addEventListen
   on('blDup','click',()=>edit(q=>{const l=q.bl[ED.part.w],c={...curB()};c.x=r2((+c.x||0)+(+c.w||3)+.4);l.push(c);ED.part={t:'bl',w:ED.part.w,i:l.length-1}}));
   on('blDel','click',delPart);
   /* střecha */
+  for(const[id,k]of[['dOk','dok'],['dKo','dko'],['dSt','dst'],['dSa','dsa'],['dSo','dso'],['dKp','dkp']])on(id,'change',e=>setHouse(k,e.target.value===''?null:+e.target.value));for(const[id,k]of[['dSc','dsc'],['dOc','doc'],['dKc','dkc'],['dSb','dsb']])on(id,'change',e=>setHouse(k,e.target.value));
   on('cSof','change',e=>setHouse('cp',e.target.value));
   on('nSk','change',e=>{const a=+e.target.value,R=b._R;if(!(a>0)||!R)return;const hw=R.st==='u'?(R.v1-R.v0):(R.v1-R.v0)/2;setHouse('r',r2(Math.tan(a*Math.PI/180)*hw))});
   on('oS','change',e=>setHouse('os',e.target.value===''||+e.target.value===.45?null:Math.max(0,+e.target.value)));
@@ -492,7 +500,7 @@ function bindDum(){const b=ED.b,on=(id,ev,f)=>{const el=$(id);if(el)el.addEventL
   const edit=(f,full)=>{snap();f(o());refreshHouse(full);renderPanel()};
   const setK=(obj,k,v)=>{if(v===null||v===undefined||v===''||(typeof v==='number'&&isNaN(v)))delete obj[k];else obj[k]=v};
   on('cWall','change',e=>setHouse('cs',e.target.value));on('cRoof','change',e=>setHouse('cr',e.target.value));on('cFrame','change',e=>setHouse('rm',e.target.value));
-  document.querySelectorAll('[data-def]').forEach(el=>el.onclick=()=>{const id=el.dataset.def,m={cWall:'cs',cRoof:'cr',cFrame:'rm'}[id];
+  document.querySelectorAll('[data-def]').forEach(el=>el.onclick=()=>{const id=el.dataset.def,m={cWall:'cs',cRoof:'cr',cFrame:'rm',dSc:'dsc',dOc:'doc',dKc:'dkc',dSb:'dsb'}[id];
     if(id==='opC'||id==='opJ'){const p=ED.part;if(p&&p.t==='op'){snap();const q=ov(b).op[p.w][p.i];delete q[id==='opC'?'c':'j'];refreshHouse();renderPanel()}return}
     if(m)return setHouse(m,null);
     if(id==='cDoor')return setDoor({c:undefined});if(id==='cDoorF')return setDoor({f:undefined});
@@ -651,7 +659,7 @@ function gzPoints(){const L=[];
     else if(R){const m=[R.cx+R.vm*R.vx,R.cz+R.vm*R.vz];L.push({k:'r',pos:[m[0],R.y+R.rh,m[1]],ax:['y'],t:'Výška střechy'})}
     if(o.wo)for(const k of Object.keys(o.wo)){const i=+k;if(i>=b.p.length)continue;const E=edgeOf(b,i);o.wo[k].forEach((w,j)=>L.push({k:'w',e:i,j,E,pos:[E.ax+E.dx*w.x+E.nx*.15,b.y0+(+w.y),E.az+E.dz*w.x+E.nz*.15],ax:['s','y'],t:'Okno'}))}
     if(o.op)for(const k of Object.keys(o.op)){const i=+k;if(i>=b.p.length)continue;const E=edgeOf(b,i);o.op[k].forEach((q,j)=>L.push({k:'op',e:i,j,E,pos:[E.ax+E.dx*(+q.x||0)+E.nx*.15,opBase(b,E,+q.x||0)+(+q.y||0)+(+q.h||2)/2,E.az+E.dz*(+q.x||0)+E.nz*.15],ax:['s','y'],t:'Otvor'}))}
-    if(b.door&&b.door.drawn){const d=b.door;L.push({k:'d',E:d.E,pos:[d.cp[0]+d.E.nx*.15,gyC(d.cp[0],d.cp[1])+1.05,d.cp[1]+d.E.nz*.15],ax:['s'],t:'Dveře'})}
+    if(b.door&&b.door.drawn){const d=b.door;L.push({k:'d',E:d.E,pos:[d.cp[0]+d.E.nx*.15,doorSill(b,d)+1.05,d.cp[1]+d.E.nz*.15],ax:['s'],t:'Dveře'})}
     (o.ro||[]).forEach((el,j)=>{const F=roofElFrame(b,el);if(F)L.push({k:'ro',j,pos:[F.x,F.y+.3,F.z],ax:['x','z'],t:'Prvek střechy'})});
     if(R&&!b._RS){const m=[R.cx+R.vm*R.vx,R.cz+R.vm*R.vz],e0=[R.cx+R.v0*R.vx,R.cz+R.v0*R.vz];
       L.push({k:'rf',pos:[m[0],R.y+R.rh+plY(R.pl,m[0],m[1])+1.1,m[1]],ax:['x','y','z'],t:'Střecha – poloha'})}

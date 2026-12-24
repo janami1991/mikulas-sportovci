@@ -1,4 +1,4 @@
-/* Mikulášská obchůzka – DOPRAVA: hlavní silnice (auta, nákladní auta, autobusy oběma směry) a parní vlak na železnici.
+/* Mikulášská obchůzka – DOPRAVA: hlavní silnice (auta, nákladní auta, autobusy oběma směry) a vlak na železnici.
    Načítá se po hra.js (sdílí jeho proměnné). Hlavní silnice = cesty typu primary, železnice = M.rail (vybere se nejdelší souvislá trasa v rámci mapy).
    – vozidla na silnici jen projedou (od kraje mapy ke kraji); kvůli družině zastaví (vzniká kolona), napalovače srazí (odletí ~20 m, −10)
    – vlak projede ~10× za hru, srazí kohokoli (odletí ~20 m, −10)
@@ -48,50 +48,18 @@ const DPM=(()=>{const m={};const L=c=>new THREE.MeshLambertMaterial({color:c}),B
   m.win=B(0xe9c98a);m.red=L(0x8b1a1a);m.lamp=B(0xfdfbf0);m.tail=B(0xff2a2a);m.steel=L(0x6b6f75);m.wood=L(0x4a3528);
   m.wheel=new THREE.CylinderGeometry(.5,.5,.32,14);m.wheel.rotateZ(Math.PI/2);m.wheelT=new THREE.CylinderGeometry(.45,.45,.14,14);m.wheelT.rotateZ(Math.PI/2);
   m.wheelL=new THREE.CylinderGeometry(.8,.8,.14,18);m.wheelL.rotateZ(Math.PI/2);return m})();
-function dpBox(g,w,h,d,mat,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);g.add(o);return o}
+function dpBox(g,w,h,d,mat,x,y,z){const o=new THREE.Mesh(GFX.rbox(w,h,d,Math.min(.09,Math.min(w,h,d)*.3)),mat);o.position.set(x,y,z);g.add(o);return o}
 function dpGlow(g,x,y,z,s,c){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:c||0xfff3d0,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));sp.scale.set(s,s,1);sp.position.set(x,y,z);g.add(sp)}
-function dpLights(g,w,y,zf,zb){for(const x of[-w/2+.35,w/2-.35]){dpBox(g,.4,.14,.06,DPM.lamp,x,y,zf);dpGlow(g,x,y,zf+.12,1.8);dpBox(g,.36,.12,.06,DPM.tail,x,y+.1,zb)}
-  const pg=new THREE.PlaneGeometry(5.5,12);pg.rotateX(-Math.PI/2);const pool=new THREE.Mesh(pg,new THREE.MeshBasicMaterial({map:GLOW,color:0xfff0c8,transparent:true,opacity:.65,blending:THREE.AdditiveBlending,depthWrite:false}));pool.position.set(0,.06,zf+6.5);g.add(pool)}
-const TRUCK_C=[0xb71c1c,0x1e3a8a,0xe0e0e0,0x2e7d32,0xf59e0b],BOX_C=[0xd9d9d9,0x9aa3ad,0x6d4c41,0x1f2933],BUS_C=[0x1d4ed8,0xd97706,0x15803d,0xb91c1c];
-function makeTruck(seed){const g=new THREE.Group(),cab=new THREE.MeshLambertMaterial({color:TRUCK_C[seed%TRUCK_C.length]}),box=new THREE.MeshLambertMaterial({color:BOX_C[(seed>>2)%BOX_C.length]}),wh=[];
-  dpBox(g,2.2,.4,9.4,DPM.blk,0,.75,0);
-  dpBox(g,2.45,2.3,2.1,cab,0,2.05,3.85);dpBox(g,2.3,.9,.06,DPM.glass,0,2.55,4.92);dpBox(g,2.46,.7,1.1,DPM.glass,0,2.6,3.9);
-  dpBox(g,2.3,.08,1.9,DPM.snow,0,3.24,3.85);dpBox(g,2.45,.35,.1,DPM.dk,0,1.15,4.92);
-  dpBox(g,2.55,2.9,6.9,box,0,2.45,-.7);dpBox(g,2.45,.08,6.8,DPM.snow,0,3.94,-.7);
-  for(const z of[3.6,-1.9,-3.1])for(const x of[-1.05,1.05]){const w=new THREE.Mesh(DPM.wheel,DPM.blk);w.position.set(x,.5,z);g.add(w);wh.push(w)}
-  dpLights(g,2.45,1.15,4.96,-4.17);g.userData.wheels=wh;g.userData.r=.5;return g}
-function makeBus(seed){const g=new THREE.Group(),c=new THREE.MeshLambertMaterial({color:BUS_C[seed%BUS_C.length]}),wht=new THREE.MeshLambertMaterial({color:0xeeeeee}),wh=[];
-  dpBox(g,2.5,1.1,11.6,c,0,1.0,0);dpBox(g,2.5,1.2,11.6,wht,0,2.15,0);dpBox(g,2.52,.95,9.6,DPM.win,0,2.2,-.6);
-  for(let i=0;i<7;i++)dpBox(g,2.54,.95,.12,wht,0,2.2,-5.3+i*1.5);
-  dpBox(g,2.4,1.5,.06,DPM.glass,0,2.15,5.81);dpBox(g,2.5,.35,11.6,c,0,2.92,0);dpBox(g,2.35,.08,11.2,DPM.snow,0,3.13,0);
-  dpBox(g,1.4,.22,.06,new THREE.MeshBasicMaterial({color:0xff9a2a}),0,2.82,5.83);
-  for(const z of[3.7,-3.4])for(const x of[-1.1,1.1]){const w=new THREE.Mesh(DPM.wheel,DPM.blk);w.position.set(x,.5,z);g.add(w);wh.push(w)}
-  dpLights(g,2.5,.75,5.83,-5.83);g.userData.wheels=wh;g.userData.r=.5;return g}
+const TRUCK_C=[0xb71c1c,0x1e3a8a,0xe0e0e0,0x2e7d32,0xf59e0b],BOX_C=[0xd9d9d9,0x9aa3ad,0x6d4c41,0x1f2933],BUS_C=[0x2350a8,0xc77a1a,0x2c7345,0x4a6a7c];
+/* modely: modely.js */
+const makeTruck=seed=>MODELY.truck(TRUCK_C[seed%TRUCK_C.length],BOX_C[(seed>>2)%BOX_C.length]),makeBus=seed=>MODELY.bus(BUS_C[seed%BUS_C.length]);
 const VT=[{n:'auto',len:4.9,w:1.85,v:DPC.carV},{n:'nákladní auto',len:9.9,w:2.55,v:DPC.truckV},{n:'autobus',len:11.7,w:2.5,v:DPC.busV}];
-function dpMesh(t,seed){const p=DP.pool[t];let m=p.pop();if(!m)m=t===1?makeTruck(seed):t===2?makeBus(seed):makeCar(CAR_COL[seed%CAR_COL.length]);m.visible=true;scene.add(m);return m}
+function dpMesh(t,seed){const p=DP.pool[t];let m=p.pop();if(!m)m=t===1?makeTruck(seed):t===2?makeBus(seed):makeCar(CAR_COL[seed%CAR_COL.length],false,seed);m.visible=true;scene.add(m);return m}
 function dpFree(v){scene.remove(v.mesh);DP.pool[v.t].push(v.mesh)}
 
-/* vlak: parní lokomotiva, tendr, 3 vagony */
-function makeLoco(){const g=new THREE.Group(),blk=new THREE.MeshLambertMaterial({color:0x1b1b1e}),gold=new THREE.MeshLambertMaterial({color:0xb8892e});
-  dpBox(g,2.7,.45,10.2,blk,0,1.15,0);dpBox(g,2.9,.5,.3,DPM.red,0,1.15,5.2);
-  const boil=new THREE.Mesh(new THREE.CylinderGeometry(.95,.95,6.4,18),blk);boil.rotation.x=Math.PI/2;boil.position.set(0,2.35,1.5);g.add(boil);
-  const sbox=new THREE.Mesh(new THREE.CylinderGeometry(1.0,1.0,1.2,18),new THREE.MeshLambertMaterial({color:0x101012}));sbox.rotation.x=Math.PI/2;sbox.position.set(0,2.35,4.4);g.add(sbox);
-  for(const z of[0,2.6])dpBox(g,2.0,.08,.12,gold,0,3.3,z);
-  const ch=new THREE.Mesh(new THREE.CylinderGeometry(.32,.25,1.2,12),blk);ch.position.set(0,3.75,4.3);g.add(ch);
-  const dome=new THREE.Mesh(new THREE.SphereGeometry(.45,12,8),gold);dome.position.set(0,3.25,1.6);g.add(dome);
-  dpBox(g,2.8,2.6,2.9,blk,0,2.65,-3.4);dpBox(g,3.0,.15,3.2,DPM.dk,0,4.0,-3.4);dpBox(g,2.82,.8,1.2,DPM.win,0,3.0,-3.3);dpBox(g,2.6,.08,3.0,DPM.snow,0,4.1,-3.4);
-  const wh=[];for(const z of[-1.6,0,1.6])for(const x of[-1.2,1.2]){const w=new THREE.Mesh(DPM.wheelL,DPM.red);w.position.set(x,.8,z);g.add(w);wh.push(w)}
-  for(const z of[3.7,-4.4])for(const x of[-1.2,1.2]){const w=new THREE.Mesh(DPM.wheelT,DPM.red);w.position.set(x,.45,z);g.add(w)}
-  for(const x of[-1.25,1.25])dpBox(g,.08,.1,3.4,DPM.steel,x,.85,0);
-  dpBox(g,.5,.5,.1,DPM.lamp,0,2.35,5.02);dpGlow(g,0,2.35,5.2,3.2);for(const x of[-.9,.9]){dpBox(g,.3,.3,.08,DPM.lamp,x,1.6,5.36);dpGlow(g,x,1.6,5.5,1.6)}
-  g.userData.wheels=wh;g.userData.r=.8;g.userData.chim=new THREE.Vector3(0,4.4,4.3);return g}
-function makeTender(){const g=new THREE.Group(),blk=new THREE.MeshLambertMaterial({color:0x1b1b1e});dpBox(g,2.7,2.1,5.4,blk,0,1.95,0);dpBox(g,2.4,.3,5.0,new THREE.MeshLambertMaterial({color:0x0c0c0c}),0,3.1,0);dpBox(g,2.3,.08,4.8,DPM.snow,0,3.26,0);
-  const wh=[];for(const z of[-1.8,1.8])for(const x of[-1.2,1.2]){const w=new THREE.Mesh(DPM.wheelT,DPM.red);w.position.set(x,.45,z);g.add(w);wh.push(w)}g.userData.wheels=wh;g.userData.r=.45;return g}
-function makeWagon(){const g=new THREE.Group(),grn=new THREE.MeshLambertMaterial({color:0x2e5e3a});dpBox(g,2.8,2.4,12.4,grn,0,2.15,0);
-  dpBox(g,2.82,.75,11,DPM.win,0,2.55,0);for(let i=0;i<=10;i++)dpBox(g,2.84,.77,.16,grn,0,2.55,-5.5+i*1.1);
-  dpBox(g,2.6,.35,12.6,DPM.dk,0,3.5,0);dpBox(g,2.4,.08,12.2,DPM.snow,0,3.7,0);dpBox(g,2.5,.3,12,DPM.blk,0,.8,0);
-  const wh=[];for(const z of[-5,-3.8,3.8,5])for(const x of[-1.2,1.2]){const w=new THREE.Mesh(DPM.wheelT,DPM.blk);w.position.set(x,.45,z);g.add(w);wh.push(w)}g.userData.wheels=wh;g.userData.r=.45;return g}
-const TRAIN_P=[{len:10.5,mk:makeLoco},{len:5.6,mk:makeTender},{len:12.8,mk:makeWagon},{len:12.8,mk:makeWagon},{len:12.8,mk:makeWagon}];
+/* vlak: elektrická lokomotiva a 3 vagony (celková délka stejná jako dřív, ±0,1 m) */
+const makeLoco=()=>MODELY.loco(),makeWagon=()=>MODELY.wagon();
+const TRAIN_P=[{len:15.7,mk:makeLoco},{len:13.2,mk:makeWagon},{len:13.2,mk:makeWagon},{len:13.2,mk:makeWagon}];
 const TRAIN_LEN=TRAIN_P.reduce((a,p)=>a+p.len+.6,0);
 const smokeTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,31);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.5,'rgba(255,255,255,.5)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
 
@@ -185,7 +153,7 @@ function dpUpd(dt){if(!DP.init)return;const host=isHost(),RD=DP.rd;
         m.visible=true;m.position.set((A.x+Bq.x)/2,(ha+hb)/2+.46,(A.z+Bq.z)/2);m.rotation.set(-Math.atan2(ha-hb,Math.hypot(A.x-Bq.x,A.z-Bq.z)||1),Math.atan2(A.x-Bq.x,A.z-Bq.z),0,'YXZ');
         const u=m.userData;if(u.wheels)u.wheels.forEach(w=>w.rotation.x+=TT.spd*dt/u.r)});
       /* kouř z komína */
-      DP.smT=(DP.smT||0)-dt;if(DP.smT<=0){DP.smT=.07;const L0=DP.tr[0];L0.updateMatrixWorld();const p=L0.userData.chim.clone().applyMatrix4(L0.matrixWorld);
+      DP.smT=(DP.smT||0)-dt;if(DP.smT<=0&&DP.tr[0].userData.chim){DP.smT=.07;const L0=DP.tr[0];L0.updateMatrixWorld();const p=L0.userData.chim.clone().applyMatrix4(L0.matrixWorld);
         let sp=DP.smoke.length>=70?DP.smoke.shift():(DP.smFree||(DP.smFree=[])).pop();if(!sp){sp={m:new THREE.Sprite(new THREE.SpriteMaterial({map:smokeTex,color:0x9a9a9a,transparent:true,depthWrite:false}))};}
         sp.m.position.copy(p);sp.t=0;sp.life=rnd(2.2,3);sp.v=new THREE.Vector3(rnd(-.4,.4),rnd(1.4,2.2),rnd(-.4,.4));scene.add(sp.m);DP.smoke.push(sp)}
       /* písknutí, když je hráč blízko trati */
