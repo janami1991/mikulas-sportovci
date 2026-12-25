@@ -25,8 +25,8 @@ function vozidla(){const m=id=>MISTA.find(q=>q.id===id);let a=m('naves'),s=Math.
   a=m('stavba');mk('tatra',0xd8842a,a.x+6.5,a.z+2,0);mk('bagr',0xf0b429,a.x-6.5,a.z+2,.5);{const v=volno(a.x,a.z-22,4,.1);mk('traktor',0,v[0],v[1],1)}
   a=m('nadrazi');{const u=uCesty(a.x,a.z,VSE),f=Math.atan2(u.ux,u.uz);const v=volno(a.x+4,a.z+10,8,.09);mk('autobus',0x9a2a22,v[0],v[1],f)}
   O.letadlo=new Letadlo(LET.x,LET.z,Math.atan2(LET.dx,LET.dz));O.letadlo.spi=true;
-  /* zaparkovaná auta z editoru a pod přístřešky */const typ=['hatch','lift','kombi','suv'];const BR=[0x3a3f47,0xb4b9c0,0x1f3a70,0xe8eaec,0x9a1a22,0x17191c,0x6f757d,0x4a6076];O.park=[];
-  for(const o of SVET.objs){if(o.k==='auto'||o.k==='stani'&&o.auto!==0&&o.auto!=='0'){const f=(+o.rot||0)*PI/180,h=hash(Math.round(Math.abs(o.x*7+o.z*3)));O.park.push({x:+o.x,z:+o.z,f,c:new THREE.Color(o.k==='auto'?o.c||'#6f757d':o.ac||BR[Math.floor(h*8)]).getHex(),t:typ[Math.floor(h*4)],v:null,k:o.k})}}
+  /* zaparkovaná auta z editoru a pod přístřešky */const typ=['hatch','lift','kombi','starsi','suv','kombi','sedan','lift','mpv'],BR=CAR_COL;O.park=[];
+  for(const o of SVET.objs){if(o.k==='auto'||o.k==='stani'&&o.auto!==0&&o.auto!=='0'){const f=(+o.rot||0)*PI/180,h=hash(Math.round(Math.abs(o.x*7+o.z*3)));O.park.push({x:+o.x,z:+o.z,f,c:new THREE.Color(o.k==='auto'?o.c||'#6f757d':o.ac||BR[Math.floor(h*8)]).getHex(),t:typ[Math.floor(h*9)%9],v:null,k:o.k})}}
   /* objekt „auto“ z editoru už není pevná překážka (stojí tam skutečné auto) */const SK=new Set();for(const q of O.park)SK.add(Math.round(q.x)+','+Math.round(q.z));
   for(const[k,l]of WALLG)WALLG.set(k,l.filter(s=>!O.park.some(q=>q.k==='auto'?Math.abs((s[0]+s[2])/2-q.x)<2.6&&Math.abs((s[1]+s[3])/2-q.z)<2.6&&Math.hypot(s[2]-s[0],s[3]-s[1])<5.2&&!s[5]:Math.abs((s[0]+s[2])/2-q.x)<3.4&&Math.abs((s[1]+s[3])/2-q.z)<3.4&&!s[5]&&Math.hypot(s[2]-s[0],s[3]-s[1])<7)))}
 /* zaparkovaná auta vznikají až poblíž hráče */

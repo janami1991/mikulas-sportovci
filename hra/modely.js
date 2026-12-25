@@ -13,7 +13,7 @@ function wheel(M,r,w,s,o){o=o||{};const tr=o.rim||.66;
   const t=lath([[r*tr,-w/2],[r*.9,-w/2],[r*.985,-w*.36],[r,-w*.2],[r,w*.2],[r*.985,w*.36],[r*.9,w/2],[r*tr,w/2]],o.seg||24);t.rotateZ(H);M.add(t,'m',0x17181b);
   M.add(cyl(r*tr*1.01,r*tr*1.01,w*.7,20),'m',0x0b0c0e,0,0,0,0,0,H);
   const rc=o.c||0xb9bfc8,d=s*w*.36;M.add(tor(r*tr*.95,r*.045,5,22),'c',rc,s*w*.44,0,0,0,H,0);
-  const n=o.sp||5;for(let i=0;i<n;i++){const a=i/n*PI*2;M.add(rbox(w*.14,r*tr*.9,r*.17,.01),'c',rc,d,Math.cos(a)*r*tr*.47,Math.sin(a)*r*tr*.47,a,0,0)}
+  M.add(cyl(r*tr*.62,r*tr*.62,.02,20),'c',0x5a5f66,s*w*.1,0,0,0,0,H);const n=o.sp||5;for(let i=0;i<n;i++){const a=i/n*PI*2;if(n===5&&!o.st)for(const e of[-1,1])M.add(rbox(w*.13,r*tr*.86,r*.075,.008),'c',rc,d,Math.cos(a+e*.13)*r*tr*.5,Math.sin(a+e*.13)*r*tr*.5,a+e*.05,0,0);else M.add(rbox(w*.12,r*tr*.88,r*.12,.01),'c',rc,d,Math.cos(a)*r*tr*.48,Math.sin(a)*r*tr*.48,a,0,0)}
   M.add(cyl(r*.15,r*.17,w*.24,12),'c',rc,d,0,0,0,0,H)}
 /* kolo nákladního auta / autobusu: plný ocelový disk se šrouby */
 function wheelT(M,r,w,s){const t=lath([[r*.56,-w/2],[r*.92,-w/2],[r,-w*.34],[r,w*.34],[r*.92,w/2],[r*.56,w/2]],24);t.rotateZ(H);M.add(t,'m',0x15161a);
@@ -265,13 +265,19 @@ X.bin=c=>{const m=G.model('bin:'+c,M=>{M.at('inner',0,0,0,'root');const lt=mix(c
 
 /* ===================== OSOBNÍ AUTA: 5 typů, vlastní tvary bez značek (malý hatchback, liftback, velké kombi, SUV, dodávka) ===================== */
 /* karoserie = vodorovný obrys (u: 0 střed předku → 1–2 přední roh → 2–3 bok → 3–4 zadní roh → 5 střed zádě) × výška f 0–1; podběhy jsou opravdu vykrojené */
+/* zf/zr předek/záď, W půl šířky, yb spodek, hF/hC/hR výška kapoty/okenní linky/zádi, zc pata čelního skla, wz nápravy, r kolo, R podběh, ws/wt čelní sklo dole/nahoře, rs/rt zadní sklo dole/nahoře, wr půl šířky střechy, yr střecha, B/C sloupky, dp konec bočních oken, d0 hrana předních dveří, hl/tl světla, sp paprsky, gr maska */
 const CT={
-  hatch:{zf:1.99,zr:-1.97,W:.865,yb:.2,hF:.7,hC:.95,hR:1.03,zc:1.0,wz:[1.24,-1.2],r:.315,R:.375,ws:1.06,wt:.22,rs:-1.93,rt:-1.52,wr:.585,yr:1.465,B:-.02,C:-.92,dp:2.8,d0:.86,hl:[.62,1.7,.6,.84],tl:[3.25,4.3,.62,.9],sp:7,spoil:1},
-  lift:{zf:2.36,zr:-2.34,W:.905,yb:.19,hF:.7,hC:.93,hR:1.0,zc:1.12,wz:[1.42,-1.36],r:.335,R:.39,ws:1.16,wt:.24,rs:-1.98,rt:-1.02,wr:.6,yr:1.45,B:-.02,C:-.98,dp:2.87,d0:.98,hl:[.6,1.75,.66,.84],tl:[3.35,4.52,.68,.86],sp:5},
-  kombi:{zf:2.38,zr:-2.4,W:.91,yb:.19,hF:.71,hC:.94,hR:1.02,zc:1.12,wz:[1.45,-1.38],r:.335,R:.39,ws:1.16,wt:.26,rs:-2.32,rt:-1.96,wr:.61,yr:1.475,B:0,C:-.98,dp:2.9,d0:.98,hl:[.58,1.75,.66,.85],tl:[3.3,4.5,.66,.84],sp:5,rail:1,spoil:1},
-  suv:{zf:2.2,zr:-2.18,W:.925,yb:.29,hF:.92,hC:1.12,hR:1.2,zc:1.08,wz:[1.33,-1.3],r:.365,R:.435,ws:1.12,wt:.3,rs:-2.1,rt:-1.74,wr:.63,yr:1.665,B:.0,C:-.96,dp:2.84,d0:.9,hl:[.6,1.7,.66,.82],tl:[3.3,4.45,.62,.82],sp:5,clad:1,rail:1,spoil:1},
-  van:{zf:2.42,zr:-2.42,W:.95,yb:.22,hF:.88,hC:1.12,hR:1.18,zc:1.6,wz:[1.55,-1.42],r:.335,R:.395,ws:1.66,wt:.86,rs:-2.38,rt:-2.32,wr:.8,yr:1.95,B:.42,C:-9,dp:2.38,d0:1.32,hl:[.62,1.75,.62,.88],tl:[3.4,4.05,.45,.98],sp:7,van:1}};
+  hatch:{zf:2.0,zr:-1.99,W:.87,yb:.2,hF:.72,hC:.93,hR:.99,zc:1.02,wz:[1.27,-1.24],r:.318,R:.366,ws:1.1,wt:.3,rs:-1.9,rt:-1.6,wr:.6,yr:1.46,B:-.03,C:-.95,dp:2.86,d0:.84,hl:[.66,1.78,.66,.86],tl:[3.3,4.2,.6,.9],sp:5,spoil:1,tw:1},
+  starsi:{zf:1.93,zr:-1.92,W:.81,yb:.23,hF:.74,hC:.88,hR:.93,zc:.98,wz:[1.2,-1.24],r:.285,R:.335,ws:1.02,wt:.34,rs:-1.84,rt:-1.44,wr:.58,yr:1.4,B:-.02,C:-.9,dp:2.86,d0:.82,hl:[.62,1.32,.7,.88],tl:[3.7,4.42,.66,.86],sp:7,old:1},
+  lift:{zf:2.36,zr:-2.34,W:.91,yb:.18,hF:.71,hC:.91,hR:1.0,zc:1.2,wz:[1.45,-1.3],r:.336,R:.386,ws:1.27,wt:.36,rs:-2.12,rt:-1.12,wr:.61,yr:1.455,B:-.03,C:-.98,dp:2.86,d0:.99,hl:[.62,1.82,.68,.86],tl:[3.32,4.42,.7,.9],sp:5,tw:1},
+  sedan:{zf:2.3,zr:-2.3,W:.875,yb:.19,hF:.72,hC:.91,hR:.99,zc:1.12,wz:[1.4,-1.28],r:.318,R:.366,ws:1.18,wt:.36,rs:-1.72,rt:-1.02,wr:.6,yr:1.43,B:-.05,C:-.95,dp:2.88,d0:.93,hl:[.6,1.62,.67,.86],tl:[3.35,4.45,.7,.9],sp:7},
+  kombi:{zf:2.36,zr:-2.36,W:.91,yb:.18,hF:.71,hC:.91,hR:.99,zc:1.2,wz:[1.45,-1.3],r:.336,R:.386,ws:1.27,wt:.36,rs:-2.26,rt:-1.98,wr:.61,yr:1.47,B:-.03,C:-.98,dp:2.94,d0:.99,hl:[.62,1.82,.68,.86],tl:[3.3,4.35,.66,.9],sp:5,rail:1,spoil:1,tw:1},
+  suv:{zf:2.2,zr:-2.2,W:.93,yb:.27,hF:.92,hC:1.1,hR:1.17,zc:1.12,wz:[1.36,-1.32],r:.362,R:.425,ws:1.18,wt:.36,rs:-2.08,rt:-1.76,wr:.64,yr:1.67,B:-.02,C:-.98,dp:2.88,d0:.92,hl:[.62,1.78,.7,.86],tl:[3.25,4.3,.66,.86],sp:5,clad:1,rail:1,spoil:1,tw:1},
+  mpv:{zf:2.18,zr:-2.2,W:.9,yb:.21,hF:.84,hC:1.02,hR:1.08,zc:1.32,wz:[1.4,-1.32],r:.325,R:.376,ws:1.42,wt:.52,rs:-2.14,rt:-2.0,wr:.7,yr:1.8,B:.1,C:-.98,dp:2.93,d0:1.1,hl:[.6,1.62,.66,.88],tl:[3.4,4.1,.56,.98],sp:7,rail:1},
+  van:{zf:2.42,zr:-2.42,W:.95,yb:.22,hF:.88,hC:1.1,hR:1.16,zc:1.6,wz:[1.55,-1.42],r:.335,R:.395,ws:1.7,wt:.9,rs:-2.39,rt:-2.34,wr:.82,yr:1.96,B:.42,C:-9,dp:2.38,d0:1.32,hl:[.62,1.62,.64,.88],tl:[3.4,4.05,.45,.98],sp:7,van:1}};
 const FF=[0,.05,.12,.25,.4,.55,.66,.72,.8,.9,.96,1],FI=[.07,.03,.012,.004,0,0,0,.007,.018,.036,.058,.12];
+/* boky: práh ven, dveře mírně dovnitř, ostrá linka pod okny */
+const FB=[0,.05,.12,.22,.34,.5,.62,.69,.73,.8,.9,.96,1],FJ=[.05,.012,.0,.008,.02,.021,.009,-.004,.006,.016,.03,.05,.1];
 const lerpT=(X0,Y,x)=>{for(let i=1;i<X0.length;i++)if(x<=X0[i])return Y[i-1]+(Y[i]-Y[i-1])*(x-X0[i-1])/(X0[i]-X0[i-1]);return Y[Y.length-1]};
 function plan(q,u){const zs=q.zf-q.bf-q.kf,ze=q.zr+q.br+q.kr,t=u-Math.min(4,Math.floor(u)),i=Math.min(4,Math.floor(u)),W=q.W,rx=q.rx;
   if(i===0)return[(W-rx)*t,q.zf-q.bf*t*t];if(i===1)return[W-rx+rx*Math.sin(t*H),zs+q.kf*Math.cos(t*H)];if(i===2)return[W+q.ba*(1-(2*t-1)*(2*t-1)),zs+(ze-zs)*t];if(i===3)return[W-rx+rx*Math.cos(t*H),ze-q.kr*Math.sin(t*H)];return[(W-rx)*(1-t),q.zr+q.br*(1-t)*(1-t)]}
@@ -282,20 +288,28 @@ function grid(fn,U,F,one){const P=[],I=[],m=F.length,add=s=>{const o=P.length/3;
 const span=(a,b,n)=>{const r=[];for(let i=0;i<=n;i++)r.push(a+(b-a)*i/n);return r};
 function join(gs){const P=[],I=[];for(const g of gs){const o=P.length/3;for(const v of g.attributes.position.array)P.push(v);for(const v of g.index.array)I.push(v+o)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();return weld(g)}
 X.CARS=Object.keys(CT);
-X.car=(c,parked,typ)=>{const p=CT[typ]||CT.kombi;typ=CT[typ]?typ:'kombi';const m=G.model('car:'+typ+':'+c+':'+(parked?1:0),M=>{const P=K(c),ln=mix(c,0x000000,.72),dk=0x141518,gl=0x10161f,hq=G.q===2;
+/* české registrační značky (vymyšlená čísla): 32 v jedné textuře */
+const SPZ_N=32,SPZ_P={},SPZ_G=[];let SPZ_M=null;
+function spzTex(){const c=document.createElement('canvas');c.width=1024;c.height=512;const x=c.getContext('2d'),R=rng(77),L='ABCEHJKLMPSTUZ';x.textBaseline='middle';for(let i=0;i<SPZ_N;i++){const X=(i%4)*256,Y=Math.floor(i/4)*64;x.fillStyle='#f6f6f2';x.fillRect(X,Y,256,64);x.fillStyle='#1c4aa8';x.fillRect(X,Y,25,64);x.fillStyle='#ffd83a';for(let k=0;k<12;k++)x.fillRect(X+12+Math.cos(k*.5236)*7-1,Y+19+Math.sin(k*.5236)*7-1,2.4,2.4);x.fillStyle='#fff';x.font='bold 13px Arial';x.textAlign='center';x.fillText('CZ',X+12.5,Y+48);
+    const o=R()<.72?'Z':L[Math.floor(R()*L.length)],n=1+Math.floor(R()*8),q=''+(1+Math.floor(R()*9)),z=(''+Math.floor(1000+R()*8999));x.fillStyle='#16181b';x.font='bold 47px "Arial Narrow",Arial,sans-serif';x.textAlign='left';x.save();x.translate(X+33,Y+35);x.scale(.86,1);x.fillText(n+o+q,0,0);x.fillText(z,132,0);x.restore();x.fillStyle='#d8342a';x.beginPath();x.arc(X+133,Y+20,6.5,0,7);x.fill();x.fillStyle='#2f8a4a';x.beginPath();x.arc(X+133,Y+44,6.5,0,7);x.fill();x.strokeStyle='#33363a';x.lineWidth=2;x.strokeRect(X+1,Y+1,254,62)}
+  const t=new THREE.CanvasTexture(c);t.anisotropy=8;return new THREE.MeshLambertMaterial({map:t})}
+const spzGeo=k=>{const g=new THREE.PlaneGeometry(.505,.105),u=g.attributes.uv;for(let i=0;i<4;i++)u.setXY(i,((k%4)+u.getX(i))/4,1-(Math.floor(k/4)+1-u.getY(i))/8);return g};
+X.car=(c,parked,typ)=>{const p=CT[typ]||CT.kombi;typ=CT[typ]?typ:'kombi';const m=G.model('car:'+typ+':'+c+':'+(parked?1:0),M=>{const P=K(c),ln=mix(c,0x000000,.72),dk=0x101114,gl=0x1b2732,hq=G.q===2;
   const Q={zf:p.zf,zr:p.zr,W:p.W,rx:p.van?.16:.24,kf:p.van?.24:.34,kr:p.van?.08:.2,bf:p.van?.08:.12,br:p.van?.02:.06,ba:.012},zs=Q.zf-Q.bf-Q.kf,ze=Q.zr+Q.br+Q.kr,uz=z=>2+(zs-z)/(zs-ze);
   const yt=z=>z>p.zc?p.hF+(p.hC-p.hF)*Math.pow((p.zf-z)/(p.zf-p.zc),.62):p.hC+(p.hR-p.hC)*(p.zc-z)/(p.zc-p.zr),arch=z=>{for(const w of p.wz){const d=Math.abs(z-w);if(d<=p.R)return p.r+Math.sqrt(p.R*p.R-d*d)}return 0};
-  const Bd=(u,f,o)=>{const[x,z]=plan(Q,u),n=planN(Q,u),fr=u<2?1-Math.max(0,u-1)*.6:0,y0=p.yb+(u<1.6||u>3.4?.03:0),y1=yt(z);let y=y0+(y1-y0)*f;if(u>2&&u<3)y=Math.max(y,arch(z));const i=lerpT(FF,FI,f)*(1+fr*1.1)-(o||0)+(fr?ss(.55,1,f)*.05*fr:0)+(u>3?ss(.6,1,f)*.03*(p.van?0:1):0);return[Math.max(0,x-n[0]*i),y,z-n[1]*i]};
+  const kb=u=>ss(1.9,2.12,u)*ss(3.1,2.88,u),Bd=(u,f,o)=>{const[x,z]=plan(Q,u),n=planN(Q,u),fr=u<2?1-Math.max(0,u-1)*.6:0,y0=p.yb+(u<1.6||u>3.4?.03:0),y1=yt(u<1?Q.zf-Q.bf:u>4?Q.zr+Q.br:z);let y=y0+(y1-y0)*f;if(u>2&&u<3)y=Math.max(y,arch(z));const kB=kb(u),i=(kB<1?lerpT(FF,FI,f)*(1+fr*1.1)*(1-kB):0)+(kB?lerpT(FB,FJ,f)*kB:0)-(o||0)+(fr?ss(.55,1,f)*.05*fr:0)+(u>3?ss(.6,1,f)*.03*(p.van?0:1):0);return[Math.max(0,x-n[0]*i),y,z-n[1]*i]};
   /* sloupce sítě: hrany podběhů přesně na kružnici */
   const zl=span(zs,ze,hq?16:9);for(const w of p.wz){zl.push(w+p.R+.002,w-p.R-.002);for(const t of span(-1,1,hq?14:8))zl.push(w+p.R*.9999*Math.sin(t*H))}zl.sort((a,b)=>b-a);
-  const U=[...span(0,1,4),...span(1.2,1.8,3),...zl.map(uz),...span(3.2,3.8,3),...span(4,5,4)],wall=grid((u,f)=>Bd(u,f),U,FF);
+  const U=[...span(0,1,6),...span(1.14,1.86,hq?6:3),...zl.map(uz),...span(3.14,3.86,hq?6:3),...span(4,5,4)],FW=hq?[0,.03,.06,.12,.2,.3,.42,.54,.63,.69,.715,.74,.8,.87,.93,.97,1]:FF,wall=grid((u,f)=>Bd(u,f),U,FW);
   /* horní plocha (kapota, záď) navazuje na boky */
-  const cr=.045,Tp=(s,l,z0,z1,n)=>grid((u,k)=>{const q=Bd(u,1);return[q[0]*k*s,q[1]+cr*(1-k*k)*Math.min(1,q[0]/.5)+(l?l*(1-Math.pow(k,6)):0),q[2]]},z0===undefined?U.filter((u,i)=>u!==U[i-1]):n,[0,.35,.7,1].reverse());
-  const top=Tp(1);M.add(join([wall,top]),'p',P);
+  /* vyklenutí roste plynule od kraje, na kapotě dvě prolisované linky; předek a záď jsou zvláštní pás (řady se nesbíhají do bodu) */
+  const cr=.045,KK=hq?[0,.2,.4,.52,.62,.72,.85,1]:[0,.35,.7,1],ro=(u,k)=>{const q=Bd(u,1),z=q[2];return[q[0]*k,q[1]+cr*(1-k*k)*ss(-.05,.75,Math.min(Q.zf-z,z-Q.zr+.35))+(z>p.zc-.1?.011*Math.exp(-Math.pow((k-.62)/.07,2))*ss(.1,.6,Q.zf-z):0),z]};
+  const Tm=grid(ro,U.filter((u,i)=>u>=1&&u<=4&&u!==U[i-1]),KK.slice().reverse()),pas=(e,r,rv)=>grid((k,t)=>{const a=Bd(e(k),1),b=ro(r,k);return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]},KK,rv?[1,.5,0]:[0,.5,1]);
+  const top=join([Tm,pas(k=>k,1),pas(k=>5-k,4,1)]);M.add(join([wall,top]),'p',P);
   const pt=(a,b,f0,f1,o,mt,cl,nu,nf)=>M.add(grid((u,f)=>Bd(u,f,o),span(a,b,nu||Math.max(3,Math.ceil((b-a)*8))),span(f0,f1,nf||2)),mt,cl);
   /* podběhy, podlaha */
   M.add(rbox(p.W*2-.5,.12,p.zf-p.zr-.7,.03),'m',0x0c0d0f,0,p.yb+.1,(p.zf+p.zr)/2);for(const w of p.wz)for(const s of[-1,1]){const a=new THREE.CylinderGeometry(p.R,p.R,.34,20,1,true,0,PI);a.rotateZ(H);a.rotateX(-H);M.add(a,'d',0x08090a,s*(p.W-.2),p.r,w);M.add(new THREE.CircleGeometry(p.R,20),'d',0x08090a,s*(p.W-.36),p.r,w,0,H);
-    M.add(tor(p.R+(p.clad?.02:.004),p.clad?.036:.013,5,20,PI),p.clad?'m':'p',p.clad?0x1d1f22:mix(c,0,.1),s*(p.W+.003),p.r,w,0,H,0,1,1,p.clad?.5:1)}
+    M.add(tor(p.R+(p.clad?.018:.002),p.clad?.036:.016,6,28,PI),p.clad?'m':'p',p.clad?0x1d1f22:P,s*(p.W+(p.clad?.004:-.004)),p.r,w,0,H,0,1,1,p.clad?.6:1.1)}
   /* kabina: sklo mezi spodním a střešním obrysem */
   const gb={zf:p.ws,zr:p.rs,W:p.W-.085,rx:.2,kf:.26,kr:.14,bf:.13,br:.06,ba:.0},gt={zf:p.wt,zr:p.rt,W:p.wr,rx:.16,kf:.2,kr:.14,bf:.07,br:.05,ba:.02},yr=z=>p.yr-.045*Math.pow((z-(p.wt+p.rt)/2)/((p.wt-p.rt)/2),2)-.02;
   const Gh=(u,f,o)=>{const a=plan(gb,u),b=plan(gt,u),n=planN(gb,u),y0=yt(a[1])+.012,y1=yr(b[1]),k=(o||0)+.028*Math.sin(f*PI);return[Math.max(0,a[0]+(b[0]-a[0])*f+n[0]*k),y0+(y1-y0)*f,a[1]+(b[1]-a[1])*f+n[1]*k]};
@@ -308,25 +322,36 @@ X.car=(c,parked,typ)=>{const p=CT[typ]||CT.kombi;typ=CT[typ]?typ:'kombi';const m
   else{pg(p.dp,3.98,0,1,.007,'p',P,8);pg(uzg(p.B)-.028,uzg(p.B)+.028,0,.95,.006,'s',dk,2);pg(uzg(p.C)-.022,uzg(p.C)+.022,0,.95,.006,'s',dk,2);pg(2,p.dp,0,.05,.009,'c',0x9aa1aa);pg(4,5,.93,1,.007,'p',P)}
   /* přední maska, světla, nárazník */
   const lamp=parked?0x9aa2ac:0xfffbea,tail=parked?0x7a1414:0xff3222,[h0,h1,h2,h3]=p.hl,[t0,t1,t2,t3]=p.tl,hm=(h2+h3)/2;
-  pt(h0,h1,h2,h3,.006,'g',0x20262f);pt(h0+.05,h1-.12,h2+.02,h2+.045,.011,parked?'c':'e',lamp);pt(h0+.12,h0+.42,hm-.045,hm+.055,.011,parked?'c':'e',lamp);pt(h0+.55,h0+.8,hm-.04,hm+.05,.011,parked?'c':'e',lamp);pt(h1-.2,h1-.05,hm-.03,hm+.05,.011,'s',0xd98a2a);
-  pt(0,h0-.05,h2+.02,h3+.01,.005,'s',0x0d0e10);for(let i=0;i<4;i++)pt(0,h0-.07,h2+.05+i*(h3-h2-.05)/4,h2+.058+i*(h3-h2-.05)/4,.01,'c',0x767d86);pt(0,h0-.03,h3+.005,h3+.03,.01,'c',0xb4bbc4);
-  pt(0,.92,.14,.36,.004,'m',0x0d0e10);for(let i=0;i<2;i++)pt(0,.9,.2+i*.08,.208+i*.08,.009,'m',0x2c2f34);pt(1.1,1.5,.18,.34,.005,'m',0x101113);pt(1.2,1.38,.22,.3,.01,parked?'c':'e',parked?0x9aa2ac:0xf4ead0);pt(0,1.98,0,.075,.006,'m',0x191b1e);
-  const plate=(z,y,ry)=>{M.add(rbox(.52,.115,.018,.007),'m',0x222428,0,y,z,0,ry);M.add(rbox(.5,.1,.022,.006),'m',0xf4f4ef,0,y,z,0,ry);M.add(rbox(.042,.1,.024,.005),'m',0x1f45a5,ry?.229:-.229,y,z,0,ry);for(let i=0;i<7;i++)M.add(rbox(.03,.06,.025,.004),'m',0x25272b,(ry?-1:1)*(-.17+i*.052+(i>2?.02:0)),y,z,0,ry)};
-  {const a=Bd(0,.43,.012);plate(a[2],a[1],0);const b=Bd(5,p.van?.3:.52,.01);plate(b[2],b[1],PI)}
+  /* pt s proměnnou výškou: a0,a1 spodek na začátku/konci, b0,b1 vršek */
+  const pl=(a,b,a0,a1,b0,b1,o,mt,cl,nu,nf)=>M.add(grid((u,f)=>{const t=(u-a)/(b-a),lo=a0+(a1-a0)*t;return Bd(u,lo+(b0+(b1-b0)*t-lo)*f,o)},span(a,b,nu||Math.max(3,Math.ceil((b-a)*9))),span(0,1,nf||2)),mt,cl),LM=parked?'c':'e';
+  if(p.old){/* starší auto: hranatá světla, černá plastová maska a nárazník */pt(0,h1,h2-.03,h3+.02,.004,'m',0x0f1012);pt(h0,h1-.03,h2,h3,.012,LM,parked?0xb9c0c8:0xf6f4e6);pt(h0,h1-.03,h3-.012,h3,.016,'c',0x8d949d);for(let i=1;i<4;i++)pt(h0+.02,h1-.05,h2+(h3-h2)*i/4,h2+(h3-h2)*i/4+.006,.016,'s',0xc9ccc8);pt(h1,h1+.34,h2,h3,.008,'s',0xd98a2a);for(let i=0;i<4;i++)pt(0,h0-.06,h2+.02+i*.045,h2+.03+i*.045,.012,'m',0x35383d);pt(0,1.98,.22,.46,.028,'m',0x222428,18);pt(0,1.95,.33,.345,.036,'m',0x3a3d42,14)}
+  else{/* světlomet: tmavé pouzdro, čočka, denní svícení do L, směrovka */pl(h0,h1,h2+.05,h2-.01,h3-.015,h3+.03,.005,'g',0x161b22,12);pl(h0+.02,h1-.05,h2+.058,h2+.004,h2+.085,h2+.034,.011,LM,lamp,12,1);pl(h1-.13,h1-.045,h2+.03,h2+.01,h3-.005,h3+.012,.011,LM,lamp,3,1);
+    for(const[a,w]of[[h0+.2,.2],[h0+.52,.17]])pl(a,a+w,h2+.1,h2+.085,h3-.03,h3-.02,.01,'c',0x39424e,5);for(const a of[h0+.24,h0+.55])pl(a,a+.11,h2+.115,h2+.105,h3-.05,h3-.045,.014,LM,parked?0xb9c0c8:0xffffff,3);pl(h0+.02,h1-.16,h3-.028,h3+.002,h3-.018,h3+.012,.011,'s',0xd98a2a,9,1);
+    /* maska: šestiúhelník s lamelami a tenkým rámečkem */const g1=h0-.07,gb=p.clad?h2-.16:h2-.1;pl(0,g1,gb,gb+.07,h3-.005,h3-.02,.004,'m',0x08090b,8);const nl=p.van?4:5;for(let i=1;i<=nl;i++){const f=i/(nl+1);pl(0,g1*(.99-.06*Math.abs(f-.6)),gb+(h3-gb)*f,gb+.05+(h3-gb-.07)*f,gb+(h3-gb)*f+.014,gb+.064+(h3-gb-.07)*f,.011,'s',0x2d3137,8,1)}
+    pl(0,g1+.02,h3-.012,h3-.028,h3+.008,h3-.006,.012,'c',0xc3c9d1,8,1);pl(0,g1+.02,gb-.012,gb+.055,gb+.004,gb+.073,.012,'c',0x9aa1aa,8,1);
+    /* spodní nasávání, mlhovky, lízátko */pl(0,.98,.13,.17,gb-.1,gb-.13,.004,'m',0x0a0b0d,9);for(let i=0;i<2;i++)pl(0,.95,.2+i*.07,.21+i*.06,.21+i*.07,.22+i*.06,.01,'m',0x2c3036,8,1);pl(1.12,1.72,.2,.24,.34,.38,.004,'m',0x0f1012,6);pl(1.26,1.44,.25,.255,.32,.325,.012,LM,parked?0x9aa2ac:0xf4ead0,3,1);pt(0,1.98,0,.09,.009,'m',0x15171a,16);
+    /* spára kapoty a nárazníku */pt(1.72,2.02,.62,.627,.003,'m',ln,6,1)}
+  /* značka: rámeček v modelu, vlastní číslo dostane každé auto zvlášť (SPZ) */
+  {const a=Bd(0,p.old?.34:.36,p.old?.034:.014),b=Bd(5,p.van?.3:p.old?.52:.55,.014);for(const[q,ry]of[[a,0],[b,PI]])M.add(rbox(.53,.12,.016,.006),'m',0x1a1c1f,0,q[1],q[2],0,ry);SPZ_P[typ]=[a[2]+.011,a[1],b[2]-.011,b[1]]}
   /* boky: spáry dveří, kliky, prolis, prahy, zrcátka */
   const vl=(z,a,b)=>pt(uz(z)-.0022,uz(z)+.0022,a,b,.002,'m',ln,1,10);vl(p.d0,.1,1);vl(p.B,.1,1);if(!p.van)vl(p.C,.38,1);else{vl(-.82,.1,1);pt(uz(-.95),uz(-2.2),.7,.715,.004,'m',ln,8)}pt(uz(p.d0),uz(p.van?-.8:p.C),.1,.108,.002,'m',ln,8);
   pt(2.02,2.98,0,p.clad?.2:.06,.008,'m',p.clad?0x1d1f22:0x191b1e,60);if(p.clad)pt(3,5,0,.22,.008,'m',0x1d1f22);
   for(const z of p.van?[p.B+.14,-.72]:[p.B+.13,p.C+.13])for(const s of[-1,1]){const a=Bd(uz(z),.8,.012);M.add(rbox(.022,.028,.17,.01),'p',mix(c,0xffffff,.08),s*a[0],a[1],a[2]);M.add(sph(.03,8,6),'m',ln,s*(a[0]-.012),a[1]-.004,a[2],0,0,0,.4,1,2)}
   for(const s of[-1,1]){const z=p.ws-.5,y=yt(z)+.1;M.add(bar([s*(p.W-.13),y-.05,z],[s*(p.W+.03),y-.01,z+.01],.05,.035),'m',dk);M.add(T(rbox(.2,.14,.13,.055,2),0,0,0),'p',P,s*(p.W+.09),y+.02,z,0,s*.12);M.add(rbox(.165,.108,.012,.02),'g',0x9fb0c2,s*(p.W+.085),y+.02,z-.064,0,s*.12);M.add(rbox(.08,.018,.03,.008),parked?'s':'s',0xe0902c,s*(p.W+.13),y+.02,z+.06)}
   /* záď: světla, víko, nárazník, výfuk */
-  pt(t0,t1,t2,t3,.007,'s',0x5a0d10);pt(t0+.08,t1-.06,t2+.03,(t2+t3)/2,.012,parked?'s':'e',tail);pt(t1-.28,t1-.08,(t2+t3)/2+.015,t3-.03,.012,'s',0xe9e9e6);pt(t0+.12,t1-.34,(t2+t3)/2+.015,t3-.03,.012,'s',0xc9661c);
-  pt(4.0,5,.4,.408,.003,'m',ln);if(!p.van){pt(4.02,4.03,.4,1,.003,'m',ln,1,8);pt(4.6,5,.72,.75,.012,'c',0xaab1ba)}else{pt(4.985,5,.12,1,.003,'m',ln,1,8);pt(4.75,4.9,.5,.54,.014,'m',dk)}pt(3.2,5,0,.16,.008,'m',0x17191c);pt(3.6,4.1,.2,.24,.01,'s',0xb01c1c);M.add(cyl(.032,.032,.12,12),'c',0x8d949d,-p.W+.4,p.yb+.03,p.zr+.03,H);
-  if(p.spoil)M.add(rbox(p.wr*1.75,.028,.17,.012),'p',P,0,yr(p.rt)+.035,p.rt-.03,-.1);if(p.spoil)M.add(rbox(.26,.014,.02,.006),parked?'s':'e',tail,0,yr(p.rt)+.018,p.rt-.115);M.add(T(sph(.05,8,6),0,0,0,.4,1,1.5),'p',P,0,yr(zmid)+.075,p.rt+.22);
+  const TM=parked?'s':'e';
+  if(p.old){pt(t0,t1,t2,t3,.008,'s',0x8a1418);pt(t0+.1,t1-.3,t2+.02,t2+.12,.013,TM,tail);pt(t1-.26,t1-.04,t2+.02,t3-.02,.013,'s',0xe4e4de);pt(t0+.1,t1-.3,t3-.08,t3-.02,.013,'s',0xc9661c);pt(3.02,5,.2,.44,.028,'m',0x222428,18);pt(3.05,5,.31,.325,.036,'m',0x3a3d42,14)}
+  else if(p.van||typ==='mpv'){pt(t0,t1,t2,t3,.007,'s',0x7a1216);pt(t0+.1,t1-.08,t2+.03,t2+(t3-t2)*.42,.012,TM,tail);pt(t0+.1,t1-.08,t2+(t3-t2)*.48,t2+(t3-t2)*.7,.012,'s',0xc9661c);pt(t0+.1,t1-.08,t2+(t3-t2)*.75,t3-.03,.012,'s',0xe4e4de)}
+  else{/* zadní světla: tmavě červené sklo, svítící L */pl(t0,t1,t2+.03,t2+.075,t3+.02,t3-.005,.007,'s',0x6d0f13,12);pl(t0+.08,t1-.05,t2+.055,t2+.09,t2+.1,t2+.125,.013,TM,tail,12,1);pl(t0+.08,t0+.26,t2+.055,t2+.06,t3-.0,t3-.0,.013,TM,tail,4,1);pl(t1-.36,t1-.08,t2+.14,t2+.145,t3-.04,t3-.045,.012,'s',0xdcdcd6,5,1);pl(t0+.32,t1-.42,t3-.045,t3-.045,t3-.018,t3-.022,.012,'s',0xb85a18,6,1)}
+  pt(3.86,5,.42,.428,.003,'m',ln);if(p.van){pt(4.985,5,.12,1,.003,'m',ln,1,8);pt(4.75,4.9,.5,.54,.014,'m',dk)}else{pt(4.03,4.04,.42,1,.003,'m',ln,1,8);if(!p.old)pt(4.55,5,.7,.725,.013,'c',0xb4bbc4)}
+  if(!p.old){pl(3.3,5,0,0,.2,.15,.009,'m',0x15171a,16);pt(3.62,4.08,.225,.255,.011,'s',0xb01c1c);M.add(rbox(.13,.05,.1,.02),'c',0x8d949d,-p.W+.42,p.yb+.045,p.zr+.05)}else M.add(cyl(.026,.026,.12,12),'c',0x6d737b,-p.W+.4,p.yb+.03,p.zr+.03,H);
+  if(p.spoil)M.add(rbox(p.wr*1.75,.028,.17,.012),'p',P,0,yr(p.rt)+.035,p.rt-.03,-.1);if(p.spoil)M.add(rbox(.26,.014,.02,.006),parked?'s':'e',tail,0,yr(p.rt)+.018,p.rt-.115);{const az=p.rt+.3,ay=Gh(uzg(az),1,.012)[1]+.05;if(p.old)M.add(bar([p.wr-.1,ay-.02,p.wt-.06],[p.wr-.1,ay+.55,p.wt-.42],.008),'m',dk);else M.add(loft([{z:-.1,w:.022,a:-.01,b:.07,r:.01},{z:0,w:.02,a:-.01,b:.05,r:.01},{z:.1,w:.008,a:-.01,b:.006,r:.004}],2),'p',P,0,ay-.005,az)}
   if(p.rail)for(const s of[-1,1]){M.add(tube([[s*(p.wr-.03),yr(p.wt-.3)+.0,p.wt-.28,.014],[s*(p.wr-.02),yr(p.wt-.4)+.062,p.wt-.42,.014],[s*(p.wr-.02),yr(zmid)+.075,zmid,.014],[s*(p.wr-.02),yr(p.rt+.4)+.062,p.rt+.36,.014],[s*(p.wr-.03),yr(p.rt+.3)+.0,p.rt+.22,.014]],16,7),'c',0xaab1ba)}
   for(const x of[.1,-.46])M.add(bar([x,p.hC+.045,p.ws-.1+(x<0?-.03:.02)],[x+.48,p.hC+.07,p.ws-.13],.018),'m',dk);
   /* sníh: poprašek na jedoucím, peřina na zaparkovaném autě */
   const sn=0xeef3fa;if(!G.leto)M.add(rf(parked?.11:.022,parked?.95:.72),'r',sn);if(parked&&!G.leto)M.add(grid((u,k)=>{const q=Bd(u,1);return[q[0]*k*.93,q[1]+cr*(1-k*k)+.055*(1-Math.pow(k,6)),q[2]]},span(1.35,uz(p.zc+.12),10),[0,.4,.75,1].reverse()),'r',sn);
   ['w0','w1','w2','w3'].forEach((n,i)=>{const s=i<2?-1:1;M.at(n,s*(p.W-.105),p.r,p.wz[i%2?0:1]);wheel(M,p.r,.215,s,{sp:p.sp,rim:.68,c:p.sp===7?0xa7adb6:0xc3c9d1})})}),g=m.g;
+  {const q=SPZ_P[typ],k=Math.floor(Math.random()*SPZ_N);SPZ_M=SPZ_M||spzTex();for(const[z,y,ry]of[[q[0],q[1],0],[q[2],q[3],PI]]){const e=new THREE.Mesh(SPZ_G[k]||(SPZ_G[k]=spzGeo(k)),SPZ_M);e.position.set(0,y,z);e.rotation.y=ry;g.add(e)}}
   if(!parked)lights(g,p.W*.68,p.yb+(p.hF-p.yb)*(p.hl[2]+p.hl[3])/2,p.zf-.05,p.zr+.03,1.35);g.userData.wheels=[m.j.w0,m.j.w1,m.j.w2,m.j.w3];return g};
 
 /* ===================== AUTOBUS: starší linkový, hranatý, s vysokou podlahou (vlastní tvar, bez značky) ===================== */

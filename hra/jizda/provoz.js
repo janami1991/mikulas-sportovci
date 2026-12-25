@@ -40,9 +40,9 @@ const okoli=(S,x,z,r0,r1)=>{const l=[],n=Math.ceil(r1/100),gx=Math.floor(x/100),
 const dalsi=(e,dir,ok)=>{const n=dir>0?e.b:e.a,s=n===e.a?e.b:e.a,z=at(e,e.L,dir),W={primary:6,tertiary:3,secondary:4,residential:1.2,unclassified:1,living_street:1,service:.25,footway:3,path:1,track:.25};let c=[],sum=0;for(const q of n.e){if(q===e||ok&&!q.ok)continue;for(const d of[1,-1]){if((d>0?q.a:q.b)!==n)continue;const p=at(q,0,d),dt=p[2]*z[2]+p[3]*z[3];if(dt<-.75)continue;const w=(W[q.t]||1)*(1+Math.max(0,dt)*1.5);c.push([w,q,d]);sum+=w}}
   if(!c.length)return null;let r=Math.random()*sum;for(const q of c)if((r-=q[0])<=0)return[q[1],q[2]];return[c[0][1],c[0][2]]};
 /* ---------- auta ---------- */
-const BAR=[0x3a3f47,0xb4b9c0,0x1f3a70,0xe8eaec,0x9a1a22,0x17191c,0x6f757d,0x4a6076,0x2f5d3a,0xc27a1e];
+const BAR=CAR_COL;
 const bezSvetel=g=>{g.traverse(o=>{if(o.isSprite||o.material&&o.material.isMeshBasicMaterial&&o.material.blending===THREE.AdditiveBlending)o.visible=false});return g};
-O.model=(druh,c,typ)=>{if(druh==='auto'||druh==='dodavka')return bezSvetel(MODELY.car(c,false,druh==='dodavka'?'van':typ||pick(['hatch','lift','kombi','kombi','suv'])));if(druh==='autobus')return bezSvetel(MODELY.bus(c));if(druh==='nakladak')return bezSvetel(MODELY.truck(c,0xd9d6cc));if(druh==='traktor')return bezSvetel(MODELY.tractor('vlek'));if(druh==='tatra')return JMOD.tatra(c,0x6e747c);if(druh==='bagr')return JMOD.bagr(c);if(druh==='kolo')return JMOD.kolo(c)};
+O.model=(druh,c,typ)=>{if(druh==='auto'||druh==='dodavka')return bezSvetel(MODELY.car(c,false,druh==='dodavka'?'van':typ||carTyp(Math.random()*.969)));if(druh==='autobus')return bezSvetel(MODELY.bus(c));if(druh==='nakladak')return bezSvetel(MODELY.truck(c,0xd9d6cc));if(druh==='traktor')return bezSvetel(MODELY.tractor('vlek'));if(druh==='tatra')return JMOD.tatra(c,0x6e747c);if(druh==='bagr')return JMOD.bagr(c);if(druh==='kolo')return JMOD.kolo(c)};
 const off=e=>e.w>=6?e.w*.25:e.w>=5?e.w*.2:.55;   /* jízda vpravo */
 const bod=(e,s,d)=>{const p=at(e,s,d),o=off(e);return[p[0]-p[3]*o,p[1]+p[2]*o,p[2],p[3]]};
 const MAXV={primary:15.5,secondary:14,tertiary:13,residential:8.8,unclassified:9.5,living_street:5.5,service:5.5};

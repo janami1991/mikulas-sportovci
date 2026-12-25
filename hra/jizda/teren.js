@@ -17,6 +17,11 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(1,32,20),new THREE.ShaderMater
    float a=max(dot(v,s),0.);c+=vec3(1.,.85,.6)*(pow(a,900.)*1.4+pow(a,60.)*.16+pow(a,8.)*.07);
    if(v.y>.03){vec2 q=v.xz/(v.y+.12)*.09+vec2(t*.0006,0.);float m=texture2D(n,q).b*.6+texture2D(n,q*2.7+.3).b*.28+texture2D(n,q*7.).b*.12;float k=smoothstep(${ZIMA?'.40,.70':'.50,.72'},m)*smoothstep(.03,.2,v.y);c=mix(c,mix(vec3(.8,.84,.9),vec3(1.),smoothstep(.45,.8,m)),k*.82);}
    gl_FragColor=vec4(c,1.);}`}));sky.frustumCulled=false;sky.renderOrder=-100;scene.add(sky);if(GFX.sky)GFX.sky.visible=false;
+/* odrazy na laku a sklech: denní obloha, obzor s kopci, tráva / sníh */
+{const s=new THREE.Scene(),g=new THREE.SphereGeometry(20,32,24),c=[],p=g.attributes.position,z=new THREE.Color(ZIMA?0x7fa3cc:0x4a86c8),h=new THREE.Color(0xeaf2fa),d=new THREE.Color(ZIMA?0xb9c2cc:0x55664a),e=new THREE.Color(ZIMA?0x5c6670:0x3b4b33),k=new THREE.Color();
+ for(let i=0;i<p.count;i++){const y=p.getY(i)/20,a=Math.atan2(p.getX(i),p.getZ(i)),q=.06+.05*Math.sin(a*3+1)+.03*Math.sin(a*7);if(y>q)k.copy(h).lerp(z,Math.min(1,Math.pow((y-q)*1.5,.6))).multiplyScalar(1.02);else if(y>-.04)k.copy(e);else k.copy(e).lerp(d,Math.min(1,-y*3)).multiplyScalar(.75);c.push(k.r,k.g,k.b)}g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));s.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide})));
+ const b=(x,y,z,r,o)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,12,8),new THREE.MeshBasicMaterial({color:o}));m.position.set(x,y,z);s.add(m)};b(SUN.x*17,SUN.y*17,SUN.z*17,1.5,0xffffff);b(9,9,-9,2.4,0xffffff);b(-8,8,-10,2,0xf4f8ff);b(4,11,11,2.2,0xf8fbff);
+ try{const pm=new THREE.PMREMGenerator(renderer);GFX.env=scene.environment=pm.fromScene(s,.015).texture;pm.dispose()}catch(q){console.warn('odrazy',q)}}
 /* ---------- textury země ---------- */
 const TL=new THREE.TextureLoader(),AN=Math.min(Q===2?8:4,renderer.capabilities.getMaxAnisotropy()),tex=u=>{const t=TL.load('jizda/orto/'+u+'.jpg?v='+VER);t.anisotropy=AN;return t};
 const T0=tex('vse'),SINK={value:new THREE.Vector4(1e9,1e9,-1e9,-1e9)},RTU={value:RT},CEN={value:new THREE.Vector3()},NOI={value:GFX.tex('house')};
@@ -87,6 +92,8 @@ const LOW=new Map();
 for(const[k,l]of BB){const gb=GB();for(const b of l)lowHouse(b,gb);if(!gb.p.length)continue;const m=gbMesh(gb,MAT.house);m.matrixAutoUpdate=false;scene.add(m);LOW.set(k,m)}
 /* dveře domů (cestičky, ploty s brankou) */
 for(const b of B)if(b.adr||doorDrawn(b))b.door=doorOf(b);
+/* stromy a lampy mimo cesty (i mimo cesty nakreslené v editoru) */
+CG4=null;{const T=[];for(const t of M.trees){const f=stromFix(t[0],t[1],t[2]);if(f)T.push(f[0]===t[0]&&f[1]===t[1]?t:[f[0],f[1],t[2]])}O.vynech=M.trees.length-T.length;O.posun=T.filter(t=>!M.trees.includes(t)).length;M.trees=T;M.lamps=M.lamps.map(p=>volnyBod(p[0],p[1],.15,1,3)).filter(Boolean)}
 O.objs=objsEff();OBJEFF=O.objs;buildCollision();
 for(const o of O.objs){const p=o.p?o.p[Math.floor(o.p.length/2)]:[o.x,o.z];BO.add(ck(p[0],p[1]),o)}
 /* cestičky ke dveřím */
@@ -142,7 +149,7 @@ const TC=120,TCN=Math.ceil((O.X1-X0)/TC),TCS=new Map(),TB=bucket(),TG=[[GFX.coni
 const tk=(x,z)=>Math.floor((z-Z0)/TC)*1000+Math.floor((x-X0)/TC);for(const t of M.trees)TB.add(tk(t[0],t[1]),t);
 function treeList(k){const ci=k%1000,cj=Math.floor(k/1000),A=[[],[]];
   for(const t of TB.get(k)||[]){const q=les(Math.floor((t[0]-X0)/10),Math.floor((t[1]-Z0)/10)),h=hashT(Math.round(t[0]*13+t[1]*7));A[(q?q>127:h<.25)&&h<.93?0:1].push(t)}
-  for(let j=cj*12;j<cj*12+12;j++)for(let i=ci*12;i<ci*12+12;i++){const q=les(i,j);if(!q||VL[j*LNX+i])continue;const con=q>127,H=q&127;for(let n=0;n<2;n++){const s=(i*7919+j*104729+n*31)|0,a=hashT(s),b=hashT(s+17),c=hashT(s+53);const x=X0+(i+a)*10,z=Z0+(j+(n+b)/2)*10;A[(con?c<.88:c<.14)?0:1].push([x,z,Math.max(3,H*(.72+.4*hashT(s+91)))])}}
+  for(let j=cj*12;j<cj*12+12;j++)for(let i=ci*12;i<ci*12+12;i++){const q=les(i,j);if(!q||VL[j*LNX+i])continue;const con=q>127,H=q&127;for(let n=0;n<2;n++){const s=(i*7919+j*104729+n*31)|0,a=hashT(s),b=hashT(s+17),c=hashT(s+53);const x=X0+(i+a)*10,z=Z0+(j+(n+b)/2)*10;if(cestaK(x,z,2)<.7)continue;A[(con?c<.88:c<.14)?0:1].push([x,z,Math.max(3,H*(.72+.4*hashT(s+91)))])}}
   for(const l of A)for(const t of l){const g=Math.floor(t[0]/8)+','+Math.floor(t[1]/8);if(!TREEGRID.has(g))TREEGRID.set(g,[]);TREEGRID.get(g).push(t)}return A}
 const TD=new THREE.Object3D(),TCOL=new THREE.Color();
 function treeCell(k){const A=treeList(k),c={k,x:X0+(k%1000+.5)*TC,z:Z0+(Math.floor(k/1000)+.5)*TC,m:[],y:0,l:-1};c.y=gz(c.x,c.z)+6;

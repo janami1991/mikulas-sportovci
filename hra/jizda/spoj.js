@@ -25,7 +25,7 @@ for(const s in S){const{M,t}=S[s],my=p=>own(p[0],p[1])===s;
   for(const n of (window.DOMY_NOVE||{})[s]||[])if(!M.b.some(b=>b.id===n.id))M.b.push(Object.assign({v:0,a:60,t:'yes'},n));
   for(const[id,d]of Object.entries((window.DOMY||{})[s]||{}))if(!(u.t>=d.t))u.b[id]=Object.assign({},u.b[id],clone(d.ov));
   {const D=(window.DOMY_OBJ||{})[s];if(D&&!(u.t>=D.t))for(const o of D.o)if(!u.o.some(q=>q.id===o.id))u.o.push(clone(o))}
-  {const X=(window.MAPA_FIX||{})[s];if(X){for(const i in X.r||{})if(!u.r[i])u.r[i]=X.r[i];for(const i in X.cesty||{})if(!u.cesty[i])u.cesty[i]=X.cesty[i];for(const i in X.lm)if(u.lm[i]===undefined)u.lm[i]=X.lm[i];
+  {const X=(window.MAPA_FIX||{})[s];if(X){for(const i in X.r||{})if(!u.r[i])u.r[i]=X.r[i];for(const i in X.cesty||{})if(!u.cesty[i])u.cesty[i]=X.cesty[i];for(const r of X.nr||[])if(!u.nr.some(q=>q.id===r.id))u.nr.push(clone(r));for(const i in X.lm)if(u.lm[i]===undefined)u.lm[i]=X.lm[i];
     for(const k in X.tm)if(!u.tm[k]&&!u.st.includes(k))u.tm[k]=X.tm[k];for(const k of X.st)if(!u.tm[k]&&!u.st.includes(k))u.st.push(k);
     const del=new Set();for(const o of u.o){const f=X.o[o.id];if(!f)continue;const c=o.p?[o.p[0][0],o.p[0][1],o.p.length]:[o.x,o.z];if(JSON.stringify(c)!==JSON.stringify(f[0]))continue;if(!f[1])del.add(o);else Object.assign(o,f[1])}
     u.o=u.o.filter(o=>!del.has(o));if(!(u.t>=X.t))for(const o of X.add)if(!u.o.some(q=>q.id===o.id))u.o.push(clone(o))}}
@@ -51,5 +51,6 @@ window.JZ_OWN=own;window.JZ_STRANY=S;
 window.MAPA={trees:T,f:L.f,poly:[[L.x0,L.z0],[L.x0+L.tx*L.ts,L.z0],[L.x0+L.tx*L.ts,L.z0+L.tz*L.ts],[L.x0,L.z0+L.tz*L.ts]],b:[...B.values()],r:R,w:L.w,rail:L.rail,rb,tu,start:[0,0],lamps,box:[L.x0+50,L.z0+50,L.x0+L.tx*L.ts-50,L.z0+L.tz*L.ts-50],ter:L.ter,zdroj:L.zdroj};
 window.UPRAVY=U;window.STRANA='vse';window.STRANA_N='Lidečko';
 /* svet.js nesmí strany přidat podruhé */
+{const V=[];for(const s in window.PLOTY_VZHLED||{})if(S[s])for(const[a,p]of window.PLOTY_VZHLED[s]){const q=p.map(S[s].t);if(own(cen(q)[0],cen(q)[1])===s)V.push([a,q])}window.PLOTY_VZHLED={vse:V}}
 window.DOMY={};window.DOMY_OBJ={};window.DOMY_NOVE={};window.MAPA_FIX={};
 })();
