@@ -362,29 +362,41 @@ const tractors=[];let snowP=[];
 function clearTractors(){for(const t of tractors){scene.remove(t.mesh);if(t.trailer)scene.remove(t.trailer)}tractors.length=0;for(const p of snowP)scene.remove(p.m);snowP=[];for(const e of ents)e.ride=null}
 /* cíle na straně: uzly silnic u domů trasy */
 function trakGoal(t){const o=route[Math.floor(Math.random()*route.length)];if(!o)return -1;const d=doorOf(o.b);return cgNear(d.x,d.z)}
-function trakPlan(t){for(let k=0;k<8;k++){const a=cgNear(t.pos.x,t.pos.z),b=trakGoal(t);if(a<0||b<0||a===b)continue;const p=findPath(a,b,CG);if(p&&p.length>3){t.path=p;t.i=1;return true}}return false}
+/* naplánuje další cestu z uzlu, kde ta minulá skončila; přednost má cíl, ke kterému se nemusí otáčet na místě */
+function trakPlan(t){const last=t.path&&t.path.length>1?t.path[t.path.length-1]:null,a=last?cgNear(last[0],last[1]):cgNear(t.pos.x,t.pos.z);if(a<0)return false;let best=null,bs=-9;const fx=Math.sin(t.face),fz=Math.cos(t.face);
+  for(let k=0;k<14;k++){const b=trakGoal(t);if(b<0||a===b)continue;const p=findPath(a,b,CG);if(!p||p.length<4)continue;const q=p[1],l=Math.hypot(q[0]-p[0][0],q[1]-p[0][1])||1,dot=last||t.moved?((q[0]-p[0][0])*fx+(q[1]-p[0][1])*fz)/l:1;if(dot>bs){bs=dot;best=p}if(dot>.3)break}
+  if(!best)return false;t.path=best;t.i=1;t.line=trakLine(t,best);t.li=0;return true}
+/* čára jízdy: pravý pruh, zaoblené rohy (Chaikin), body po ~1 m */
+function trakLine(t,p){let L=[];const q=p.filter((v,i)=>!i||Math.hypot(v[0]-p[i-1][0],v[1]-p[i-1][1])>.3);
+  for(let i=0;i<q.length;i++){const a=q[Math.max(0,i-1)],b=q[i],c=q[Math.min(q.length-1,i+1)];let ux=b[0]-a[0],uz=b[1]-a[1],vx=c[0]-b[0],vz=c[1]-b[1];const lu=Math.hypot(ux,uz),lv=Math.hypot(vx,vz);if(lu){ux/=lu;uz/=lu}if(lv){vx/=lv;vz/=lv}if(!lu){ux=vx;uz=vz}if(!lv){vx=ux;vz=uz}
+    let mx=ux+vx,mz=uz+vz;const m=Math.hypot(mx,mz);if(m<.5){L.push([b[0]-uz*1.3,b[1]+ux*1.3],[b[0]+ux*2.2,b[1]+uz*2.2],[b[0]-vz*1.3,b[1]+vx*1.3]);continue}mx/=m;mz/=m;const k=1.3*Math.min(1.6,1/Math.max(.4,mx*ux+mz*uz));L.push([b[0]-mz*k,b[1]+mx*k])}
+  if(t.moved)L[0]=[t.pos.x,t.pos.z];
+  for(let r=0;r<3;r++){const N=[L[0]];for(let i=1;i<L.length;i++){const a=L[i-1],b=L[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]),f=Math.min(.25,5/Math.max(l,.1));N.push([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f],[b[0]-(b[0]-a[0])*f,b[1]-(b[1]-a[1])*f])}N.push(L[L.length-1]);L=N}
+  const O=[L[0]];for(let i=1;i<L.length;i++){const a=O[O.length-1],b=L[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.floor(l);for(let j=1;j<=n;j++)O.push([a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n])}return O}
 function makeTractors(){clearTractors();const P=(leader()||player).pos;
   for(const kind of['radlice','vlecka']){const m=makeTractor(kind);scene.add(m);let tr=null;if(m.userData.trailerM){tr=m.userData.trailerM;m.remove(tr);scene.add(tr)}
     const t={i:tractors.length,kind,mesh:m,trailer:tr,pos:new THREE.Vector3(),face:0,tface:0,spd:0,wait:0,go:0,path:null,honk:0,tpos:new THREE.Vector3()};
     for(let k=0;k<30;k++){const o=route[Math.floor(Math.random()*route.length)];if(!o)break;const d=doorOf(o.b),n=cgNear(d.x,d.z);if(n<0)continue;const[x,z]=CG.n[n];if((Math.hypot(x-P.x,z-P.z)>40&&tractors.every(o=>Math.hypot(o.pos.x-x,o.pos.z-z)>40))||k===29){t.pos.set(x,0,z);break}}
-    trakPlan(t);if(t.path&&t.path[1])t.face=Math.atan2(t.path[1][0]-t.pos.x,t.path[1][1]-t.pos.z);t.tface=t.face;trailerFollow(t,0,true);tractors.push(t);placeTractor(t,0)}}
+    trakPlan(t);if(t.line&&t.line.length>3){t.pos.x=t.line[0][0];t.pos.z=t.line[0][1];t.face=Math.atan2(t.line[3][0]-t.pos.x,t.line[3][1]-t.pos.z)}else if(t.path&&t.path[1])t.face=Math.atan2(t.path[1][0]-t.pos.x,t.path[1][1]-t.pos.z);t.tface=t.face;trailerFollow(t,0,true);tractors.push(t);placeTractor(t,0)}}
 /* vlečka se táhne za ojí (jednoduché kloubové vlečení) */
-function trailerFollow(t,dt,snap){if(!t.trailer)return;const hx=t.pos.x-Math.sin(t.face)*1.75,hz=t.pos.z-Math.cos(t.face)*1.75;
-  if(snap){t.tface=t.face}else{const cx=t.tpos.x,cz=t.tpos.z,a=Math.atan2(hx-cx,hz-cz);if(Math.hypot(hx-cx,hz-cz)>.3){let d=a-t.tface;d=Math.atan2(Math.sin(d),Math.cos(d));t.tface+=d*Math.min(1,dt*6)}}
-  t.tpos.set(hx-Math.sin(t.tface)*2.35,0,hz-Math.cos(t.tface)*2.35)}
+const TRL={h:1.62,l:2.85,max:.87};   /* závěs za středem traktoru, délka oje k nápravě (jako v modelu), největší zalomení 50° */
+function trailerFollow(t,dt,snap){if(!t.trailer)return;const hx=t.pos.x-Math.sin(t.face)*TRL.h,hz=t.pos.z-Math.cos(t.face)*TRL.h;
+  if(snap)t.tface=t.face;else{const a=Math.atan2(hx-t.tpos.x,hz-t.tpos.z);let d=a-t.face;d=Math.atan2(Math.sin(d),Math.cos(d));t.tface=t.face+Math.max(-TRL.max,Math.min(TRL.max,d))}
+  t.tpos.set(hx-Math.sin(t.tface)*TRL.l,0,hz-Math.cos(t.tface)*TRL.l)}
 function riders(t){return ents.filter(e=>e.ride===t)}
-function updTractor(t,dt){if(!t.path||t.i>=t.path.length){if(!trakPlan(t)){t.spd=0;placeTractor(t,dt);return}}
-  const p=t.path,[ax,az]=p[t.i-1],[bx,bz]=p[t.i];let dx=bx-ax,dz=bz-az;const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;
-  const tx=bx-dz*1.4,tz=bz+dx*1.4,ddx=tx-t.pos.x,ddz=tz-t.pos.z,dist=Math.hypot(ddx,ddz);
-  let want=TRAK.spd;if(t.i+1<p.length){const[cx2,cz2]=p[t.i+1];const ex=cx2-bx,ez=cz2-bz,el=Math.hypot(ex,ez)||1;if((dx*ex+dz*ez)/el<.85)want=2.2}
+function updTractor(t,dt){if(!t.path||!t.line||t.li>=t.line.length-3){if(!trakPlan(t)){t.spd=0;placeTractor(t,dt);return}}
+  /* poloha na čáře jízdy (jen dopředu) a bod, na který míří */
+  const p=t.line;{let bd=1e9,bi=t.li;for(let i=t.li;i<Math.min(p.length,t.li+9);i++){const d=(p[i][0]-t.pos.x)**2+(p[i][1]-t.pos.z)**2;if(d<bd){bd=d;bi=i}}t.li=bi}
+  const at=k=>p[Math.min(p.length-1,t.li+k)],[tx,tz]=at(5),ddx=tx-t.pos.x,ddz=tz-t.pos.z;
+  let want=TRAK.spd;{const a=at(2),b=at(6),c=at(11),h1=Math.atan2(b[0]-a[0],b[1]-a[1]),h2=Math.atan2(c[0]-b[0],c[1]-b[1]),q=Math.abs(Math.atan2(Math.sin(h2-h1),Math.cos(h2-h1)));if(q>.5)want=2.2;else if(q>.25)want=3.2}
   const fx=Math.sin(t.face),fz=Math.cos(t.face);let block=false;
   for(const o of ents.concat(kids)){if(o.gone>0||o.ride)continue;const ox=o.pos.x-t.pos.x,oz=o.pos.z-t.pos.z,ahead=ox*fx+oz*fz,side=Math.abs(ox*fz-oz*fx);
     if(ahead>0&&ahead<8&&side<2.1){block=true;if(o===player&&t.honk<=0&&t.kind==='vlecka'&&player.role==='cert'){t.honk=6;toast('Traktor zastavil – naskoč na vlečku (B)',1800)}}}
   for(const o of cars.concat(tractors,window.dpVeh?dpVeh():[])){if(o===t)continue;const ox=o.pos.x-t.pos.x,oz=o.pos.z-t.pos.z,ahead=ox*fx+oz*fz,side=Math.abs(ox*fz-oz*fx);if(ahead>0&&ahead<9&&side<1.8)want=ahead<6?0:Math.min(want,o.spd)}
   t.honk-=dt;if(block){want=0;t.go=2.5}else if(t.go>0){t.go-=dt;want=0}      /* po zastavení chvíli počká (čas naskočit) */
   t.spd+=Math.max(-8*dt,Math.min(2*dt,want-t.spd));
-  if(dist<1.2){t.i++;placeTractor(t,dt);return}
-  const tf=Math.atan2(ddx,ddz);let da=tf-t.face;da=Math.atan2(Math.sin(da),Math.cos(da));t.face+=da*Math.min(1,dt*2.5);
+  /* zatáčí jen za jízdy, poloměr nejméně 4,2 m – netočí se na místě, vlečka se nezalomí */
+  const tf=Math.atan2(ddx,ddz);let da=tf-t.face;da=Math.atan2(Math.sin(da),Math.cos(da));const ld=Math.max(2,Math.hypot(ddx,ddz)),kr=Math.max(-1/4.2,Math.min(1/4.2,Math.abs(da)>1.57?Math.sign(da)/4.2:2*Math.sin(da)/ld));t.face+=kr*t.spd*dt;t.moved=1;
   t.pos.x+=Math.sin(t.face)*t.spd*dt;t.pos.z+=Math.cos(t.face)*t.spd*dt;trailerFollow(t,dt);
   /* nikoho nepřejede (kromě těch, co jedou na vlečce) */
   const segs=[[t.pos.x,t.pos.z,t.face,2.2,1.2]];if(t.trailer)segs.push([t.tpos.x,t.tpos.z,t.tface,1.8,1.15]);
@@ -394,7 +406,7 @@ function updTractor(t,dt){if(!t.path||t.i>=t.path.length){if(!trakPlan(t)){t.spd
 function placeTractor(t,dt){const m=t.mesh,u=m.userData,fx=Math.sin(t.face),fz=Math.cos(t.face);t.pos.y=groundH(t.pos.x,t.pos.z)+.02;m.position.copy(t.pos);
   const hf=groundH(t.pos.x+fx*1.3,t.pos.z+fz*1.3),hb=groundH(t.pos.x-fx*1.3,t.pos.z-fz*1.3);m.rotation.set(-Math.atan2(hf-hb,2.6),t.face,0,'YXZ');
   u.wheels.forEach((w,i)=>w.rotation.x+=t.spd*dt/(i<2?.62:.36));
-  if(t.trailer){const tr=t.trailer;tr.position.set(t.tpos.x,groundH(t.tpos.x,t.tpos.z)+.02,t.tpos.z);tr.rotation.set(0,t.tface,0);u.twheels.forEach(w=>w.rotation.x+=t.spd*dt/.42)}
+  if(t.trailer){const tr=t.trailer;tr.position.set(t.tpos.x,groundH(t.tpos.x,t.tpos.z)+.02,t.tpos.z);const gx=Math.sin(t.tface),gz=Math.cos(t.tface),h1=groundH(t.tpos.x+gx*1.4,t.tpos.z+gz*1.4),h2=groundH(t.tpos.x-gx*1.4,t.tpos.z-gz*1.4);tr.rotation.set(-Math.atan2(h1-h2,2.8),t.tface,0,'YXZ');u.twheels.forEach(w=>w.rotation.x+=t.spd*dt/.42)}
   /* radlice: sníh odlétá do strany */
   if(t.kind==='radlice'&&t.spd>1&&dt>0&&snowP.length<60&&Math.random()<dt*25){const s=new THREE.Mesh(puffGeo,ballMat);s.scale.setScalar(.7+Math.random()*1.3);
     const bx=t.pos.x-fx*1.6+fz*1.2,bz=t.pos.z-fz*1.6-fx*1.2;s.position.set(bx,t.pos.y+.4,bz);scene.add(s);snowP.push({m:s,vx:fz*rnd(1.5,3)-fx*.5,vy:rnd(1.5,3),vz:-fx*rnd(1.5,3)-fz*.5,t:0})}}
@@ -404,10 +416,10 @@ function updSnow(dt){for(let i=snowP.length-1;i>=0;i--){const p=snowP[i];p.t+=dt
 function viewTractor(t,dt){if(t.nx===undefined){placeTractor(t,0);return}const a=Math.min(1,dt*8);
   if(Math.hypot(t.nx-t.pos.x,t.nz-t.pos.z)>10){t.pos.x=t.nx;t.pos.z=t.nz}else{t.pos.x+=(t.nx-t.pos.x)*a;t.pos.z+=(t.nz-t.pos.z)*a}
   let d=t.nf-t.face;t.face+=Math.atan2(Math.sin(d),Math.cos(d))*a;d=t.ntf-t.tface;t.tface+=Math.atan2(Math.sin(d),Math.cos(d))*a;t.spd=t.ns;
-  if(t.trailer){const hx=t.pos.x-Math.sin(t.face)*1.75,hz=t.pos.z-Math.cos(t.face)*1.75;t.tpos.set(hx-Math.sin(t.tface)*2.35,0,hz-Math.cos(t.tface)*2.35)}placeTractor(t,dt)}
+  if(t.trailer){const hx=t.pos.x-Math.sin(t.face)*TRL.h,hz=t.pos.z-Math.cos(t.face)*TRL.h;t.tpos.set(hx-Math.sin(t.tface)*TRL.l,0,hz-Math.cos(t.tface)*TRL.l)}placeTractor(t,dt)}
 function tractorsSnap(){return tractors.map(t=>[q2(t.pos.x),q2(t.pos.z),q2(t.face),q2(t.tface),q2(t.spd)])}
 function tractorsApply(a){a.forEach((q,i)=>{const t=tractors[i];if(!t)return;t.nx=q[0];t.nz=q[1];t.nf=q[2];t.ntf=q[3];t.ns=q[4]})}
-function tractorsHost(){for(const t of tractors){t.path=null;t.go=1}}
+function tractorsHost(){for(const t of tractors){t.path=null;t.line=null;t.moved=1;t.go=1}}
 /* jízda na vlečce */
 function slotPos(t,s){const[sx,sz]=TRAK.slots[s],f=t.tface;return[t.tpos.x+Math.cos(f)*sx+Math.sin(f)*sz,t.tpos.z-Math.sin(f)*sx+Math.cos(f)*sz]}
 function freeSlot(t){const used=new Set(riders(t).map(e=>e.slot));for(let s=0;s<TRAK.slots.length;s++)if(!used.has(s))return s;return -1}
@@ -609,8 +621,10 @@ function update(dt){
     if(hit){dist=Math.max(1.6,f-0.8);break}}
   cam.cur=cam.cur===undefined?dist:(dist<cam.cur?dist:cam.cur+(dist-cam.cur)*Math.min(1,dt*3));
   const tx=P.pos.x+sx*cam.cur,tz=P.pos.z+sz*cam.cur,ty=Math.max(P.pos.y+1.6+sy*cam.cur,groundH(tx,tz)+0.8);
+  /* v tunelu podjezdu kamera pod klenbou a mezi stěnami */
+  const TU=tunAt(P.pos.x,P.pos.z,1);let cx=tx,cy=ty,cz=tz;if(TU||tunAt(tx,tz,3)){for(let k=0;k<12;k++){const q=tunAt(cx,cz,3);if(!q||q.v<q.t.w-.45)break;cx+=(P.pos.x-cx)*.15;cz+=(P.pos.z-cz)*.15}const q=tunAt(cx,cz,3)||TU;if(q)cy=Math.min(cy,Math.max(P.pos.y+1.3,groundH(cx,cz)+q.t.o-.5))}
   if(cam.shake>0){cam.shake-=dt;tmpV.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(cam.shake*.6);camera.position.add(tmpV)}
-  camera.position.lerp(tmpV.set(tx,ty,tz),Math.min(1,dt*(cam.cur<cam.dist?20:10)));camera.lookAt(P.pos.x,P.pos.y+1.5,P.pos.z);
+  camera.position.lerp(tmpV.set(cx,cy,cz),Math.min(1,dt*(cam.cur<cam.dist||TU?20:10)));camera.lookAt(P.pos.x,P.pos.y+1.5,P.pos.z);
   lantern.position.set(P.pos.x,P.pos.y+3.2,P.pos.z);
   const sp=snow.geometry.attributes.position;for(let i=0;i<sp.count;i++){let y=sp.getY(i)-dt*1.6;if(y<0)y+=25;sp.setY(i,y)}sp.needsUpdate=true;snow.position.set(P.pos.x,P.pos.y,P.pos.z);
   const o=route[ri];if(o){o.mark.position.y=o.b.top+(o.b.r!==undefined?o.b.r:4)+1.8+Math.sin(performance.now()/300)*.3}
