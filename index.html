@@ -78,6 +78,10 @@ main{max-width:688px;margin:0 auto;padding:24px max(4vw,14px) 60px;display:grid;
 .pf2 legend{font-size:14px;color:var(--mute);padding:0 6px}
 .linkbtn{justify-self:start;background:none;border:0;color:inherit;text-decoration:underline;text-underline-offset:3px;padding:0;min-height:36px}
 @media(max-width:600px){.pf2 .g2{grid-template-columns:1fr}}
+.hry{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.hrak{display:grid;gap:4px;align-content:start;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:0 0 16px;color:var(--ink);text-decoration:none;overflow:hidden}.hrak:hover{border-color:#999}
+.hrak img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;filter:grayscale(1);margin-bottom:10px;background:#222}.hrak b{font:400 24px/1.15 var(--serif);padding:0 16px}.hrak span{color:var(--mute);font-size:15px;padding:0 16px}
+@media(max-width:600px){.hry{grid-template-columns:1fr}}
 /* kronika */
 .kr-years{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
 #krNew{justify-self:start}
@@ -211,7 +215,7 @@ img[data-mid]:not([src]){min-height:120px;background:#e9e9e9}
  <header class="top">
   <h2>MIKULÁŠ SPORTOVCI</h2>
   <nav class="menu" id="menu" aria-label="Hlavní menu">
-   <a href="#nastenka">Nástěnka</a><a href="#fotky">Fotky</a><a href="#videa">Videa</a><a href="#udalosti">Události</a><a href="#clenove">Členové</a><a href="#kronika">Kronika</a><a href="hra/index.html">Hra</a>
+   <a href="#nastenka">Nástěnka</a><a href="#fotky">Fotky</a><a href="#videa">Videa</a><a href="#udalosti">Události</a><a href="#clenove">Členové</a><a href="#kronika">Kronika</a><a href="#hra">Hra</a>
   </nav>
   <div class="who"><a href="#profil" id="whoName" style="color:#fff;text-decoration:none;display:flex;align-items:center;gap:8px"></a><span id="whoGuest"></span><button class="btn" id="out">Odhlásit</button></div>
  </header>
@@ -235,6 +239,10 @@ img[data-mid]:not([src]){min-height:120px;background:#e9e9e9}
    </form>
    <div class="lock hide" id="guestLock">Jako host vidíte jen veřejné příspěvky. Přihlaste se, abyste mohli psát a vidět obsah pro členy.</div>
    <div id="posts" class="feed"></div>
+   <div id="hry" class="hry hide">
+    <a class="hrak" href="hra/index.html"><img src="hra/nahled_obchuzka.jpg" alt="" loading="lazy"><b>Mikulášská obchůzka</b><span>S družinou po domech, sám i s ostatními.</span></a>
+    <a class="hrak" href="hra/jizda.html"><img src="hra/nahled_jizda.jpg" alt="" loading="lazy"><b>Jízda</b><span>Celé Lidečko volně: auta, autobus, Tatra, bagr a letadlo.</span></a>
+   </div>
    <div id="members" class="members hide"></div>
    <div id="profil" class="hide"></div>
    <div id="kronika" class="hide">
@@ -363,7 +371,7 @@ $('out').onclick=async()=>{await DB.logout();me=null;MEMS={};$('app').classList.
  const m=await DB.whenReady();if(m)enter(m);
 })();
 
-const VIEWS={nastenka:['Nástěnka','all'],fotky:['Fotky','photo'],videa:['Videa','video'],udalosti:['Události','event'],clenove:['Členové',null],kronika:['Kronika',null],profil:['Můj profil',null]};
+const VIEWS={nastenka:['Nástěnka','all'],fotky:['Fotky','photo'],videa:['Videa','video'],udalosti:['Události','event'],clenove:['Členové',null],kronika:['Kronika',null],profil:['Můj profil',null],hra:['Hra',null]};
 let view='nastenka';
 function route(){
  view=VIEWS[location.hash.slice(1)]?location.hash.slice(1):'nastenka';
@@ -371,8 +379,8 @@ function route(){
  if(view!=='clenove')selMem=null;if(view!=='profil')editId=null;
  ftype=VIEWS[view][1];$('vtitle').textContent=VIEWS[view][0];
  document.querySelectorAll('#menu a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+view)&&a.setAttribute('aria-current','page'));
- const mem=view==='clenove',kr=view==='kronika',pr=view==='profil',other=mem||kr||pr;
- $('members').classList.toggle('hide',!mem);$('profil').classList.toggle('hide',!pr);$('q').classList.toggle('hide',pr);$('kronika').classList.toggle('hide',!kr);$('posts').classList.toggle('hide',other);
+ const mem=view==='clenove',kr=view==='kronika',pr=view==='profil',hr=view==='hra',other=mem||kr||pr||hr;
+ $('members').classList.toggle('hide',!mem);$('profil').classList.toggle('hide',!pr);$('q').classList.toggle('hide',pr||hr);$('hry').classList.toggle('hide',!hr);$('kronika').classList.toggle('hide',!kr);$('posts').classList.toggle('hide',other);
  composeClose();$('cNew').classList.toggle('hide',!me||other);$('guestLock').classList.toggle('hide',!!me||other);
  $('krNew').classList.toggle('hide',role()<3);if(!kr||role()<3)$('krForm').classList.add('hide');
  $('q').placeholder=mem?'Hledat člena':kr?'Hledat v kronice':'Hledat v příspěvcích';
@@ -394,7 +402,7 @@ function renderExtra(){
  $('cextra').innerHTML=x;
 }
 function composeOpen(){$('compose').classList.remove('hide');$('cNew').classList.add('hide');$('ctext').focus()}
-function composeClose(){$('compose').classList.add('hide');$('cerr').textContent='';$('cNew').classList.toggle('hide',!me||['clenove','kronika','profil'].includes(view))}
+function composeClose(){$('compose').classList.add('hide');$('cerr').textContent='';$('cNew').classList.toggle('hide',!me||['clenove','kronika','profil','hra'].includes(view))}
 $('cNew').onclick=composeOpen;$('cCancel').onclick=composeClose;
 const readFile=f=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=ko;r.readAsDataURL(f)});
 /* zmenšení fotky pro uložení (delší strana max. 1600 px) */

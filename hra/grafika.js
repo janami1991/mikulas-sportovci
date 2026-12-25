@@ -72,7 +72,7 @@ TX.win=()=>{const c=document.createElement('canvas');c.width=512;c.height=128;co
     if(k===3){x.globalAlpha=.35;x.fillStyle='#6a5138';for(let i=0;i<9;i++)x.fillRect(X,i*7,128,3);x.globalAlpha=1}
     if(k===2||k===3){x.fillStyle='#4a3626';x.fillRect(X+52,108,22,20);x.fillStyle='#4d5a30';for(let i=0;i<9;i++){x.beginPath();x.ellipse(X+63+(i-4)*4,98-(4-Math.abs(i-4))*4,4,11,(i-4)*.28,0,7);x.fill()}}}
   const t=new T3.CanvasTexture(c);t.anisotropy=4;return t};
-const texCache={};G.tex=k=>texCache[k]||(texCache[k]=TX[k]());
+const texCache={};G.TX=TX;G.pix=pixTex;G.noise=tileNoise;G.tex=k=>texCache[k]||(texCache[k]=TX[k]());
 
 /* ---------- materiály (společné, barvy ve vrcholech) ---------- */
 const std=(r,m,o)=>new T3.MeshStandardMaterial(Object.assign({vertexColors:true,roughness:r,metalness:m},o||{}));
@@ -200,7 +200,7 @@ GFX.setup=(renderer,scene,camera,moon)=>{const G=GFX;
 
 /* ===================== MODELY: STROMY, LAMPY ===================== */
 /* jehličnan výšky 7,6 (měřítko dává svet.js): patra větví s převisem a sněhem; lod 1 = zdálky */
-GFX.conifer=lod=>{const G=GFX,R=G.rng(17),P=[],C=[],I=[],n=lod?8:G.q===2?13:9,T=lod?7:G.q===2?9:8,dk=G.col(0x17351f),gr=G.col(0x35592f),sn=G.col(0xeaf1fa),t=new THREE.Color();
+GFX.conifer=lod=>{const G=GFX,R=G.rng(17),P=[],C=[],I=[],n=lod?8:G.q===2?13:9,T=lod?7:G.q===2?9:8,dk=G.col(0x17351f),gr=G.col(0x35592f),sn=G.col(G.leto?0x4f7a3c:0xeaf1fa),t=new THREE.Color();
   const v=(x,y,z,c)=>{P.push(x,y,z);C.push(c.r,c.g,c.b);return P.length/3-1};
   for(let k=0;k<T;k++){const f=k/(T-1),y=1.0+f*5.6,r=2.25*Math.pow(1-f,.82)+.24,h=1.5-f*.55,a0=R()*6.3,top=v(0,y+h,0,sn),ring=[],mid=[];
     for(let i=0;i<n;i++){const a=a0+i/n*Math.PI*2,rr=r*(.8+R()*.34),m=rr*.52,my=y+h*.42+(R()-.5)*.1;t.copy(gr).lerp(sn,.22+R()*.6);mid.push(v(Math.cos(a)*m,my,Math.sin(a)*m,t));t.copy(gr).lerp(sn,R()*.42);ring.push(v(Math.cos(a)*rr,y-.12-R()*.24,Math.sin(a)*rr,t));

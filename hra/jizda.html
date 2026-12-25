@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Jízda – Lidečko</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0c0c0c;color:#fff;font:15px/1.4 "Helvetica Neue",Helvetica,Arial,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hide{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer}
+/* menu – černobílé jako obchůzka */
+.screen{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.72);padding:16px;overflow:auto;touch-action:pan-y}
+.card{width:min(460px,100%);display:grid;gap:14px;margin:auto}
+.card h1{font:400 38px/1.1 Georgia,"Times New Roman",serif;margin:0}
+.card p{margin:0;color:#ccc}
+.lbl{font-size:13px;color:#aaa;margin-bottom:6px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opts button,.big2{min-height:46px;border-radius:8px;border:1px solid rgba(255,255,255,.45);background:transparent;padding:6px 12px;text-align:center;color:#fff;text-decoration:none;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.opts button small,.big2 small{color:#aaa;font-size:12px}
+.opts button[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}.opts button[aria-pressed=true] small{color:#444}
+.big{min-height:54px;border-radius:8px;border:0;background:#fff;color:#000;font-weight:700;font-size:18px}
+.big:disabled{opacity:.5;cursor:default}
+.links{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.keys{font-size:13px;color:#aaa}.keys b{color:#fff}
+#zdroj{position:fixed;left:10px;bottom:6px;font-size:10px;color:rgba(255,255,255,.75);z-index:21;text-shadow:0 1px 2px #000}
+body.hraje #zdroj{display:none}
+/* načítání */
+#nac{position:fixed;inset:0;z-index:15;background:#0c0c0c;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center}
+#nac div{width:min(300px,70vw);height:4px;background:#333}#nac i{display:block;height:100%;width:0;background:#fff}
+/* přístroje */
+#mm{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:168px;height:168px;border-radius:50%;border:2px solid rgba(255,255,255,.85);box-shadow:0 3px 14px rgba(0,0,0,.45);cursor:pointer;z-index:4}
+#rych{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));text-align:right;text-shadow:0 1px 4px rgba(0,0,0,.85);pointer-events:none;z-index:4}
+#rN{font-size:54px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}#rych span{font-size:16px}
+#rD{font-size:14px}
+#klav{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(0,0,0,.6);border-radius:8px;padding:7px 14px;font-size:13px;pointer-events:none;z-index:3;max-width:60vw;text-align:center}
+#prompt,#rada{position:fixed;left:50%;transform:translateX(-50%);pointer-events:none;z-index:4;text-align:center}
+#prompt{bottom:92px;background:rgba(0,0,0,.72);border:1px solid rgba(255,255,255,.4);border-radius:10px;padding:9px 16px;font-size:16px}
+#rada{bottom:150px;font-size:18px;font-weight:600;text-shadow:0 1px 5px #000}
+#pad{position:fixed;left:50%;top:20%;transform:translateX(-50%);background:#c62020;padding:6px 16px;border-radius:6px;font-weight:700;z-index:4}
+#toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);background:rgba(0,0,0,.65);padding:9px 16px;border-radius:10px;font-size:17px;pointer-events:none;opacity:0;transition:opacity .3s;z-index:6;text-align:center}
+#toast.on{opacity:1}
+#bPau{position:fixed;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.4);border-radius:8px;min-height:38px;padding:0 14px;z-index:4}
+.bub{position:fixed;transform:translate(-50%,-100%);background:#fff;color:#111;padding:4px 9px;border-radius:10px;font-size:13px;font-weight:700;white-space:nowrap;pointer-events:none;z-index:3}
+#mapaW{position:fixed;inset:0;z-index:12;background:rgba(0,0,0,.82);display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center}
+#vm{border:1px solid #888;cursor:crosshair}
+#mapaW .row{display:flex;gap:14px;align-items:center;font-size:14px;color:#ddd}#mapaW button{min-height:38px;border-radius:8px;border:1px solid #aaa;background:transparent;padding:0 14px}
+body:not(.hraje) .h{display:none!important}
+/* dotyk */
+.dt{display:none}
+body.dotyk.hraje .dt{display:block}
+body.dotyk #klav{display:none}
+#joy{position:fixed;left:max(22px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));width:138px;height:138px;border-radius:50%;border:2px solid rgba(255,255,255,.45);background:rgba(0,0,0,.2);touch-action:none;z-index:5}
+#joy i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:rgba(255,255,255,.55)}
+#tl{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(86px,calc(env(safe-area-inset-bottom) + 86px));z-index:5;flex-wrap:wrap;gap:8px;justify-content:flex-end;width:236px}
+body.dotyk.hraje #tl{display:flex}
+#tl button{min-width:72px;min-height:52px;border-radius:12px;border:1px solid rgba(255,255,255,.5);background:rgba(0,0,0,.45);font-size:13px;font-weight:600;touch-action:none}
+#tl [data-pro]{display:none}
+body[data-v=pes] #tl [data-pro~=pes],body[data-v=auto] #tl [data-pro~=auto],body[data-v=dodavka] #tl [data-pro~=auto],body[data-v=autobus] #tl [data-pro~=auto],body[data-v=nakladak] #tl [data-pro~=auto],body[data-v=traktor] #tl [data-pro~=auto],body[data-v=kolo] #tl [data-pro~=auto],
+body[data-v=tatra] #tl [data-pro~=tatra],body[data-v=bagr] #tl [data-pro~=bagr],body[data-v=letadlo] #tl [data-pro~=letadlo]{display:block}
+body[data-v=bagr] #tl{width:min(350px,46vw)}body[data-v=bagr] #tl button{min-width:76px;min-height:44px;padding:0 4px;font-size:12px}
+@media(max-height:480px){#mm{width:118px;height:118px}#rN{font-size:36px}#tl{bottom:62px}}
+</style>
+</head>
+<body data-v="pes">
+<canvas id="c"></canvas>
+<canvas id="mm" class="h" width="336" height="336" title="Velká mapa"></canvas>
+<button id="bPau" class="h" type="button">Menu</button>
+<div id="toast"></div>
+<div id="rych" class="h hide"><div><b id="rN">0</b> <span>km/h</span></div><div id="rD"></div></div>
+<div id="pad" class="h hide">MALÁ RYCHLOST</div>
+<div id="rada" class="h"></div>
+<div id="prompt" class="h hide"></div>
+<div id="klav" class="h"></div>
+<div id="joy" class="dt"><i></i></div>
+<div id="tl" class="dt">
+ <button type="button" data-pro="letadlo" data-k="pl1">Plyn +</button><button type="button" data-pro="letadlo" data-k="pl0">Plyn −</button><button type="button" data-pro="letadlo" data-k="hno">Hnojení</button>
+ <button type="button" data-pro="bagr" data-k="ra1">Rameno ▲</button><button type="button" data-pro="bagr" data-k="na1">Násada ▲</button><button type="button" data-pro="bagr" data-k="lo1">Lopata ▲</button>
+ <button type="button" data-pro="bagr" data-k="ra0">Rameno ▼</button><button type="button" data-pro="bagr" data-k="na0">Násada ▼</button><button type="button" data-pro="bagr" data-k="lo0">Lopata ▼</button>
+ <button type="button" data-pro="bagr" data-k="ve1">◀ Věž</button><button type="button" data-pro="bagr" data-k="ve0">Věž ▶</button>
+ <button type="button" data-pro="pes" data-k="beh">Běh</button><button type="button" data-pro="pes" id="tSkok">Skok</button>
+ <button type="button" data-pro="tatra letadlo" id="tAkce">Korba / klapky</button>
+ <button type="button" data-pro="auto tatra bagr letadlo" data-k="brz">Brzda</button><button type="button" data-pro="pes auto tatra bagr letadlo" id="tKam">Kamera</button>
+ <button type="button" id="tNas">Nastoupit</button>
+</div>
+<div id="mapaW" class="hide"><div class="row"><span>Klikni do mapy = přesun na to místo</span><button type="button" id="mapaZ">Zavřít</button></div><canvas id="vm"></canvas></div>
+<div id="nac"><span id="nacT">Načítám Lidečko…</span><div><i id="nacB"></i></div></div>
+
+<div class="screen hide" id="menu">
+ <div class="card">
+  <h1>Jízda</h1>
+  <p>Celé Lidečko jako jedna velká mapa. Nastup do čehokoliv, co stojí poblíž.</p>
+  <div><div class="lbl">Kde začít</div><div class="opts" id="oMisto"></div></div>
+  <div><div class="lbl">Roční období</div><div class="opts" id="oObd"><button type="button" data-v="leto">Léto</button><button type="button" data-v="zima">Zima</button></div></div>
+  <button class="big" id="bStart" type="button">Hrát</button>
+  <div class="links"><a class="big2" href="index.html">Mikulášská obchůzka</a><a class="big2" href="../index.html">← Zpět na web</a></div>
+  <div class="keys" id="kPC"><b>WASD</b> chůze a jízda · <b>E</b> nastoupit / vystoupit · <b>Mezerník</b> skok, ruční brzda · <b>C</b> kamera · <b>M</b> mapa · <b>tažení myší</b> rozhlížení · <b>Esc</b> menu</div>
+ </div>
+</div>
+<div class="screen hide" id="pauza">
+ <div class="card">
+  <h1>Pauza</h1>
+  <button class="big" id="bZpet" type="button">Pokračovat</button>
+  <div><div class="lbl">Přesunout se</div><div class="opts" id="pMista"></div></div>
+  <div class="links"><a class="big2" href="jizda.html">Hlavní menu</a><a class="big2" href="../index.html">← Zpět na web</a></div>
+ </div>
+</div>
+<div id="zdroj">Mapa © přispěvatelé OpenStreetMap · Výškopis, letecké snímky, adresy © ČÚZK (CC BY 4.0)</div>
+
+<script src="three.min.js"></script>
+<script type="module">
+/* stejná VERZE jako v index.html a editor.html; při každém nahrání změnit */
+const VERZE='20261225-1730';window.VERZE=VERZE;
+const load=s=>new Promise((ok,ko)=>{const e=document.createElement('script');e.src=s+'?v='+VERZE;e.onload=ok;e.onerror=ko;document.body.appendChild(e)});
+const $=i=>document.getElementById(i),st=(t,p)=>{$('nacT').textContent=t;$('nacB').style.width=p+'%';return new Promise(r=>setTimeout(r,20))};
+let ob=new URLSearchParams(location.search).get('obdobi');if(!ob)try{ob=localStorage.getItem('jizda-obdobi')}catch(e){}ob=ob==='zima'?'zima':'leto';window.JIZDA={zima:ob==='zima'};
+const SID=['polnak','stred','pila','nadrazi','hulikac','racne','muzikov','sever','vychod'];
+try{
+await st('Načítám mapu…',4);await load('jizda/lidecko.js');window.STRANY_MAPY={};window.DB_UPR={};
+await load('strany.js');for(const s of SID){await load(s+'.js');STRANY_MAPY[s]=window.MAPA;await st('Načítám mapu…',6+SID.indexOf(s)*3)}
+/* úpravy z editoru */
+try{const db=await import('../db.js');if(db.configured)await Promise.race([Promise.all(SID.map(async s=>{const m=await db.loadMapa(s).catch(()=>null);if(m&&m.json)DB_UPR[s]=JSON.parse(m.json)})),new Promise(r=>setTimeout(r,9000))])}catch(e){console.warn('Úpravy mapy z databáze se nenačetly',e)}
+await st('Skládám strany dohromady…',36);await load('grafika.js');if(ob==='leto')await load('jizda/leto.js');await load('modely.js');await load('jizda/strom.js');await load('domy.js');await load('opravy.js');await load('jizda/spoj.js');
+await st('Stavím krajinu a cesty…',46);await load('svet.js');await st('Stavím domy a lesy…',66);await load('jizda/teren.js');await st('Připravuji vozidla…',86);await load('jizda/vozidla.js');await load('jizda/fyzika.js');await load('jizda/provoz.js');await load('jizda/jizda.js');
+await st('',100);
+}catch(e){console.error(e);$('nacT').textContent='Hru se nepodařilo načíst. Zkus stránku obnovit.';throw e}
+JZH.pred();$('nac').classList.add('hide');$('menu').classList.remove('hide');
+let misto='naves';try{misto=localStorage.getItem('jizda-misto')||misto}catch(e){}
+const pr=()=>{for(const b of $('oMisto').children)b.setAttribute('aria-pressed',b.dataset.v===misto);for(const b of $('oObd').children)b.setAttribute('aria-pressed',b.dataset.v===ob)};
+for(const m of JZH.MISTA){const b=document.createElement('button');b.type='button';b.dataset.v=m.id;b.innerHTML=m.n+'<small>'+m.t+'</small>';b.onclick=()=>{misto=m.id;try{localStorage.setItem('jizda-misto',misto)}catch(e){}pr()};$('oMisto').appendChild(b)}
+for(const b of $('oObd').children)b.onclick=()=>{if(b.dataset.v===ob)return;try{localStorage.setItem('jizda-obdobi',b.dataset.v)}catch(e){}const u=new URL(location.href);u.searchParams.set('obdobi',b.dataset.v);location.href=u};pr();
+if(matchMedia('(pointer:coarse)').matches)$('kPC').innerHTML='<b>Joystick</b> chůze, řízení a plyn · <b>tažení po obrazovce</b> rozhlížení · tlačítka vpravo. Hraje se na šířku.';
+$('bStart').onclick=async()=>{$('bStart').disabled=true;$('menu').classList.add('hide');await JZH.start(misto)};
+</script>
+</body>
+</html>
