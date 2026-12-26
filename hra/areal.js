@@ -23,6 +23,7 @@ function dilna(F){const{W,D,ry}=F,gz=GB(),gr=GB(),gs=GB(),T=[],SK=col(JZ?0x33444
    /* tyč mezi dvěma body */tyc:(a,b,s,c,G)=>{const A=W(...a),B=W(...b),dx=B[0]-A[0],dy=B[1]-A[1],dz=B[2]-A[2],L=Math.hypot(dx,dy,dz);gbPrim(G||gr,'box',(A[0]+B[0])/2,(A[1]+B[1])/2,(A[2]+B[2])/2,s,s,L,Math.atan2(dx,dz),-Math.asin(dy/L),c)},
    hotovo:()=>{const g=new THREE.Group(),add=(G,m,h)=>{if(!G.p.length)return;const M=gbMesh(G,m);M.castShadow=M.receiveShadow=true;if(h)M.userData.houses=true;g.add(M)};add(gz,MAT.house,1);add(gr,MAT.vc);if(gs.p.length)g.add(gbMesh(gs,JZ?new THREE.MeshPhongMaterial({vertexColors:true,specular:0x8fa3b0,shininess:90,side:THREE.DoubleSide}):new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide})));for(const m of T)g.add(m);return g}};return S}
 
+O._.dilna=dilna;   /* pomůcky i pro ulice.js */
 /* ===================== PENZION ===================== */
 function penzion(b){const p0=PX(0).P(18,-5.5),Y=gy(p0[0],p0[1])-.15,F=PX(Y),S=dilna(F),{gz,gr,box,q,zed,okno,text,tyc}=S,D=3;
   const BI=col(0xf0eee8),SE=col(0xd3d3d2),SO=col(0x7b7e82),CE=col(0x953a31),CE2=col(0x7d2f28),DR=col(0xb06f38),DRT=col(0x8d5527),KOV=col(0x9aa1a7),SCH=col(0xb8b2a8),OK2=col(0x7a2f26);
