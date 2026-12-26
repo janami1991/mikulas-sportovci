@@ -47,20 +47,44 @@ body.hraje #zdroj{display:none}
 #vm{border:1px solid #888;cursor:crosshair}
 #mapaW .row{display:flex;gap:14px;align-items:center;font-size:14px;color:#ddd}#mapaW button{min-height:38px;border-radius:8px;border:1px solid #aaa;background:transparent;padding:0 14px}
 body:not(.hraje) .h{display:none!important}
-/* dotyk */
+/* dotyk: vlevo palec chodí / zatáčí, vpravo se rozhlíží, šlape na plyn a brzdu */
 .dt{display:none}
-body.dotyk.hraje .dt{display:block}
-body.dotyk #klav{display:none}
-#joy{position:fixed;left:max(22px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));width:138px;height:138px;border-radius:50%;border:2px solid rgba(255,255,255,.45);background:rgba(0,0,0,.2);touch-action:none;z-index:5}
-#joy i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:rgba(255,255,255,.55)}
-#tl{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(86px,calc(env(safe-area-inset-bottom) + 86px));z-index:5;flex-wrap:wrap;gap:8px;justify-content:flex-end;width:236px}
-body.dotyk.hraje #tl{display:flex}
-#tl button{min-width:72px;min-height:52px;border-radius:12px;border:1px solid rgba(255,255,255,.5);background:rgba(0,0,0,.45);font-size:13px;font-weight:600;touch-action:none}
-#tl [data-pro]{display:none}
-body[data-v=pes] #tl [data-pro~=pes],body[data-v=auto] #tl [data-pro~=auto],body[data-v=dodavka] #tl [data-pro~=auto],body[data-v=autobus] #tl [data-pro~=auto],body[data-v=nakladak] #tl [data-pro~=auto],body[data-v=traktor] #tl [data-pro~=auto],body[data-v=kolo] #tl [data-pro~=auto],
-body[data-v=tatra] #tl [data-pro~=tatra],body[data-v=bagr] #tl [data-pro~=bagr],body[data-v=letadlo] #tl [data-pro~=letadlo]{display:block}
-body[data-v=bagr] #tl{width:min(350px,46vw)}body[data-v=bagr] #tl button{min-width:76px;min-height:44px;padding:0 4px;font-size:12px}
-@media(max-height:480px){#mm{width:118px;height:118px}#rN{font-size:36px}#tl{bottom:62px}}
+body.dotyk{--b:clamp(62px,19vmin,116px);--m:clamp(44px,12.5vmin,68px);--l:max(18px,env(safe-area-inset-left));--r:max(18px,env(safe-area-inset-right));--d:max(16px,env(safe-area-inset-bottom))}
+body.dotyk #klav,body.dotyk #prompt{display:none}
+body.dotyk #rych{right:calc(var(--r) + clamp(104px,27vmin,168px) + 12px);bottom:auto;top:max(8px,env(safe-area-inset-top))}body.dotyk #rN{font-size:34px}body.dotyk #rD{font-size:12px}
+body.dotyk #mm{width:clamp(104px,27vmin,168px);height:clamp(104px,27vmin,168px)}
+body.dotyk #rada{bottom:auto;top:26%}
+.dt,.dt *{touch-action:none;-webkit-tap-highlight-color:transparent}
+.dt button,#tNas{border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(0,0,0,.34);font-weight:600;font-size:12px;line-height:1.1;padding:2px;text-shadow:0 1px 3px #000;color:#fff}
+.dt button.on,#tNas:active{background:rgba(255,255,255,.42);border-color:#fff}
+.dt svg{width:52%;height:52%;fill:#fff;pointer-events:none;display:block;margin:auto;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+/* chůze a letadlo: joystick se objeví tam, kam položíš palec */
+#jz{position:fixed;left:0;bottom:0;width:44vw;height:72vh;z-index:4}
+#joy{position:absolute;width:calc(var(--b)*1.7);height:calc(var(--b)*1.7);margin:calc(var(--b)*-.85) 0 0 calc(var(--b)*-.85);left:calc(var(--l) + var(--b)*1.05);top:calc(100% - var(--d) - var(--b)*1.0);border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(0,0,0,.2);opacity:.6;pointer-events:none}
+#joy.on{opacity:1}
+#joy i{position:absolute;left:50%;top:50%;width:44%;height:44%;margin:-22% 0 0 -22%;border-radius:50%;background:rgba(255,255,255,.6)}
+#zam{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);padding:5px 12px;border-radius:14px;background:rgba(0,0,0,.45);font-size:12px;font-weight:700;white-space:nowrap;opacity:0;transition:opacity .15s}
+body[data-v=pes] #joy.beh #zam{opacity:.8}body[data-v=pes] #joy.lock #zam{opacity:1;background:#fff;color:#000}
+/* řízení a pedály */
+.pad{position:fixed;z-index:5;bottom:var(--d);gap:12px;align-items:flex-end}
+#lsm{left:var(--l)}#lsm button{width:calc(var(--b)*1.2);height:calc(var(--b)*1.2)}
+#lped,#lply{right:var(--r)}
+#lped button{width:var(--b);height:var(--b);border-radius:20px}#lped button[data-k=plyn]{height:calc(var(--b)*1.45)}
+#lply{flex-direction:column}#lply button{width:calc(var(--b)*1.05);height:calc(var(--b)*.86);border-radius:20px;font-size:14px}
+#lbag{left:50%;transform:translateX(-50%);display:none;gap:6px;grid-template-columns:repeat(4,clamp(58px,9vw,84px))}#lbag button{height:var(--m);border-radius:10px;font-size:11px}
+#lakc{position:fixed;z-index:5;right:var(--r);bottom:calc(var(--d) + var(--b)*1.45 + 14px);flex-wrap:wrap-reverse;justify-content:flex-end;gap:8px;width:calc(var(--m)*4 + 26px);pointer-events:none}
+#lakc button{width:var(--m);height:var(--m);font-size:10.5px;pointer-events:auto}
+#lakc [data-pro]{display:none}
+#tSkok{position:fixed;z-index:5;right:calc(var(--r) + 8px);bottom:calc(var(--d) + 10px);width:var(--b);height:var(--b)}
+#tNas{position:fixed;z-index:6;left:62%;top:54%;transform:translate(-50%,-50%);border-radius:26px;min-height:52px;padding:6px 20px;font-size:15px;background:rgba(0,0,0,.6)}
+body:not(.dotyk) #tNas,body:not([data-v=pes]) #tNas,body:not([data-v=pes]) #tSkok{display:none!important}
+body.dotyk.hraje[data-v=pes] #jz,body.dotyk.hraje[data-v=letadlo] #jz,body.dotyk.hraje[data-v=pes] #tSkok{display:block}
+body.dotyk.hraje:not([data-v=pes]):not([data-v=letadlo]) :is(#lsm,#lped),body.dotyk.hraje[data-v=letadlo] #lply,body.dotyk.hraje #lakc{display:flex}
+body.dotyk.hraje[data-v=bagr] #lbag{display:grid}
+body[data-v=pes] #lakc [data-pro~=pes],body[data-v=letadlo] #lakc [data-pro~=letadlo],body[data-v=tatra] #lakc [data-pro~=tatra],body:not([data-v=pes]):not([data-v=letadlo]) #lakc [data-pro~=auto]{display:block}
+body[data-v=letadlo] #lakc{width:calc(var(--m)*5 + 34px);bottom:calc(var(--d) + var(--b)*1.72 + 22px)}
+@media(max-width:700px) and (orientation:portrait){#lbag{bottom:calc(var(--d) + var(--b)*2.6)}#tNas{left:50%}body.dotyk #rych{top:calc(max(12px,env(safe-area-inset-top)) + 46px)}}
+@media(max-height:480px) and (pointer:fine){#mm{width:118px;height:118px}#rN{font-size:36px}}
 </style>
 </head>
 <body data-v="pes">
@@ -73,17 +97,14 @@ body[data-v=bagr] #tl{width:min(350px,46vw)}body[data-v=bagr] #tl button{min-wid
 <div id="rada" class="h"></div>
 <div id="prompt" class="h hide"></div>
 <div id="klav" class="h"></div>
-<div id="joy" class="dt"><i></i></div>
-<div id="tl" class="dt">
- <button type="button" data-pro="letadlo" data-k="pl1">Plyn +</button><button type="button" data-pro="letadlo" data-k="pl0">Plyn −</button><button type="button" data-pro="letadlo" data-k="hno">Hnojení</button>
- <button type="button" data-pro="bagr" data-k="ra1">Rameno ▲</button><button type="button" data-pro="bagr" data-k="na1">Násada ▲</button><button type="button" data-pro="bagr" data-k="lo1">Lopata ▲</button>
- <button type="button" data-pro="bagr" data-k="ra0">Rameno ▼</button><button type="button" data-pro="bagr" data-k="na0">Násada ▼</button><button type="button" data-pro="bagr" data-k="lo0">Lopata ▼</button>
- <button type="button" data-pro="bagr" data-k="ve1">◀ Věž</button><button type="button" data-pro="bagr" data-k="ve0">Věž ▶</button>
- <button type="button" data-pro="pes" data-k="beh">Běh</button><button type="button" data-pro="pes" id="tSkok">Skok</button>
- <button type="button" data-pro="tatra letadlo" id="tAkce">Korba / klapky</button>
- <button type="button" data-pro="auto tatra bagr letadlo" data-k="brz">Brzda</button><button type="button" data-pro="pes auto tatra bagr letadlo" id="tKam">Kamera</button>
- <button type="button" id="tNas">Nastoupit</button>
-</div>
+<div id="jz" class="dt"><div id="joy"><span id="zam">Běžet dál</span><i></i></div></div>
+<div id="lsm" class="dt pad"><button type="button" data-k="vlevo" aria-label="Doleva"><svg viewBox="0 0 24 24"><path d="M16 3v18L4 12z"/></svg></button><button type="button" data-k="vpravo" aria-label="Doprava"><svg viewBox="0 0 24 24"><path d="M8 3v18l12-9z"/></svg></button></div>
+<div id="lped" class="dt pad"><button type="button" data-k="couv">Brzda<br>zpět</button><button type="button" data-k="plyn">Plyn</button></div>
+<div id="lply" class="dt pad"><button type="button" data-k="pl1">Plyn +</button><button type="button" data-k="pl0">Plyn −</button></div>
+<div id="lbag" class="dt pad"><button type="button" data-k="ra1">Rameno ▲</button><button type="button" data-k="na1">Násada ▲</button><button type="button" data-k="lo1">Lopata ▲</button><button type="button" data-k="ve1">◀ Věž</button><button type="button" data-k="ra0">Rameno ▼</button><button type="button" data-k="na0">Násada ▼</button><button type="button" data-k="lo0">Lopata ▼</button><button type="button" data-k="ve0">Věž ▶</button></div>
+<div id="lakc" class="dt"><button type="button" data-pro="pes auto letadlo" id="tKam">Pohled</button><button type="button" data-pro="auto letadlo" id="tVys">Ven</button><button type="button" data-pro="auto" data-k="rucni">Ruční brzda</button><button type="button" data-pro="tatra letadlo" id="tAkce">Korba</button><button type="button" data-pro="letadlo" data-k="hno">Hnojit</button><button type="button" data-pro="letadlo" data-k="brz">Brzda</button></div>
+<button type="button" id="tSkok" class="dt" style="border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(0,0,0,.34);font-weight:600">Skok</button>
+<button type="button" id="tNas" class="hide">Nastoupit</button>
 <div id="mapaW" class="hide"><div class="row"><span>Klikni do mapy = přesun na to místo</span><button type="button" id="mapaZ">Zavřít</button></div><canvas id="vm"></canvas></div>
 <div id="nac"><span id="nacT">Načítám Lidečko…</span><div><i id="nacB"></i></div></div>
 
@@ -111,7 +132,7 @@ body[data-v=bagr] #tl{width:min(350px,46vw)}body[data-v=bagr] #tl button{min-wid
 <script src="three.min.js"></script>
 <script type="module">
 /* stejná VERZE jako v index.html a editor.html; při každém nahrání změnit */
-const VERZE='20261225-1900';window.VERZE=VERZE;
+const VERZE='20261226-0957';window.VERZE=VERZE;
 const load=s=>new Promise((ok,ko)=>{const e=document.createElement('script');e.src=s+'?v='+VERZE;e.onload=ok;e.onerror=ko;document.body.appendChild(e)});
 const $=i=>document.getElementById(i),st=(t,p)=>{$('nacT').textContent=t;$('nacB').style.width=p+'%';return new Promise(r=>setTimeout(r,20))};
 let ob=new URLSearchParams(location.search).get('obdobi');if(!ob)try{ob=localStorage.getItem('jizda-obdobi')}catch(e){}ob=ob==='zima'?'zima':'leto';window.JIZDA={zima:ob==='zima'};
@@ -130,7 +151,7 @@ let misto='naves';try{misto=localStorage.getItem('jizda-misto')||misto}catch(e){
 const pr=()=>{for(const b of $('oMisto').children)b.setAttribute('aria-pressed',b.dataset.v===misto);for(const b of $('oObd').children)b.setAttribute('aria-pressed',b.dataset.v===ob)};
 for(const m of JZH.MISTA){const b=document.createElement('button');b.type='button';b.dataset.v=m.id;b.innerHTML=m.n+'<small>'+m.t+'</small>';b.onclick=()=>{misto=m.id;try{localStorage.setItem('jizda-misto',misto)}catch(e){}pr()};$('oMisto').appendChild(b)}
 for(const b of $('oObd').children)b.onclick=()=>{if(b.dataset.v===ob)return;try{localStorage.setItem('jizda-obdobi',b.dataset.v)}catch(e){}const u=new URL(location.href);u.searchParams.set('obdobi',b.dataset.v);location.href=u};pr();
-if(matchMedia('(pointer:coarse)').matches)$('kPC').innerHTML='<b>Joystick</b> chůze, řízení a plyn · <b>tažení po obrazovce</b> rozhlížení · tlačítka vpravo. Hraje se na šířku.';
+if(matchMedia('(pointer:coarse)').matches)$('kPC').innerHTML='<b>Pěšky</b>: levý palec chodí, až na kraj běží, tahem nahoru poběží sám. Pravý palec rozhlíží. <b>V autě</b>: vlevo šipky, vpravo plyn a brzda. Drž mobil na šířku.';
 $('bStart').onclick=async()=>{$('bStart').disabled=true;$('menu').classList.add('hide');await JZH.start(misto)};
 </script>
 </body>
