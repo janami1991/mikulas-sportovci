@@ -7,6 +7,7 @@ const JZ=!!window.JIZDA,LETO=JZ&&!window.JIZDA.zima,SN=c=>LETO?c:0xf2f6fb;
 const $ = id => document.getElementById(id);
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+PAM.cesty();
 const isTouch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
 function inPoly(x,z,P){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const xi=P[i][0],zi=P[i][1],xj=P[j][0],zj=P[j][1];
   if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)c=!c}return c}
@@ -847,7 +848,7 @@ let houseGroup=new THREE.Group(),selGroup=new THREE.Group();scene.add(houseGroup
 const winMat=PO(new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,map:GFX.tex('win')}),-2);
 const winGlow=PO(new THREE.MeshBasicMaterial({map:GLOW,color:0xffb45c,transparent:true,opacity:.34,blending:THREE.AdditiveBlending,depthWrite:false}),-5);
 function houseMesh(list){const geos=[],win=[],winC=[],glz=[],g=new THREE.Group();
-  for(const b of list){const r=houseParts(b);geos.push(...r.geos);win.push(...r.win);winC.push(...r.winC);glz.push(...r.glz);b.door=r.door;
+  for(const b of list){if(PAM.je(b)){g.add(PAM.kostel(b));continue}const r=houseParts(b);geos.push(...r.geos);win.push(...r.win);winC.push(...r.winC);glz.push(...r.glz);b.door=r.door;
     if(b.adr&&r.door){const d=r.door,sp=new THREE.Sprite(new THREE.SpriteMaterial({map:plateTex(houseNum(b))}));sp.scale.set(.75,.33,1);
       const s=d.E.l>2.4?(d.t*d.E.l>1.3?-1:1):0;const DN=b.ov.dv&&b.ov.dv.none&&+b.ov.dv.o>1.5?+b.ov.dv.o-1.15:.15;   /* vchod v přístavku: číslo na něm */sp.position.set(d.cp[0]+d.E.nx*DN+d.E.dx*s*1.05,2.3+doorSill(b,d),d.cp[1]+d.E.nz*DN+d.E.dz*s*1.05);g.add(sp)}}
   if(geos.length){const m=new THREE.Mesh(merged(geos),MAT.house);m.userData.houses=true;m.castShadow=m.receiveShadow=true;g.add(m)}
@@ -898,7 +899,7 @@ const treeKey=t=>t[0]+','+t[1];
 const hashT=i=>((i*2654435761)>>>0)%1000/1000;
 function buildTrees(){scene.remove(treeGroup);treeGroup=new THREE.Group();scene.add(treeGroup);TREEGRID.clear();
  const gone=new Set(UPR.st),T=M.trees||[],con=[],dec=[],mv=UPR.tm||{};
- T.forEach((t0,i)=>{if(gone.has(treeKey(t0)))return;const m=mv[treeKey(t0)],t1=Array.isArray(m)?[+m[0],+m[1],t0[2]]:t0,f=stromFix(t1[0],t1[1],t0[2]);if(!f)return;const t=f[0]===t1[0]&&f[1]===t1[1]?t1:[f[0],f[1],t0[2]];(hashT(i)<.45?con:dec).push([t,i,t0]);const k=Math.floor(t[0]/8)+','+Math.floor(t[1]/8);if(!TREEGRID.has(k))TREEGRID.set(k,[]);TREEGRID.get(k).push(t)});
+ T.forEach((t0,i)=>{if(gone.has(treeKey(t0)))return;const m=mv[treeKey(t0)],t1=Array.isArray(m)?[+m[0],+m[1],t0[2]]:t0,f=stromFix(t1[0],t1[1],t0[2]);if(!f)return;const t=f[0]===t1[0]&&f[1]===t1[1]?t1:[f[0],f[1],t0[2]];((t0[3]===undefined?hashT(i)<.45:!t0[3])?con:dec).push([t,i,t0]);const k=Math.floor(t[0]/8)+','+Math.floor(t[1]/8);if(!TREEGRID.has(k))TREEGRID.set(k,[]);TREEGRID.get(k).push(t)});
  /* po čtvercích 64 m (nekreslí se mimo záběr); blízko podrobný strom, dál zjednodušený (treeLod) */
  const d=new THREE.Object3D(),tc=new THREE.Color(),TG=TREEGEO||(TREEGEO=[[GFX.conifer(0),GFX.conifer(1)],[GFX.leafless(0),GFX.leafless(1)]]);
  [con,dec].forEach((L,kind)=>{const cells=new Map();for(const c of L){const k=Math.floor(c[0][0]/64)+','+Math.floor(c[0][1]/64);if(!cells.has(k))cells.set(k,[]);cells.get(k).push(c)}
@@ -1042,7 +1043,7 @@ function presCestu(x,z,X,Z){if(!CG4)cestGrid();const S=new Set([...(CG4.get(Math
 function volnyBod(x,z,o,t,max){if(cestaK(x,z,t)>=o)return[x,z];for(let d=.4;d<=(max||4);d+=.4){let b=null,bk=-9;for(let i=0;i<16;i++){const a=i*.3927,X=x+Math.sin(a)*d,Z=z+Math.cos(a)*d,k=cestaK(X,Z,t);if(k>=o&&k>bk&&!presCestu(x,z,X,Z)&&!insideAny(X,Z,.55)&&!inWater(X,Z,.3)){bk=k;b=[X,Z]}}if(b)return b}return null}
 /* strom: kmen mimo každou cestu a koruna ať nesahá do silnice (vyšší strom = větší odstup); když to nejde, stačí kmen vedle cesty */
 function volnyStrom(x,z,h){const a=Math.max(.9,Math.min(2.2,(h||6)*.2)),ok=(X,Z)=>cestaK(X,Z,2)>=.55&&cestaK(X,Z,0)>=a;if(ok(x,z))return[x,z];for(let d=.4;d<=4.4;d+=.4)for(let i=0;i<16;i++){const q=i*.3927,X=x+Math.sin(q)*d,Z=z+Math.cos(q)*d;if(ok(X,Z)&&!presCestu(x,z,X,Z)&&!insideAny(X,Z,.7)&&!inWater(X,Z,.3))return[X,Z]}return volnyBod(x,z,.55,2,4)}
-const stromFix=(x,z,h)=>GFX.editor?[x,z]:volnyStrom(x,z,h);
+const stromFix=(x,z,h)=>PAM.skala(x,z)||PAM.volno(x,z,h)?null:GFX.editor?[x,z]:volnyStrom(x,z,h);
 /* větší věci: všechny body půdorysu musí být mimo cesty */
 function volnyObj(x,z,w,d,rot,t,max){const c=Math.cos(rot),s=Math.sin(rot),pts=[],nx=Math.max(1,Math.ceil(w/.8)),nz=Math.max(1,Math.ceil(d/.8));for(let i=0;i<=nx;i++)for(let j=0;j<=nz;j++){const u=(i/nx-.5)*w,v=(j/nz-.5)*d;pts.push([u*c+v*s,-u*s+v*c])}
   const ok=(X,Z,h)=>pts.every(p=>cestaK(X+p[0],Z+p[1],t)>=.01&&(!h||!insideAny(X+p[0],Z+p[1],.05)));if(ok(x,z))return[x,z];for(let q=.4;q<=max;q+=.4)for(let i=0;i<20;i++){const a=i*.31416,X=x+Math.sin(a)*q,Z=z+Math.cos(a)*q;if(!presCestu(x,z,X,Z)&&ok(X,Z,true))return[X,Z]}return null}
@@ -1100,7 +1101,7 @@ function buildObjects(){scene.remove(objGroup);disposeG(objGroup);objGroup=new T
 function updateObject(o){const old=objMeshes.get(o.id);if(old){objGroup.remove(old);disposeG(old)}if(UPR.o.includes(o)){const m=objMesh(o);objGroup.add(m);objMeshes.set(o.id,m)}else objMeshes.delete(o.id)}
 function buildCollision(){WALLG.clear();CIRC=new Map();STG.clear();const HP=[];for(const b of B){const p=housePath(b);if(p)for(let i=1;i<p.p.length;i++)HP.push([p.p[i-1],p.p[i]])}
   for(const s of TUNW)addWallSeg(s[0],s[1],s[2],s[3],.1,0);
-  for(const s of BRIDGEWALLS)if(!HP.some(([a,b])=>{const mx=(s[0]+s[2])/2,mz=(s[1]+s[3])/2,q=closestOnSeg(mx,mz,a[0],a[1],b[0],b[1]);return Math.hypot(q[0]-mx,q[1]-mz)<1.4}))addWallSeg(s[0],s[1],s[2],s[3],.15);for(const o of GFX.editor||!OBJEFF?osmFences().concat(UPR.o):OBJEFF)objCollide(o)}
+  for(const s of BRIDGEWALLS)if(!HP.some(([a,b])=>{const mx=(s[0]+s[2])/2,mz=(s[1]+s[3])/2,q=closestOnSeg(mx,mz,a[0],a[1],b[0],b[1]);return Math.hypot(q[0]-mx,q[1]-mz)<1.4}))addWallSeg(s[0],s[1],s[2],s[3],.15);for(const o of GFX.editor||!OBJEFF?osmFences().concat(UPR.o):OBJEFF)objCollide(o);PAM.kolize()}
 
 /* ===================== ZÁBRADLÍ, BALKONY, SCHODY, LETNÍ STÁNÍ ===================== */
 const ZAB={nerez:'Nerez (vodorovné tyče)',tyc:'Kovové tyčky',latky:'Dřevěné laťky',plne:'Plné',sklo:'Sklo'};
@@ -1200,4 +1201,5 @@ const osmFences=()=>OSMFENCES.filter(f=>!UPR.fd.includes(f.id));
 
 /* ===================== SESTAVENÍ SVĚTA ===================== */
 function buildWorld(){CG4=null;buildRoads();makeB();buildHouses(SELB&&B.find(b=>b.id===SELB.id));buildPaths();buildTrees();buildLamps();buildObjects();buildCollision()}
-if(JZ)buildRoads();else buildWorld();
+M.trees=M.trees.concat(PAM.stromy());
+if(JZ)buildRoads();else{buildWorld();const s=PAM.skaly();if(s)scene.add(s)}
