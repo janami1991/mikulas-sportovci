@@ -1,7 +1,7 @@
 /* Hra Jízda – hráč, nastupování, kamera, ovládání, mapa, přístroje, letiště, místa startu. */
 'use strict';
 const P={x:0,y:0,z:0,face:0,ph:0,v:0,vy:0,vuz:null,mesh:null,skok:0};
-const INP={k:{},jx:0,jy:0,t:{}},LET={x:0,z:0,dx:.559,dz:.829,L:460};
+const INP={k:{},jx:0,jy:0,t:{},s:0},LET={x:0,z:0,dx:.559,dz:.829,L:460};
 {const g=LID.g;LET.x=18.0389697*g[0]+g[1];LET.z=49.1954283*g[2]+g[3]}   /* stání letadla podle zadání: 49.1954283 N, 18.0389697 E */
 const JZH=(()=>{const O={},Q=SVET.Q,el=$,PI=Math.PI,angd=a=>Math.atan2(Math.sin(a),Math.cos(a));
 /* ===================== MÍSTA ===================== */
@@ -52,22 +52,34 @@ addEventListener('keyup',e=>{K[e.code]=false});addEventListener('blur',()=>{for(
 const ax=(a,b)=>(K[a]?1:0)-(K[b]?1:0);
 /* myš / prst na scéně = otáčení kamery */
 let drag=null;const CAM={y:0,p:.2,free:0,x:0,cy:0,z:0,d:1,fy:0};
-canvas.addEventListener('pointerdown',e=>{if(!O.bezi)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});
-canvas.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;CAM.y-=(e.clientX-drag.x)*.0052;CAM.p=clamp(CAM.p+(e.clientY-drag.y)*.0042,-.5,1.35);drag.x=e.clientX;drag.y=e.clientY;CAM.free=2.2});
+canvas.addEventListener('pointerdown',e=>{if(!O.bezi||drag&&e.pointerType==='touch')return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const ci=e.pointerType==='touch'?clamp(850/Math.max(innerWidth,innerHeight),.75,1.3):1;CAM.y-=(e.clientX-drag.x)*.0052*ci;CAM.p=clamp(CAM.p+(e.clientY-drag.y)*.0042*ci,-.5,1.35);drag.x=e.clientX;drag.y=e.clientY;CAM.free=2.2});
 const dUp=e=>{if(drag&&drag.id===e.pointerId)drag=null};canvas.addEventListener('pointerup',dUp);canvas.addEventListener('pointercancel',dUp);
 canvas.addEventListener('wheel',e=>{CAM.d=clamp(CAM.d*(e.deltaY>0?1.12:.89),.55,2.4);e.preventDefault()},{passive:false});
 /* dotyk */
-if(isTouch){document.body.classList.add('dotyk');const j=el('joy'),kn=j.firstElementChild;let id=null;const mv=e=>{const r=j.getBoundingClientRect(),R=r.width/2;let x=(e.clientX-r.left-R)/R,y=(e.clientY-r.top-R)/R;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}INP.jx=Math.abs(x)<.1?0:x;INP.jy=Math.abs(y)<.1?0:-y;kn.style.transform=`translate(${x*R*.6}px,${y*R*.6}px)`};
-  j.addEventListener('pointerdown',e=>{id=e.pointerId;j.setPointerCapture(id);mv(e)});j.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e)});const up=e=>{if(e.pointerId!==id)return;id=null;INP.jx=INP.jy=0;kn.style.transform=''};j.addEventListener('pointerup',up);j.addEventListener('pointercancel',up);
-  for(const b of document.querySelectorAll('#tl [data-k]')){const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();INP.t[k]=true;b.setPointerCapture(e.pointerId)});for(const n of['pointerup','pointercancel'])b.addEventListener(n,()=>{INP.t[k]=false})}
-  el('tNas').onclick=()=>nastup();el('tAkce').onclick=()=>akce();el('tKam').onclick=()=>{O.kam=(O.kam+1)%3};el('tSkok').onclick=()=>skok()}
+let dotNul=()=>{};
+if(isTouch){document.body.classList.add('dotyk');const T=INP.t,z=el('jz'),j=el('joy'),kn=j.querySelector('i');let id=null,cx=0,cy=0;
+  /* joystick vznikne pod palcem; na kraji běh, tah hodně nahoru = běží dál i po zvednutí palce */
+  const konec=lock=>{id=null;INP.lock=!!lock;INP.jx=0;INP.jy=lock?1:0;j.className=lock?'lock':'';j.style.left=j.style.top=kn.style.transform=''};
+  const mv=e=>{const R=j.offsetWidth*.42,dx=e.clientX-cx,dy=e.clientY-cy,l=Math.hypot(dx,dy),k=l>R?R/l:1,q=Math.min(1,l/R),n=q<.12?0:(q-.12)/.88/Math.max(l,1);INP.jx=dx*n;INP.jy=-dy*n;kn.style.transform=`translate(${dx*k}px,${dy*k}px)`;const pes=!P.vuz;j.classList.toggle('beh',pes&&q>.9&&-dy>Math.abs(dx));j.classList.toggle('lock',pes&&-dy>R*2.1&&-dy>Math.abs(dx)*1.6)};
+  z.addEventListener('pointerdown',e=>{if(id!==null)return;e.preventDefault();konec();id=e.pointerId;z.setPointerCapture(id);const r=z.getBoundingClientRect(),h=j.offsetWidth/2;cx=clamp(e.clientX,r.left+h+4,r.right);cy=clamp(e.clientY,r.top+h,r.bottom-h-4);j.style.left=cx-r.left+'px';j.style.top=cy-r.top+'px';j.className='on';mv(e)});
+  z.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e)});for(const n of['pointerup','pointercancel'])z.addEventListener(n,e=>{if(e.pointerId===id)konec(n==='pointerup'&&j.classList.contains('lock'))});
+  /* tlačítka: v řízení a na pedálech jde palec posouvat z jednoho na druhé bez zvednutí */
+  const PT=new Map(),obnov=()=>{const H=new Set(PT.values());for(const b of document.querySelectorAll('.dt [data-k]')){const o=H.has(b);if(o||T[b.dataset.k])T[b.dataset.k]=o;b.classList.toggle('on',o)}};
+  const nej=(g,e)=>{let b=null,bd=1e9;for(const q of g.children){const r=q.getBoundingClientRect(),d=Math.hypot(e.clientX-clamp(e.clientX,r.left,r.right),e.clientY-clamp(e.clientY,r.top,r.bottom))+Math.hypot(e.clientX-(r.left+r.right)/2,e.clientY-(r.top+r.bottom)/2)*.01;if(d<bd){bd=d;b=q}}return b};
+  for(const g of document.querySelectorAll('.pad')){const pos=g.id!=='lbag';g.addEventListener('pointerdown',e=>{e.preventDefault();g.setPointerCapture(e.pointerId);PT.set(e.pointerId,nej(g,e));obnov()});g.addEventListener('pointermove',e=>{if(pos&&PT.has(e.pointerId)){PT.set(e.pointerId,nej(g,e));obnov()}})}
+  for(const b of document.querySelectorAll('#lakc [data-k]'))b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);PT.set(e.pointerId,b);obnov()});
+  for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(PT.delete(e.pointerId))obnov()});
+  dotNul=()=>{konec();PT.clear();obnov();for(const k in T)T[k]=false;INP.s=0};addEventListener('blur',dotNul);document.addEventListener('visibilitychange',()=>{if(document.hidden)dotNul()});addEventListener('contextmenu',e=>e.preventDefault());
+  /* pointerdown, ne click: druhý palec na displeji by click zrušil */const tl=(i,f)=>el(i).addEventListener('pointerdown',e=>{e.preventDefault();f()});
+  tl('tNas',()=>nastup());tl('tVys',()=>nastup());tl('tAkce',()=>akce());tl('tKam',()=>{O.kam=(O.kam+1)%3});tl('tSkok',()=>skok())}
 el('mm').onclick=()=>mapa();el('bPau').onclick=()=>pauza();
 /* ===================== NASTUPOVÁNÍ ===================== */
 O.kam=0;
 function blizko(){let b=null,bd=1e9;for(const v of VOZY){if(Math.abs(v.y-P.y)>3)continue;const s=Math.sin(v.face),c=Math.cos(v.face),dx=P.x-v.x,dz=P.z-v.z,f=clamp(dx*s+dz*c,-v.d.len/2,v.d.len/2),d=Math.hypot(dx-s*f,dz-c*f)-v.d.W/2;if(d<(v.druh==='letadlo'?3.2:2.1)&&d<bd&&!(v.npc&&v.v>1.2)){bd=d;b=v}}return b}
 function nastup(){if(!O.bezi||O.pau)return;if(P.vuz){const v=P.vuz;if(v.druh==='letadlo'?(!v.zem||v.rych>3):Math.abs(v.v)>4){toast(v.druh==='letadlo'&&!v.zem?'Ve vzduchu nejde vystoupit':'Nejdřív zastav');return}vystup();return}
-  const v=blizko();if(!v)return;if(v.npc)PROVOZ.pujc(v);P.vuz=v;v.ridic='hrac';v.spi=false;v.ovl.g=v.ovl.b=v.ovl.s=0;P.mesh.visible=v.druh==='kolo';CAM.free=0;napoveda();toast(v.d.n)}
-function vystup(){const v=P.vuz;P.vuz=null;v.ridic=null;for(const k in v.ovl)v.ovl[k]=0;if(v.druh==='letadlo')v.plyn=0;const s=Math.sin(v.face),c=Math.cos(v.face);let best=null;for(const[a,b]of[[c,-s],[-c,s],[-s,-c],[s,c]]){const d=(a===c||a===-c?v.d.W/2:v.d.len/2)+(v.druh==='letadlo'?1.4:.75),q={x:v.x+a*d,z:v.z+b*d},x=q.x,z=q.z;pushOut(q,.32);const e=Math.hypot(q.x-x,q.z-z);if(!best||e<best[2]-.05)best=[q.x,q.z,e]}
+  const v=blizko();if(!v)return;if(v.npc)PROVOZ.pujc(v);dotNul();P.vuz=v;v.ridic='hrac';v.spi=false;v.ovl.g=v.ovl.b=v.ovl.s=0;P.mesh.visible=v.druh==='kolo';CAM.free=0;napoveda();toast(v.d.n)}
+function vystup(){const v=P.vuz;dotNul();P.vuz=null;v.ridic=null;for(const k in v.ovl)v.ovl[k]=0;if(v.druh==='letadlo')v.plyn=0;const s=Math.sin(v.face),c=Math.cos(v.face);let best=null;for(const[a,b]of[[c,-s],[-c,s],[-s,-c],[s,c]]){const d=(a===c||a===-c?v.d.W/2:v.d.len/2)+(v.druh==='letadlo'?1.4:.75),q={x:v.x+a*d,z:v.z+b*d},x=q.x,z=q.z;pushOut(q,.32);const e=Math.hypot(q.x-x,q.z-z);if(!best||e<best[2]-.05)best=[q.x,q.z,e]}
   P.x=best[0];P.z=best[1];P.y=groundH(P.x,P.z);P.face=v.face;P.mesh.visible=true;P.mesh.rotation.set(0,P.face,0);napoveda()}
 function srovnej(){const v=P.vuz;if(v.druh==='letadlo'){if(v.zem)return;return}const u=uCesty(v.x,v.z,VSE);if(u&&u.d<400){v.x=u.x;v.z=u.z;v.face=Math.atan2(u.ux,u.uz)}v.vx=v.vz=v.vy=v.v=0;v.air=false;v.yg=undefined;v.usad()}
 function skok(){if(P.vuz||P.vy||P.pres)return;/* u plotu: přelézt */const q={x:P.x+Math.sin(P.face)*.35,z:P.z+Math.cos(P.face)*.35};pushOut(q,.35);const f=PO_F;if(f&&f[5]&&f[5]<=1.7){P.pres={t:0,x0:P.x,z0:P.z,x1:P.x+Math.sin(P.face)*1.5,z1:P.z+Math.cos(P.face)*1.5,h:f[5]};return}P.vy=3.6}
@@ -90,7 +102,7 @@ function stroje(dt){for(const v of VOZY){if(v.druh==='tatra'){const k=v.u.korba;
       u.hlina.visible=!!v.plna}}}
 /* ===================== HRÁČ PĚŠKY ===================== */
 function pesky(dt){const u=P.mesh.userData;if(P.pres){const q=P.pres;q.t+=dt/.75;const f=Math.min(1,q.t);P.x=q.x0+(q.x1-q.x0)*f;P.z=q.z0+(q.z1-q.z0)*f;P.y=groundH(P.x,P.z)+Math.sin(f*PI)*(q.h*.75);u.legL.rotation.x=-1.1*Math.sin(f*PI);u.legR.rotation.x=.6*Math.sin(f*PI);u.armL.rotation.x=u.armR.rotation.x=-1.4*Math.sin(f*PI);P.mesh.position.set(P.x,P.y,P.z);if(f>=1)P.pres=null;return}
-  let fx=ax('KeyD','KeyA')+ax('ArrowRight','ArrowLeft')+INP.jx,fz=ax('KeyW','KeyS')+ax('ArrowUp','ArrowDown')+INP.jy;const l=Math.hypot(fx,fz);let cil=0;if(l>.12){fx/=Math.max(1,l);fz/=Math.max(1,l);const c=Math.cos(CAM.y),s=Math.sin(CAM.y),X=s*fz-c*fx,Z=c*fz+s*fx,sk=Math.atan2(groundH(P.x+X*.6,P.z+Z*.6)-groundH(P.x,P.z),.6);P.face+=angd(Math.atan2(X,Z)-P.face)*Math.min(1,dt*11);const beh=K.ShiftLeft||K.ShiftRight||INP.t.beh||isTouch&&l>.92;cil=(beh?5.6:2.1)*Math.min(1,l)*clamp(1-sk*.75,.45,1.15)}
+  let fx=ax('KeyD','KeyA')+ax('ArrowRight','ArrowLeft')+INP.jx,fz=ax('KeyW','KeyS')+ax('ArrowUp','ArrowDown')+INP.jy;const l=Math.hypot(fx,fz);let cil=0;if(l>.12){fx/=Math.max(1,l);fz/=Math.max(1,l);const c=Math.cos(CAM.y),s=Math.sin(CAM.y),X=s*fz-c*fx,Z=c*fz+s*fx,sk=Math.atan2(groundH(P.x+X*.6,P.z+Z*.6)-groundH(P.x,P.z),.6);P.face+=angd(Math.atan2(X,Z)-P.face)*Math.min(1,dt*11);const beh=K.ShiftLeft||K.ShiftRight||INP.t.beh||INP.lock||isTouch&&l>.9;cil=(beh?5.6:2.1)*Math.min(1,l)*clamp(1-sk*.75,.45,1.15)}
   P.v+=(cil-P.v)*Math.min(1,dt*9);P.x+=Math.sin(P.face)*P.v*dt;P.z+=Math.cos(P.face)*P.v*dt;const q={x:P.x,z:P.z};pushOut(q,.32);
   for(const v of VOZY){if(Math.abs(v.x-q.x)>9||Math.abs(v.z-q.z)>9||v.druh==='letadlo'&&false||Math.abs(v.y-P.y)>2.5)continue;const s=Math.sin(v.face),c=Math.cos(v.face),dx=q.x-v.x,dz=q.z-v.z,f=dx*s+dz*c,r=-dx*c+dz*s,H=v.d.len/2+.3,W=v.d.W/2+.3;if(Math.abs(f)<H&&Math.abs(r)<W){const a=W-Math.abs(r),b=H-Math.abs(f);if(a<b){const o=a*(r<0?-1:1);q.x-=c*o;q.z+=s*o}else{const o=b*(f<0?-1:1);q.x+=s*o;q.z+=c*o}}}
   P.x=q.x;P.z=q.z;const g=groundH(P.x,P.z);if(P.vy||P.y>g+.4){P.vy-=GRAV*dt;P.y+=P.vy*dt;if(P.y<=g){P.y=g;P.vy=0}}else P.y=g;P.ph+=P.v*dt*(P.v>3.4?2.1:2.9);const a=Math.min(1.05,P.v*.24+(P.v>.1?.2:0)),s=Math.sin(P.ph)*a;u.legL.rotation.x=P.vy?-.5:s;u.legR.rotation.x=P.vy?.4:-s;u.armL.rotation.x=-s*.85;u.armR.rotation.x=s*.85;P.mesh.position.set(P.x,P.y+Math.abs(Math.cos(P.ph))*a*.035,P.z);P.mesh.rotation.set(P.v>3.4?.1:0,P.face,0);MODELY.pose&&MODELY.pose(P.mesh,null)}
@@ -100,7 +112,7 @@ function rid(dt){const v=P.vuz,o=v.ovl,T=INP.t;if(v.druh==='letadlo'){const w=ax
     if(v.zem&&v.rych<1&&v.latka<600&&Math.hypot(v.x-LET.x,v.z-LET.z)<22){v.latka=Math.min(600,v.latka+dt*70);if(v.latka>=600)toast('Zásobník plný')}
     if(v.kraj){v.kraj=false;if(!O.krajT||performance.now()-O.krajT>4000){O.krajT=performance.now();toast('Konec mapy – otoč to zpátky')}const cx=(SVET.X0+SVET.X1)/2,cz=(SVET.Z0+SVET.Z1)/2,l=Math.hypot(cx-v.x,cz-v.z);v.v3.x+=(cx-v.x)/l*14*dt;v.v3.z+=(cz-v.z)/l*14*dt;v.x=clamp(v.x,SVET.X0+20,SVET.X1-20);v.z=clamp(v.z,SVET.Z0+20,SVET.Z1-20)}
     if(v.hav){v.hav+=dt;if(v.hav<.1)toast(v.havT,2600);if(Math.random()<.6)PR.add(v.x+(Math.random()-.5)*3,v.y+1.4,v.z+(Math.random()-.5)*3,0,2.2,0,2.6,1.4,6,.4,[.25,.25,.26]);if(v.hav>3){v.postav(LET.x,LET.z,Math.atan2(LET.dx,LET.dz));v.latka=600;CAM.fy=v.face;toast('Nový Čmelák stojí na letišti');presun(LET.x,LET.z)}}}
-  else{const bg=v.druh==='bagr',lr=bg?0:ax('ArrowRight','ArrowLeft'),ud=bg?0:ax('ArrowUp','ArrowDown');o.s=clamp(ax('KeyD','KeyA')+lr+INP.jx,-1,1);o.g=clamp(ax('KeyW','KeyS')+ud+(Math.abs(INP.jy)>.15?INP.jy*1.15:0),-1,1);o.b=T.brz?1:0;o.h=K.Space?1:0}
+  else{const bg=v.druh==='bagr',lr=bg?0:ax('ArrowRight','ArrowLeft'),ud=bg?0:ax('ArrowUp','ArrowDown');/* šipky na displeji: volant se točí plynule (krátké ťuknutí = malá oprava směru), v rychlosti pomaleji, zpátky do rovna rychle */const cs=(T.vpravo?1:0)-(T.vlevo?1:0),rs=(cs===0||cs*INP.s<0?6:3.2/(1+Math.abs(v.v)/22))*dt;INP.s+=clamp(cs-INP.s,-rs,rs);o.s=clamp(ax('KeyD','KeyA')+lr+INP.s,-1,1);o.g=clamp(ax('KeyW','KeyS')+ud+(T.couv?-1:T.plyn?1:0),-1,1);o.b=0;o.h=K.Space||T.rucni?1:0}
   P.x=v.x;P.y=v.y;P.z=v.z;P.face=v.face;
   if(v.druh==='kolo'){const u=P.mesh.userData,s=Math.sin(v.face),c=Math.cos(v.face);P.mesh.position.set(v.x-s*.02,v.y+.93-.82*P.mesh.scale.y+(v.bob||0),v.z-c*.02);P.mesh.rotation.set(-v.pit,v.face,v.mesh.rotation.z,'YXZ');P.kph=(P.kph||0)+v.v*dt*1.3;u.legL.rotation.x=-.75+Math.sin(P.kph)*.45;u.legR.rotation.x=-.75-Math.sin(P.kph)*.45;u.armL.rotation.x=u.armR.rotation.x=-.72}
   if(v.bum){if(v.bum>4)CAM.tr=Math.min(.6,v.bum*.05);v.bum=0}
@@ -136,16 +148,16 @@ function velka(){const w=Math.min(innerWidth-24,(innerHeight-90)*mW/mH),h=w*mH/m
   const jm=(x,z,t)=>{const p=q(x,z);xV.lineWidth=3*dp;xV.strokeStyle='rgba(0,0,0,.75)';xV.fillStyle='#fff';xV.strokeText(t,p[0],p[1]);xV.fillText(t,p[0],p[1])};
   for(const s in JZ_STRANY){const a=JZ_STRANY[s],n=(window.STRANY_DEF||[]).find(o=>o.id===s);jm((a.x0+a.x1)/2,(a.z0+a.z1)/2,n?n.n:s)}for(const m of MISTA)if(m.id!=='nadrazi')jm(m.x,m.z-70,m.n);
   for(const a of VOZY){if(a.npc||a.druh==='auto'&&a!==P.vuz)continue;const p=q(a.x,a.z);xV.beginPath();xV.arc(p[0],p[1],5*dp,0,7);xV.fillStyle=ZN[a.druh];xV.fill();xV.lineWidth=1.5*dp;xV.strokeStyle='#fff';xV.stroke()}const p=q(P.x,P.z);sip(xV,p[0],p[1],P.face,10*dp,'#e02828')}
-function mapa(z){O.mapaV=z===undefined?!O.mapaV:z;el('mapaW').classList.toggle('hide',!O.mapaV);if(O.mapaV)velka()}
+function mapa(z){dotNul();O.mapaV=z===undefined?!O.mapaV:z;el('mapaW').classList.toggle('hide',!O.mapaV);if(O.mapaV)velka()}
 cV.onclick=e=>{const r=cV.getBoundingClientRect(),x=SVET.X0+(e.clientX-r.left)/r.width*mW,z=SVET.Z0+(e.clientY-r.top)/r.height*mH;if(P.vuz&&P.vuz.druh==='letadlo'){toast('S letadlem se přesunout nedá');return}const c={x:clamp(x,SVET.X0+90,SVET.X1-90),z:clamp(z,SVET.Z0+90,SVET.Z1-90)};mapa(false);const v=P.vuz;if(v){const u=uCesty(c.x,c.z,VSE);v.x=u.x;v.z=u.z;v.face=Math.atan2(u.ux,u.uz);v.vx=v.vz=v.v=v.vy=0;v.yg=undefined;v.air=false;v.usad();presun(v.x,v.z)}else{pushOut(c,.4);P.x=c.x;P.z=c.z;P.y=groundH(P.x,P.z);presun(P.x,P.z)}};
 el('mapaZ').onclick=()=>mapa(false);
 /* ===================== PŘÍSTROJE A NÁPOVĚDA ===================== */
 let hT=0;function hud(dt){hT-=dt;if(hT>0)return;hT=.08;const v=P.vuz;minimapa();el('rych').classList.toggle('hide',!v);if(v){const L=v.druh==='letadlo';el('rN').textContent=Math.round((L?v.rych:Math.abs(v.v))*3.6);const sk=Math.round(Math.tan(v.pit)*100);
     el('rD').innerHTML=L?`výška <b>${Math.max(0,Math.round(v.y-groundH(v.x,v.z)))} m</b> · plyn <b>${Math.round(v.plyn*100)} %</b> · ${v.v3.y>0.3?'▲':v.v3.y<-.3?'▼':'–'} <b>${Math.abs(v.v3.y).toFixed(1)} m/s</b><br>hnojivo <b>${Math.round(v.latka)} kg</b>${v.klapky?' · <b>klapky</b>':''}`:`${v.d.n}${Math.abs(sk)>=2?` · ${sk>0?'stoupání':'klesání'} <b>${Math.abs(sk)} %</b>`:''}${v.naklad?` · náklad <b>${Math.round(v.naklad/7*100)} %</b>`:''}`;el('pad').classList.toggle('hide',!(L&&(v.pad||!v.zem&&v.rych<27)))}else el('pad').classList.add('hide');
-  const b=v||O.pau?null:blizko(),p=el('prompt');p.classList.toggle('hide',!b);if(b)p.innerHTML=(isTouch?'<b>Nastoupit</b> – ':'<b>E</b> nastoupit – ')+b.d.n;el('tNas').textContent=v?'Vystoupit':'Nastoupit';el('tNas').classList.toggle('hide',!v&&!b);
+  const b=v||O.pau?null:blizko(),p=el('prompt');p.classList.toggle('hide',!b);if(b)p.innerHTML=(isTouch?'<b>Nastoupit</b> – ':'<b>E</b> nastoupit – ')+b.d.n;if(isTouch){const t=b?'Nastoupit – '+b.d.n:'';if(b&&el('tNas').textContent!==t)el('tNas').textContent=t;el('tNas').classList.toggle('hide',!b)}
   if(v&&v.druh==='letadlo'&&v.zem&&!v.hav){const k=v.rych*3.6;el('rada').textContent=v.plyn<.1&&k<3?(isTouch?'Plyn + na doraz, pak rozjezd po louce':'Drž W (plyn na 100 %)'):k>95?(isTouch?'Přitáhni joystick k sobě':'Přitáhni: šipka ↓'):k>30&&v.plyn>.5?'Drž směr (A / D), vzlet při 110 km/h':''}else el('rada').textContent=''}
 function napoveda(){const v=P.vuz,h=el('klav');const T={pes:'<b>WASD</b> chůze · <b>Shift</b> běh · <b>Mezerník</b> skok, přelézt plot · <b>E</b> nastoupit · <b>M</b> mapa',auto:'<b>WASD</b> jízda · <b>Mezerník</b> ruční brzda · <b>C</b> kamera · <b>R</b> zpět na silnici · <b>E</b> vystoupit · <b>M</b> mapa',tatra:'<b>WASD</b> jízda · <b>F</b> korba · <b>Mezerník</b> brzda · <b>C</b> kamera · <b>E</b> vystoupit',bagr:'<b>WASD</b> jízda · <b>← →</b> otočení · <b>↑ ↓</b> rameno · <b>I K</b> násada · <b>J L</b> lopata · <b>C</b> kamera · <b>E</b> vystoupit',letadlo:'<b>W S</b> plyn · <b>↑ ↓</b> výškovka (↓ = nahoru) · <b>← →</b> náklon · <b>A D</b> směrovka · <b>F</b> klapky · <b>Mezerník</b> hnojení · <b>B</b> brzda · <b>C</b> kamera'};
-  const k=v?(T[v.druh]?v.druh:'auto'):'pes';h.innerHTML=T[k];h.classList.remove('hide');clearTimeout(O.nT);O.nT=setTimeout(()=>h.classList.add('hide'),14000);document.body.dataset.v=v?v.druh:'pes'}
+  const k=v?(T[v.druh]?v.druh:'auto'):'pes';h.innerHTML=T[k];h.classList.remove('hide');clearTimeout(O.nT);O.nT=setTimeout(()=>h.classList.add('hide'),14000);document.body.dataset.v=v?v.druh:'pes';el('tAkce').textContent=v&&v.druh==='letadlo'?'Klapky':'Korba'}
 /* bubliny lidí */
 const BU=[...Array(3)].map(()=>{const d=document.createElement('div');d.className='bub hide';document.body.appendChild(d);return d});
 function bubliny(){BU.forEach((d,i)=>{const b=PROVOZ.bubliny[i];if(!b){d.classList.add('hide');return}_p.set(b.q.x,b.q.y+2.15*b.q.mesh.scale.y,b.q.z).project(camera);if(_p.z>1){d.classList.add('hide');return}d.classList.remove('hide');d.textContent=b.t;d.style.left=(_p.x*.5+.5)*innerWidth+'px';d.style.top=(-_p.y*.5+.5)*innerHeight+'px'})}
@@ -154,7 +166,7 @@ const raf=()=>new Promise(r=>setTimeout(r,0));
 async function presun(x,z,txt){O.nacita=true;el('nac').classList.remove('hide');el('nacT').textContent=txt||'Stavím okolí…';SVET.plan(x,z,0);let n=SVET.jobs().length;const n0=Math.max(1,n);await raf();let t=performance.now();
   while(SVET.jobs().some(q=>q.t!=='t'||q.d<230)){n=SVET.work(30);el('nacB').style.width=Math.round((1-n/n0)*100)+'%';await raf();if(performance.now()-t>45000)break}
   parkuj();kamera(.016,true);O.nacita=false;el('nac').classList.add('hide')}
-function pauza(){if(!O.bezi)return;O.pau=!O.pau;el('pauza').classList.toggle('hide',!O.pau)}
+function pauza(){if(!O.bezi)return;dotNul();O.pau=!O.pau;el('pauza').classList.toggle('hide',!O.pau)}
 el('bZpet').onclick=()=>pauza();for(const m of MISTA){const b=document.createElement('button');b.type='button';b.className='big2';b.innerHTML=m.n+`<small>${m.t}</small>`;b.onclick=()=>{pauza();naMisto(m)};el('pMista').appendChild(b)}
 function naMisto(m){if(P.vuz){const v=P.vuz;if(v.druh==='letadlo'&&!v.zem)v.postav(LET.x,LET.z,Math.atan2(LET.dx,LET.dz));vystup()}P.x=m.x;P.z=m.z;P.y=groundH(m.x,m.z);P.face=m.f;return presun(m.x,m.z,m.n+'…')}
 /* ===================== SMYČKA ===================== */
