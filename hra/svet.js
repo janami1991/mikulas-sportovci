@@ -229,7 +229,7 @@ function makeB(){B=[];grid.clear();
     const k=gx+','+gz;if(!grid.has(k))grid.set(k,[]);grid.get(k).push(b)}}}
 makeB();
 function near(x,z){const out=new Set();const gx=Math.floor(x/CELL),gz=Math.floor(z/CELL);
-  for(let a=-1;a<=1;a++)for(let c=-1;c<=1;c++){const l=grid.get((gx+a)+','+(gz+c));if(l)for(const b of l)out.add(b)}return out}
+  for(let a=-1;a<=1;a++)for(let c=-1;c<=1;c++){const l=grid.get((gx+a)+','+(gz+c));if(l)for(const b of l)if(!PAM.volna(b))out.add(b)}return out}
 function distToBuilding(b,x,z){let best=1e9,cp=null,ei=0,et=0;const P=b.p;
   for(let i=0,j=P.length-1;i<P.length;j=i++){const q=closestOnSeg(x,z,P[j][0],P[j][1],P[i][0],P[i][1]);const d=Math.hypot(x-q[0],z-q[1]);if(d<best){best=d;cp=q;ei=i;et=q[2]}}
   return {d:best,cp,inside:inPoly(x,z,P),e:ei,t:et}}
@@ -848,7 +848,7 @@ let houseGroup=new THREE.Group(),selGroup=new THREE.Group();scene.add(houseGroup
 const winMat=PO(new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,map:GFX.tex('win')}),-2);
 const winGlow=PO(new THREE.MeshBasicMaterial({map:GLOW,color:0xffb45c,transparent:true,opacity:.34,blending:THREE.AdditiveBlending,depthWrite:false}),-5);
 function houseMesh(list){const geos=[],win=[],winC=[],glz=[],g=new THREE.Group();
-  for(const b of list){if(PAM.je(b)){g.add(PAM.kostel(b));continue}const r=houseParts(b);geos.push(...r.geos);win.push(...r.win);winC.push(...r.winC);glz.push(...r.glz);b.door=r.door;
+  for(const b of list){const pj=PAM.je(b);if(pj)g.add(PAM.stavba(b));const r=pj?{geos:[],win:[],winC:[],glz:[],door:b.adr?Object.assign(doorOf(b),{drawn:true}):null}:houseParts(b);geos.push(...r.geos);win.push(...r.win);winC.push(...r.winC);glz.push(...r.glz);b.door=r.door;
     if(b.adr&&r.door){const d=r.door,sp=new THREE.Sprite(new THREE.SpriteMaterial({map:plateTex(houseNum(b))}));sp.scale.set(.75,.33,1);
       const s=d.E.l>2.4?(d.t*d.E.l>1.3?-1:1):0;const DN=b.ov.dv&&b.ov.dv.none&&+b.ov.dv.o>1.5?+b.ov.dv.o-1.15:.15;   /* vchod v přístavku: číslo na něm */sp.position.set(d.cp[0]+d.E.nx*DN+d.E.dx*s*1.05,2.3+doorSill(b,d),d.cp[1]+d.E.nz*DN+d.E.dz*s*1.05);g.add(sp)}}
   if(geos.length){const m=new THREE.Mesh(merged(geos),MAT.house);m.userData.houses=true;m.castShadow=m.receiveShadow=true;g.add(m)}
@@ -1078,7 +1078,7 @@ function vzhledPlotu(L){const F=[],V=[];for(const[a,p]of(window.PLOTY_VZHLED||{}
       /* mezery převezmou vzhled nejbližšího známého kusu (do 25 m) */const K0=K.slice();if(!sed)for(let k=0;k<n;k++)if(!K0[k])for(let q=1;q<=50&&!K[k];q++)K[k]=K0[k-q]||K0[k+q]||null;if(sed);else if(K0.some(Boolean))predch=K[n-1];else if(predch)K.fill(predch,0,Math.min(n,50));
       let s0=0;for(let k=1;k<=n;k++)if(k===n||K[k]!==K[s0]){const f=K[s0],P=t=>[a[0]+(b[0]-a[0])*t/n,a[1]+(b[1]-a[1])*t/n];if(!f||f.st!=='nic')out.push({...o,...(f?{st:f.st,c:f.c,h:f.h,pod:f.pod,pc:f.pc,pil:f.pil,roz:f.roz}:{}),id:o.id+'~u'+i+(s0?'_'+s0:''),p:[P(s0),P(k)]});s0=k}}}
   return out}
-function objsEff(){let all=osmFences().concat(UPR.o);if(GFX.editor)return all;CG4=null;all=uklidObj(vzhledPlotu(all));const C=6,GD=new Map(),add=(P,hw,ped)=>{for(let i=1;i<P.length;i++){const s=[P[i-1][0],P[i-1][1],P[i][0],P[i][1],hw,ped],R=hw+.1;for(let gx=Math.floor((Math.min(s[0],s[2])-R)/C);gx<=Math.floor((Math.max(s[0],s[2])+R)/C);gx++)for(let gz=Math.floor((Math.min(s[1],s[3])-R)/C);gz<=Math.floor((Math.max(s[1],s[3])+R)/C);gz++){const k=gx+','+gz;if(!GD.has(k))GD.set(k,[]);GD.get(k).push(s)}}};
+function objsEff(){let all=osmFences().concat(UPR.o);if(GFX.editor)return all;all=all.concat(PAM.objekty());CG4=null;all=uklidObj(vzhledPlotu(all));const C=6,GD=new Map(),add=(P,hw,ped)=>{for(let i=1;i<P.length;i++){const s=[P[i-1][0],P[i-1][1],P[i][0],P[i][1],hw,ped],R=hw+.1;for(let gx=Math.floor((Math.min(s[0],s[2])-R)/C);gx<=Math.floor((Math.max(s[0],s[2])+R)/C);gx++)for(let gz=Math.floor((Math.min(s[1],s[3])-R)/C);gz<=Math.floor((Math.max(s[1],s[3])+R)/C);gz++){const k=gx+','+gz;if(!GD.has(k))GD.set(k,[]);GD.get(k).push(s)}}};
   for(const r of M.r)if(r.t!=='steps')add(r.p,Math.max(.85,(r.w||3)/2-(FOOT.includes(r.t)?.1:.5)),FOOT.includes(r.t));for(const b of B){const p=housePath(b);if(p&&p.p.length>1)add(p.p,.8,true)}
   const UG=new Map();for(const o of all)if(o.k==='plot'&&o.p&&!MOJE(o)&&!o.osm)for(let i=1;i<o.p.length;i++){const s=[o.p[i-1][0],o.p[i-1][1],o.p[i][0],o.p[i][1]],l=Math.hypot(s[2]-s[0],s[3]-s[1]);if(l<.1)continue;s.push((s[2]-s[0])/l,(s[3]-s[1])/l);for(let gx=Math.floor((Math.min(s[0],s[2])-1.6)/C);gx<=Math.floor((Math.max(s[0],s[2])+1.6)/C);gx++)for(let gz=Math.floor((Math.min(s[1],s[3])-1.6)/C);gz<=Math.floor((Math.max(s[1],s[3])+1.6)/C);gz++){const k=gx+','+gz;if(!UG.has(k))UG.set(k,[]);UG.get(k).push(s)}}
   /* v = 2 silnice (nebo souběh s plotem z editoru), 1 pěší cesta */
@@ -1202,4 +1202,4 @@ const osmFences=()=>OSMFENCES.filter(f=>!UPR.fd.includes(f.id));
 /* ===================== SESTAVENÍ SVĚTA ===================== */
 function buildWorld(){CG4=null;buildRoads();makeB();buildHouses(SELB&&B.find(b=>b.id===SELB.id));buildPaths();buildTrees();buildLamps();buildObjects();buildCollision()}
 M.trees=M.trees.concat(PAM.stromy());
-if(JZ)buildRoads();else{buildWorld();const s=PAM.skaly();if(s)scene.add(s)}
+if(JZ)buildRoads();else{buildWorld();for(const s of[PAM.skaly(),PAM.areal()])if(s)scene.add(s)}

@@ -8,7 +8,7 @@ const V3=THREE.Vector3,col=c=>new THREE.Color(c);
 function face(gb,P,o,c){const a=P[0],b=P[1],d=P[P.length-1],ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=d[0]-a[0],vy=d[1]-a[1],vz=d[2]-a[2],n=(uy*vz-uz*vy)*o[0]+(uz*vx-ux*vz)*o[1]+(ux*vy-uy*vx)*o[2];if(n<0)P=P.slice().reverse();if(P.length===3)gbTri(gb,P[0],P[1],P[2],c);else gbQuad(gb,P[0],P[1],P[2],P[3],c)}
 
 /* ===================== KOSTEL ===================== */
-O.je=b=>b.id===KID;
+O.jeK=O.je=b=>b.id===KID;
 /* ohrada (souřadnice Jízdy) s vchodem na západě a na jihu; KP = první roh kostela v těch souřadnicích */
 const KP=[-140.7,467.1],OHR=[[[-143.6,475.6],[-144.2,471.6],[-144.1,460.2],[-140.8,454],[-133.6,447.2],[-119,442.7],[-104.3,439.5],[-91.5,437.6],[-90.6,443.4],[-98.7,477.2],[-101.2,489.5],[-108,492.5],[-120,496.6]],[[-123.8,496.8],[-128.9,496.9],[-142.1,480.1]]];
 O.kostel=b=>{const g=new THREE.Group(),P=b.p,o=P[2],l=Math.hypot(P[3][0]-o[0],P[3][1]-o[1]),ux=(P[3][0]-o[0])/l,uz=(P[3][1]-o[1])/l,vx=-uz,vz=ux;   /* u = na východ, v = na jih */
@@ -117,7 +117,7 @@ const ut=(x,z)=>{x-=S0[0]+pos[0];z-=S0[1]+pos[1];return[x*SD[0]+z*SD[1],x*SF[0]+
 O.skala=(x,z)=>{if(!posun())return false;const[u,t]=ut(x,z);return u>-3&&u<SL+3&&t<lin(FR,u)+7&&t>lin(BK,u)-1.2};
 /* louka pod stěnou je volná (ortofoto), jen pár mladých stromků; u vchodu do kostela strom nestojí */
 const LOU=[[0,8],[28,10],[36,26],[56,44],[112,46],[120,18],[137,9]];
-O.volno=(x,z,h,i)=>{if(posun()){const[u,t]=ut(x,z);if(u>5&&u<SL&&t>0&&t<lin(LOU,u)&&!(h<7&&hashT(Math.round(x*7+z*3))<.12))return true}const k=O.kb||(O.kb=B.find(O.je)||1);if(k!==1){const P=k.p,dx=x-(P[0][0]+P[12][0])/2,dz=z-(P[0][1]+P[12][1])/2;if(dx*dx+dz*dz<121&&!inPoly(x,z,P)&&dx<3)return true}return false};
+O.volno=(x,z,h,i)=>{if(posun()){const[u,t]=ut(x,z);if(u>5&&u<SL&&t>0&&t<lin(LOU,u)&&!(h<7&&hashT(Math.round(x*7+z*3))<.12))return true}const k=O.kb||(O.kb=B.find(O.jeK)||1);if(k!==1){const P=k.p,dx=x-(P[0][0]+P[12][0])/2,dz=z-(P[0][1]+P[12][1])/2;if(dx*dx+dz*dz<121&&!inPoly(x,z,P)&&dx<3)return true}return false};
 /* vysoké smrky a borovice hned za skálou (fotky): [x,z,výška,0 = jehličnan] */
 O.stromy=()=>{if(!posun())return[];const rn=GFX.rng(41),A=[];for(let u=1;u<SL;u+=1.5+rn()*1.7){if(u>PRUCH[0]-2&&u<PRUCH[1]+2)continue;const p=bod(u,lin(BK,u)-2.4-rn()*7);A.push([+p[0].toFixed(1),+p[1].toFixed(1),Math.round(17+rn()*9),rn()<.86?0:1])}return A};
 /* stezka po hřebeni (OSM 37726881) vede těsně za skálou, ne skrz ni */
@@ -173,8 +173,10 @@ O.skaly=()=>{if(!posun())return null;const g=new THREE.Group(),Q=GFX.q===undefin
   return g};
 /* kolize: obvod skály po 1,5 m, průchod zůstává volný */
 O.deska=[[104,19],[107.5,17.5],[122,24]];
-O.kolize=()=>{const k=B.find(O.je);if(k&&O.socha)addCirc(O.socha[0],O.socha[1],1.9);if(k&&O.ohr)for(const s of O.ohr)addWallSeg(s[0],s[1],s[2],s[3],.18,1.2);if(!posun())return;
+O.kolize=()=>{const k=B.find(O.jeK);if(k&&O.socha)addCirc(O.socha[0],O.socha[1],1.9);if(k&&O.ohr)for(const s of O.ohr)addWallSeg(s[0],s[1],s[2],s[3],.18,1.2);if(!posun())return;
   let A=null,Z=null;const stena=(a,b)=>addWallSeg(a[0],a[1],b[0],b[1],.25,0),kraj=(a,b)=>stena(a,b),n=Math.round(SL/1.5);
   for(let i=0;i<=n;i++){const u=i/n*SL;if(u>PRUCH[0]-.7&&u<PRUCH[1]+.7){if(A){kraj(A,Z);A=null}continue}const f=bod(u,lin(FR,u)-.3),z=bod(u,lin(BK,u)+.3);if(A){stena(A,f);stena(Z,z)}else kraj(f,z);A=f;Z=z}if(A)kraj(A,Z);
   if(O.deska)for(const[u,t]of O.deska){const p=bod(u,t);addCirc(p[0],p[1],t===24?1.5:.5)}};
+O._={face,posun};
+O.stavba=O.kostel;
 return O})();
