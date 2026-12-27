@@ -161,9 +161,12 @@ function inWater(x,z,pad){const l=WG.get(wKey(x,z));if(!l)return false;pad=pad==
 /* ===================== SILNICE (s úpravami) ===================== */
 M.r0=M.r;
 const ROAD_TYPES={primary:'Hlavní silnice',secondary:'Silnice II. třídy',tertiary:'Silnice III. třídy',residential:'Místní komunikace',unclassified:'Silnička',service:'Příjezdová cesta',living_street:'Obytná zóna',track:'Polní cesta',footway:'Chodník',path:'Pěšina',steps:'Schody'};
+const HLS=new WeakMap();
 function roadsEff(){const out=[];
   for(const r of M.r0){const o=UPR.r[r.id];if(o&&o.del)continue;out.push(o?{...r,...o,id:r.id}:r)}
-  for(const r of UPR.nr)if(!r.del)out.push(r);return out}
+  for(const r of UPR.nr)if(!r.del)out.push(r);
+  /* hlavní silnice ve skutečné šířce (v mapě 9 m), ať se vedle ní vejde celý chodník */if(!GFX.editor)for(let i=0;i<out.length;i++){const r=out[i];if(r.t==='primary'&&+r.w===9){let q=HLS.get(r);if(!q)HLS.set(r,q={...r,w:7.8});out[i]=q}}
+  return out}
 M.r=roadsEff();
 /* výškový profil cest (bez skoků): všechny cesty strany se počítají najednou jako jedna síť, vzorky po 2 m.
    Každý vzorek drží terén (gyBase) a zároveň výšku sousedů podél cesty (λ) i cest, které se s ním plochou překrývají (µ) → křižovatky a souběhy sedí.
@@ -479,7 +482,7 @@ function buildRoads(){M.r=roadsEff();scene.remove(roadGroup);roadGroup.traverse(
         BRIDGEWALLS.push([A[0],A[2],E[0],E[2]])}}
     i=j}
   /* pořadí vrstev: chodníky a pěšiny → polní cesty → silnice → hlavní silnice (renderOrder), okraje průsvitné */
-  if(!JZ)roadGroup.add(roadMesh(R.filter(r=>r.t==='footway'||r.t==='steps'),r=>Math.max(1.6,r.w)+.3,2,MAT.pave,2),roadMesh(R.filter(r=>r.t==='path'),r=>Math.max(1.6,r.w)+.5,6,MAT.path,1),
+  if(!JZ)chodniky();if(!JZ)roadGroup.add(roadMesh(R.filter(r=>r.t==='path'),r=>Math.max(1.6,r.w)+.5,6,MAT.path,1),
     roadMesh(R.filter(r=>r.t==='track'),r=>r.w+.7,8,MAT.track,3),roadMesh(R.filter(r=>!FOOT.includes(r.t)&&r.t!=='track'&&r.t!=='primary'),r=>r.w+.8,10,MAT.road,4),roadMesh(R.filter(r=>r.t==='primary'),r=>r.w+.7,9,MAT.roadP,5));
   /* mřížka úseků silnic (pro výšku na mostech) */
   RSEG.clear();for(const r of R)for(let i=1;i<r.p.length;i++){const[ax,az]=r.p[i-1],[bx,bz]=r.p[i],s=[ax,az,bx,bz,Math.max(1.6,r.w)/2+.25];
@@ -488,10 +491,12 @@ function buildRoads(){M.r=roadsEff();scene.remove(roadGroup);roadGroup.traverse(
   if(gb.p.length)roadGroup.add(GFX.shadow(gbMesh(gb,MAT.vc)));
   rebuildGR()}
 
+let chodM=null;function chodniky(){if(chodM&&chodM.parent){chodM.parent.remove(chodM);chodM.geometry&&chodM.geometry.dispose()}const v=OBJEFF&&!GFX.editor;CHP=null;chodM=roadMesh(M.r.filter(r=>r.t==='footway'||r.t==='steps').map(r=>v&&r.t==='footway'?{...r,p:chodVid(r)}:r),r=>Math.max(1.6,r.w)+.3,2,MAT.pave,2);roadGroup.add(chodM);
+  /* po posunutém chodníku se i chodí */if(v&&!GR.pos){GR.pos=true;const H=new Set();for(const r of M.r)if(r.t!=='footway')for(const q of r.p)H.add(Math.round(q[0]*2)+','+Math.round(q[1]*2));const D=new Map();for(const r of M.r)if(r.t==='footway')for(let i=1;i<r.p.length;i++){const a=r.p[i-1],b=r.p[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<.05)continue;const n=Math.ceil(l/8);for(let k=0;k<=n;k++){const x=a[0]+(b[0]-a[0])*k/n,z=a[1]+(b[1]-a[1])*k/n,K=Math.round(x*2)+','+Math.round(z*2),id=GR.key.get(K);if(id===undefined||D.has(id)||H.has(K))continue;const q=chodPosun(x,z,(b[0]-a[0])/l,(b[1]-a[1])/l,Math.max(1.5,r.w||2));D.set(id,[x+q[0],z+q[1]])}}for(const[i,q]of D)GR.n[i]=q}}
 /* ===================== GRAF CEST (chůze, trasy) ===================== */
 const GR={n:[],adj:[],key:new Map()};
 function gNode(x,z){const k=Math.round(x*2)+','+Math.round(z*2);let id=GR.key.get(k);if(id===undefined){id=GR.n.length;GR.key.set(k,id);GR.n.push([x,z]);GR.adj.push([])}return id}
-function rebuildGR(){GR.n.length=0;GR.adj.length=0;GR.key.clear();
+function rebuildGR(){GR.pos=false;GR.n.length=0;GR.adj.length=0;GR.key.clear();
   /* cena úseku: chodník a pěšina levnější (chodí se po nich), hlavní silnice dražší */
   const W={footway:.8,path:.9,track:1.1,primary:1.4};
   for(const r of M.r){if(r.t==='steps')continue;let prev=null;const w=W[r.t]||1;
@@ -511,6 +516,16 @@ function doorOf(b){const dv=b.ov&&b.ov.dv;let e,t;
   const E=edgeOf(b,e),mg=((dv&&+dv.w)||1)/2+.2;t=clamp(t,Math.min(.5,mg/E.l),Math.max(.5,1-mg/E.l));const cx=E.ax+(E.bx-E.ax)*t,cz=E.az+(E.bz-E.az)*t;
   const od=dv&&+dv.o>0?+dv.o:1.4,x=cx+E.nx*od,z=cz+E.nz*od,ni=nearestNode(x,z),[nx,nz]=GR.n[ni]||[x,z];
   return {x,z,node:ni,road:Math.hypot(nx-cx,nz-cz),e,t,cp:[cx,cz],E}}
+
+/* chodník, který v mapě leží napůl v silnici, se posune na její okraj (nikdy do domu nebo plotu); tam, kde silnici přechází, zůstane */
+let CHP=null;
+function chodPlot(x,z){if(!CHP){CHP=new Map();for(const o of OBJEFF||[]){if(!o.p||o.k!=='plot')continue;for(let i=1;i<o.p.length;i++){const a=o.p[i-1],b=o.p[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(l/.6);for(let k=0;k<=n;k++){const q=[a[0]+(b[0]-a[0])*k/(n||1),a[1]+(b[1]-a[1])*k/(n||1)],c=Math.floor(q[0]/4)+','+Math.floor(q[1]/4);if(!CHP.has(c))CHP.set(c,[]);CHP.get(c).push(q)}}}}
+  let m=9;const i=Math.floor(x/4),j=Math.floor(z/4);for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)for(const q of CHP.get((i+a)+','+(j+b))||[])m=Math.min(m,Math.hypot(q[0]-x,q[1]-z));return m}
+function chodPosun(x,z,ux,uz,w){let bd=0,b=null;for(const s of RDG.get(Math.floor(x/RDC)+','+Math.floor(z/RDC))||[]){if(FOOT.includes(s.r.t)||s.r.t==='track'||s.bg||Math.abs(s.ux*ux+s.uz*uz)<.8)continue;const t=(x-s.ax)*s.ux+(z-s.az)*s.uz;if(t<-1||t>s.l+1)continue;const v=(x-s.ax)*-s.uz+(z-s.az)*s.ux,W=Math.max(1.6,s.r.w||3)/2,k=W+w/2+.35-Math.abs(v);if(Math.abs(v)<W*.45)return[0,0];if(k>-1.4&&k<4&&(b?k>bd:Math.abs(k)>.12)){bd=k;const g=Math.sign(v);b=[-s.uz*g,s.ux*g]}}
+  if(!b)return[0,0];if(bd<0)return[b[0]*bd,b[1]*bd];for(let k=bd;k>.15;k-=.15){const X=x+b[0]*k,Z=z+b[1]*k;if(!insideAny(X,Z,w/2+.1)&&chodPlot(X,Z)>w/2)return[b[0]*k,b[1]*k]}return[0,0]}
+function chodVid(r){const w=Math.max(1.5,r.w||2),S=[];for(let i=1;i<r.p.length;i++){const a=r.p[i-1],b=r.p[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<.05)continue;const n=Math.max(1,Math.ceil(l/2.5)),ux=(b[0]-a[0])/l,uz=(b[1]-a[1])/l;for(let k=i>1?1:0;k<=n;k++)S.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n,...chodPosun(a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n,ux,uz,w),k===n])}
+  if(!S.some(q=>q[2]||q[3]))return r.p;
+  return S.map((q,i)=>{let x=0,z=0,n=0;for(let j=-2;j<=2;j++){const e=S[clamp(i+j,0,S.length-1)];x+=e[2];z+=e[3];n++}return[q[0]+x/n,q[1]+z/n]})}
 
 /* práh dveří (absolutní výška): dv.y = výška prahu nad terénem (dveře v patře se schody), dv.o = jak daleko před dveřmi stojí družina (výchozí 1,4 m) */
 function doorSill(b,d){const dv=b.ov&&b.ov.dv;return gyC(d.cp[0],d.cp[1])+((dv&&+dv.y)||0)}
@@ -877,8 +892,20 @@ function buildSel(){scene.remove(selGroup);disposeG(selGroup);selGroup=SELB?hous
 let pathGroup=new THREE.Group();scene.add(pathGroup);
 function housePath(b){const c=UPR.cesty[b.id];if(c){if(c.del)return null;return {p:c.p,w:c.w||1.5,own:true}}
   if(!b.v||!b.door||b.door.road>=22)return null;const[nx,nz]=GR.n[b.door.node];return {p:[[nx,nz],[b.door.x,b.door.z]],w:1.5}}
+/* viditelná část cestičky: od dveří jen k první silnici, chodníku nebo vjezdu; když by vedla velkou oklikou, vezme se přímá spojnice, nebo se nekreslí */
+function cestaVid(b){const h=housePath(b);if(GFX.editor||!h||h.p.length<2)return h;if(!CG4)cestGrid();
+  const VJ=PAM.vjezdy(),plo=(x,z)=>{let m=9;for(const s of CG4.get(Math.floor(x/CGC)+','+Math.floor(z/CGC))||[]){if(s[5]>1)continue;const q=closestOnSeg(x,z,s[0],s[1],s[2],s[3]);m=Math.min(m,Math.hypot(x-q[0],z-q[1])-s[4])}for(const v of VJ){if(Math.abs(v.p[0][0]-x)>40||Math.abs(v.p[0][1]-z)>40)continue;for(let i=1;i<v.p.length;i++){const q=closestOnSeg(x,z,v.p[i-1][0],v.p[i-1][1],v.p[i][0],v.p[i][1]);m=Math.min(m,Math.hypot(x-q[0],z-q[1])-v.w/2)}}return m};
+  let P=h.p.map(q=>[q[0],q[1]]);const d=b.door?[b.door.x,b.door.z]:P[P.length-1];if(Math.hypot(P[0][0]-d[0],P[0][1]-d[1])<Math.hypot(P[P.length-1][0]-d[0],P[P.length-1][1]-d[1]))P.reverse();P.reverse();   /* od dveří */
+  if(plo(P[0][0],P[0][1])<.15)return null;
+  const out=[P[0]];let L=0,hit=false;for(let i=1;i<P.length&&!hit;i++){const a=P[i-1],e=P[i],l=Math.hypot(e[0]-a[0],e[1]-a[1]);for(let k=.2;k<l;k+=.2){const x=a[0]+(e[0]-a[0])*k/l,z=a[1]+(e[1]-a[1])*k/l;if(plo(x,z)<-.25){out.push([x,z]);L+=k;hit=true;break}}if(!hit){out.push(e);L+=l}}
+  if(L>7){/* není o hodně kratší přímá cesta? */
+    const F=(typeof OBJEFF!=='undefined'&&OBJEFF||[]).filter(o=>o.p?o.p.some(q=>Math.abs(q[0]-d[0])<45&&Math.abs(q[1]-d[1])<45):Math.abs(o.x-d[0])<25&&Math.abs(o.z-d[1])<25),X=(p,q,a,e)=>{const c=(u,v,w)=>(v[0]-u[0])*(w[1]-u[1])-(v[1]-u[1])*(w[0]-u[0]);return c(p,q,a)*c(p,q,e)<0&&c(a,e,p)*c(a,e,q)<0};let bs=null,bl=L/1.5-1;
+    for(let i=0;i<48;i++){const g=i*Math.PI/24,ux=Math.sin(g),uz=Math.cos(g);if(b.door&&b.door.E&&ux*b.door.E.nx+uz*b.door.E.nz<-.1)continue;for(let k=.6;k<bl;k+=.3){const x=d[0]+ux*k,z=d[1]+uz*k;if(insideAny(x,z,.5))break;if(plo(x,z)<-.25){const e=[x,z];if(!F.some(o=>o.p?o.k==='plot'&&o.p.some((q,j)=>j&&X(d,e,o.p[j-1],q)):o.k!=='branka'&&o.k!=='stani'&&(()=>{const q=closestOnSeg(+o.x,+o.z,d[0],d[1],x,z);return Math.hypot(q[0]-o.x,q[1]-o.z)<1.3})())){bs=e;bl=k}break}}}
+    if(bs)return{p:[bs,d],w:h.w};
+    let r=99;for(let i=0;i<48;i++)for(let k=1;k<Math.min(r,30);k+=.5)if(plo(d[0]+Math.sin(i*Math.PI/24)*k,d[1]+Math.cos(i*Math.PI/24)*k)<0){r=k;break}if(L>16&&L>r*2.2+4)return null}
+  if(L<.7)return null;return{p:out.reverse(),w:h.w,own:h.own}}
 function buildPaths(){scene.remove(pathGroup);disposeG(pathGroup);pathGroup=new THREE.Group();scene.add(pathGroup);
-  const segs=[];for(const b of B){const p=housePath(b);if(p&&p.p.length>1)segs.push(p)}
+  const segs=[];for(const b of B){const p=cestaVid(b);if(p&&p.p.length>1)segs.push(p)}
   pathGroup.add(roadMesh(segs,s=>s.w+.3,2,MAT.pave,2));buildBanks(segs)}
 /* odhrnutý sníh podél silnic: nízký val, přerušený u křižovatek, chodníků a cest k domům (jen vzhled, chodí se skrz) */
 function buildBanks(paths){const all=[],GD=new Map(),C=8,seg=(a,b,hw,id)=>{const s=[a[0],a[1],b[0],b[1],hw,id];for(let i=Math.floor((Math.min(a[0],b[0])-hw-2)/C);i<=Math.floor((Math.max(a[0],b[0])+hw+2)/C);i++)for(let j=Math.floor((Math.min(a[1],b[1])-hw-2)/C);j<=Math.floor((Math.max(a[1],b[1])+hw+2)/C);j++){const k=i+','+j;if(!GD.has(k))GD.set(k,[]);GD.get(k).push(s)}};
@@ -1035,7 +1062,7 @@ function objCollide(o){const k=o.k;
 const MOJE=o=>/(^|_)(foto|kat)_/.test(o.id||'');
 let CG4=null;const CGC=5;
 function cestGrid(){CG4=new Map();const add=(P,hw,t)=>{for(let i=1;i<P.length;i++){const q=[P[i-1][0],P[i-1][1],P[i][0],P[i][1],hw,t],R=hw+3;for(let gx=Math.floor((Math.min(q[0],q[2])-R)/CGC);gx<=Math.floor((Math.max(q[0],q[2])+R)/CGC);gx++)for(let gz=Math.floor((Math.min(q[1],q[3])-R)/CGC);gz<=Math.floor((Math.max(q[1],q[3])+R)/CGC);gz++){const k=gx+','+gz;if(!CG4.has(k))CG4.set(k,[]);CG4.get(k).push(q)}}};
-  for(const r of M.r)add(r.p,Math.max(FOOT.includes(r.t)?1.2:1.6,r.w||3)/2,FOOT.includes(r.t)?1:0);for(const b of B){const p=housePath(b);if(p&&p.p.length>1)add(p.p,(p.w||1.5)/2,2)}}
+  for(const r of M.r)add(r.p,Math.max(FOOT.includes(r.t)?1.2:1.6,r.w||3)/2,FOOT.includes(r.t)?1:0);if(!GFX.editor){CHP=null;for(const r of M.r)if(r.t==='footway'){const p=chodVid(r);if(p!==r.p)add(p,Math.max(1.5,r.w||2)/2,1)}CHP=null}for(const b of B){const p=housePath(b);if(p&&p.p.length>1)add(p.p,(p.w||1.5)/2,2)}if(!GFX.editor)for(const v of PAM.vjezdy())add(v.p,v.w/2,2)}
 /* vzdálenost od kraje nejbližší cesty (záporná = na cestě), 3 = nic poblíž; t = 0 jen silnice, 1 i chodníky, 2 i cestičky ke dveřím */
 function cestaK(x,z,t){if(!CG4)cestGrid();let m=3;for(const s of CG4.get(Math.floor(x/CGC)+','+Math.floor(z/CGC))||[]){if(s[5]>t)continue;const q=closestOnSeg(x,z,s[0],s[1],s[2],s[3]),d=Math.hypot(x-q[0],z-q[1])-s[4];if(d<m)m=d}return m}
 /* vede přímka přes silnici? (věci se neodsouvají na druhou stranu ulice) */
@@ -1051,14 +1078,14 @@ function volnyObj(x,z,w,d,rot,t,max){const c=Math.cos(rot),s=Math.sin(rot),pts=[
   const ok=(X,Z,h)=>pts.every(p=>cestaK(X+p[0],Z+p[1],t)>=.01&&(!h||!insideAny(X+p[0],Z+p[1],.05)));if(ok(x,z))return[x,z];for(let q=.4;q<=max;q+=.4)for(let i=0;i<20;i++){const a=i*.31416,X=x+Math.sin(a)*q,Z=z+Math.cos(a)*q;if(!presCestu(x,z,X,Z)&&ok(X,Z,true))return[X,Z]}return null}
 const BODY={ker:[.5,2],lampa:[.2,1],kriz:[.5,1],snehulak:[.4,1],popelnice:[.3,1]},VELKE=['stani','drevo','kvadr','valec','lavicka','kaplicka','model'];
 function uklidObj(L){const st=[],posun=new Map();   /* přístřešky první: co je pod nimi, jde s nimi */
-  const roz=o=>[+objOpt(o,'w')||(o.k==='stani'?3.4:1),+objOpt(o,'d')||(o.k==='stani'?5.6:o.k==='drevo'?.9:+objOpt(o,'w')||1)];
+  const roz=o=>o.k==='lavicka'?[2.3,1.3]:[+objOpt(o,'w')||(o.k==='stani'?3.4:1),+objOpt(o,'d')||(o.k==='stani'?5.6:o.k==='drevo'?.9:+objOpt(o,'w')||1)];
   for(const o of L)if(o.k==='stani'&&MOJE(o)){const[w,d]=roz(o),q=volnyObj(+o.x,+o.z,w,d,(+o.rot||0)*Math.PI/180,1,11)||volnyObj(+o.x,+o.z,w,d,(+o.rot||0)*Math.PI/180,0,7);st.push([o,w,d,q]);posun.set(o,q)}
   const out=[];for(const o of L){if(o.p||!MOJE(o)){out.push(o);continue}const x=+o.x,z=+o.z;let q=[x,z];
     if(o.k==='stani')q=posun.get(o);
     else if(o.k==='strom_j'||o.k==='strom_l')q=volnyStrom(x,z,+objOpt(o,'h')||6);
     else if(BODY[o.k]){const[a,t]=BODY[o.k];q=volnyBod(x,z,a,t,4)}
     else if(VELKE.includes(o.k)){const S=st.find(([s,w,d])=>{const a=(+s.rot||0)*Math.PI/180,dx=x-s.x,dz=z-s.z,u=dx*Math.cos(a)-dz*Math.sin(a),v=dx*Math.sin(a)+dz*Math.cos(a);return Math.abs(u)<w/2+.2&&Math.abs(v)<d/2+.2});
-      if(S)q=S[3]&&[x+S[3][0]-S[0].x,z+S[3][1]-S[0].z];else{const[w,d]=roz(o);q=volnyObj(x,z,w,d,(+o.rot||0)*Math.PI/180,1,6)}}
+      if(S)q=S[3]&&[x+S[3][0]-S[0].x,z+S[3][1]-S[0].z];else{const[w,d]=roz(o);q=volnyObj(x,z,w,d,(+o.rot||0)*Math.PI/180,o.k==='lavicka'||o.k==='drevo'?2:1,6)}}
     if(q)out.push(q[0]===x&&q[1]===z?o:{...o,x:q[0],z:q[1]})}
   return out}
 /* na kterou stranu se otevírá branka: do dvora, nikdy do cesty (0 = křídlo by zasahovalo na obě strany → nekreslí se) */
@@ -1202,6 +1229,6 @@ function buildLamps(){scene.remove(lampGroup);disposeG(lampGroup);lampGroup=new 
 const osmFences=()=>OSMFENCES.filter(f=>!UPR.fd.includes(f.id));
 
 /* ===================== SESTAVENÍ SVĚTA ===================== */
-function buildWorld(){CG4=null;buildRoads();makeB();buildHouses(SELB&&B.find(b=>b.id===SELB.id));buildPaths();buildTrees();buildLamps();buildObjects();buildCollision()}
+function buildWorld(){CG4=null;buildRoads();makeB();buildHouses(SELB&&B.find(b=>b.id===SELB.id));buildTrees();buildLamps();buildObjects();if(!GFX.editor)chodniky();buildPaths();buildCollision()}
 M.trees=M.trees.concat(PAM.stromy());
 if(JZ)buildRoads();else{buildWorld();for(const s of[PAM.skaly(),PAM.areal()])if(s)scene.add(s)}
