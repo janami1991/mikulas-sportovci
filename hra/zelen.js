@@ -25,7 +25,7 @@ let TEX=null;const tex=()=>{if(TEX)return TEX;const mk=(bg,F)=>{const c=document
   TEX=new T3.DataTexture(d,S,S,T3.RGBAFormat);TEX.generateMipmaps=true;TEX.minFilter=T3.LinearMipmapLinearFilter;TEX.magFilter=T3.LinearFilter;TEX.anisotropy=q2?4:2;TEX.needsUpdate=true;return TEX};
 /* ---------- materiál: listy se nasvítí podle koruny (ne podle natočení kartičky), v dálce se neztrácejí ---------- */
 const MZ=new T3.MeshLambertMaterial({vertexColors:true,side:T3.DoubleSide,alphaTest:.5});MZ.map=tex();MZ.extensions={derivatives:true};
-MZ.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace(/gl_FrontFacing/g,'true').replace('#include <alphatest_fragment>',`{vec2 q=vUv*${S}.;float m=.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q))));diffuseColor.a*=1.+max(0.,m)*.34;}\n#include <alphatest_fragment>`)};
+MZ.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace(/gl_FrontFacing/g,'true').replace('#include <alphatest_fragment>',`{vec2 q=vUv*${S}.;float m=.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q))));vec2 dx=dFdx(q),dy=dFdy(q);diffuseColor.a*=(1.+max(0.,m)*.34)*(vUv.x<.045&&vUv.y<.045?1.:smoothstep(.16,.42,abs(dx.x*dy.y-dx.y*dy.x)/max(1e-6,max(dot(dx,dx),dot(dy,dy)))));}\n#include <alphatest_fragment>`)};
 G.mat.z=MZ;const DZ=G.depZ=new T3.MeshDepthMaterial({depthPacking:T3.RGBADepthPacking,map:tex(),alphaTest:.45});
 /* ---------- stavebnice: L = {p,n,c,u} ---------- */
 G.Zel=()=>({p:[],n:[],c:[],u:[]});

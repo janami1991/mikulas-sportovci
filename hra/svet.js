@@ -521,7 +521,7 @@ function doorOf(b){const dv=b.ov&&b.ov.dv;let e,t;
 let CHP=null;
 function chodPlot(x,z){if(!CHP){CHP=new Map();for(const o of OBJEFF||[]){if(!o.p||o.k!=='plot')continue;for(let i=1;i<o.p.length;i++){const a=o.p[i-1],b=o.p[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(l/.6);for(let k=0;k<=n;k++){const q=[a[0]+(b[0]-a[0])*k/(n||1),a[1]+(b[1]-a[1])*k/(n||1)],c=Math.floor(q[0]/4)+','+Math.floor(q[1]/4);if(!CHP.has(c))CHP.set(c,[]);CHP.get(c).push(q)}}}}
   let m=9;const i=Math.floor(x/4),j=Math.floor(z/4);for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)for(const q of CHP.get((i+a)+','+(j+b))||[])m=Math.min(m,Math.hypot(q[0]-x,q[1]-z));return m}
-function chodPosun(x,z,ux,uz,w){let bd=0,b=null;for(const s of RDG.get(Math.floor(x/RDC)+','+Math.floor(z/RDC))||[]){if(FOOT.includes(s.r.t)||s.r.t==='track'||s.bg||Math.abs(s.ux*ux+s.uz*uz)<.8)continue;const t=(x-s.ax)*s.ux+(z-s.az)*s.uz;if(t<-1||t>s.l+1)continue;const v=(x-s.ax)*-s.uz+(z-s.az)*s.ux,W=Math.max(1.6,s.r.w||3)/2,k=W+w/2+.35-Math.abs(v);if(Math.abs(v)<W*.45)return[0,0];if(k>-1.4&&k<4&&(b?k>bd:Math.abs(k)>.12)){bd=k;const g=Math.sign(v);b=[-s.uz*g,s.ux*g]}}
+function chodPosun(x,z,ux,uz,w){let bd=0,b=null;for(const s of RDG.get(Math.floor(x/RDC)+','+Math.floor(z/RDC))||[]){if(FOOT.includes(s.r.t)||s.r.t==='track'||s.bg||Math.abs(s.ux*ux+s.uz*uz)<.8)continue;const t=(x-s.ax)*s.ux+(z-s.az)*s.uz;if(t<-1||t>s.l+1)continue;const v=(x-s.ax)*-s.uz+(z-s.az)*s.ux,W=Math.max(1.6,s.r.w||3)/2,k=W+w/2+.12-Math.abs(v);if(Math.abs(v)<W*.45)return[0,0];if(k>-2.4&&k<4&&(b?k>bd:Math.abs(k)>.12)){bd=k;const g=Math.sign(v);b=[-s.uz*g,s.ux*g]}}
   if(!b)return[0,0];if(bd<0)return[b[0]*bd,b[1]*bd];for(let k=bd;k>.15;k-=.15){const X=x+b[0]*k,Z=z+b[1]*k;if(!insideAny(X,Z,w/2+.1)&&chodPlot(X,Z)>w/2)return[b[0]*k,b[1]*k]}return[0,0]}
 function chodVid(r){const w=Math.max(1.5,r.w||2),S=[];for(let i=1;i<r.p.length;i++){const a=r.p[i-1],b=r.p[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<.05)continue;const n=Math.max(1,Math.ceil(l/2.5)),ux=(b[0]-a[0])/l,uz=(b[1]-a[1])/l;for(let k=i>1?1:0;k<=n;k++)S.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n,...chodPosun(a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n,ux,uz,w),k===n])}
   if(!S.some(q=>q[2]||q[3]))return r.p;
@@ -1009,6 +1009,9 @@ function fenceMesh(o,gb,glass){const p=o.p,st=o.st||'latky',h=+objOpt(o,'h')-0,c
       for(let j=0;j<n;j++){const q=lat((j+.5)/n,.086),r=hash(Math.round((q[0]*31+q[2]*17)*10)),c=col.clone().multiplyScalar(.9+r*.18),t=h*.97+(r-.5)*.02,w=.043,d=.011,P=(u,v,yy)=>[q[0]+ux*u+uz*v,q[1]+yy,q[2]+uz*u-ux*v];
         for(const e of[1,-1]){gbQuad(gb,P(-w,e*d,.05),P(w,e*d,.05),P(w,e*d,t-.05),P(-w,e*d,t-.05),c);gbTri(gb,P(-w,e*d,t-.05),P(w,e*d,t-.05),P(0,e*d,t),c);gbQuad(gb,P(e*w,-d,.05),P(e*w,d,.05),P(e*w,d,t-.05),P(e*w,-d,t-.05),c)}
         gbQuad(gb,P(-w,d,t-.05),P(0,d,t),P(0,-d,t),P(-w,-d,t-.05),zimni?snow:c);gbQuad(gb,P(w,d,t-.05),P(0,d,t),P(0,-d,t),P(w,-d,t-.05),zimni?snow:c)}}}}
+/* řada nízkých jehličnanů u sebe = túje (sloupky z listí), ne smrky */
+let TUJ=null;function jeTuje(o,h){if(h>7.2||!MOJE(o))return false;if(!TUJ||TUJ.o!==OBJEFF){TUJ={o:OBJEFF,m:new Map()};for(const q of OBJEFF||UPR.o)if(q.k==='strom_j'&&MOJE(q)&&(+objOpt(q,'h')||9)<=7.2){const k=Math.floor(q.x/3)+','+Math.floor(q.z/3);if(!TUJ.m.has(k))TUJ.m.set(k,[]);TUJ.m.get(k).push(q)}}
+  const i=Math.floor(o.x/3),j=Math.floor(o.z/3);for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)for(const q of TUJ.m.get((i+a)+','+(j+b))||[])if(q.id!==o.id&&Math.hypot(q.x-o.x,q.z-o.z)<2.3)return true;return false}
 const treeGeos=()=>TREEGEO||(TREEGEO=GFX.stromy());
 /* odstín samostatného stromu se zapíše do barev */
 function zelOds(m,x,z,kind){const c=GFX.odstin(new THREE.Color(),hash(Math.round(x*31+z*17)),kind),A=m.geometry.attributes.color;for(let i=0;i<A.count;i++)A.setXYZ(i,A.getX(i)*c.r,A.getY(i)*c.g,A.getZ(i)*c.b)}
@@ -1023,6 +1026,7 @@ function objMesh(o){const g=new THREE.Group(),gb=GB(),glass={p:[]},glz=[],k=o.k,
   const L=GB();   /* místní souřadnice, celé se pak posune a otočí */
   if(k==='kvadr'){gbPrim(L,'box',0,h/2,0,w,h,d,0,0,c);gbPrim(L,'box',0,h+.04,0,w+.04,.08,d+.04,0,0,SN(c))}
   else if(k==='valec'){gbPrim(L,'cyl',0,h/2,0,w,h,w,0,0,c);gbPrim(L,'cyl',0,h+.04,0,w+.03,.08,w+.03,0,0,SN(c))}
+  else if(k==='strom_j'&&jeTuje(o,h)){const Z=GFX.Zel(),q=hash(Math.round(x*31+z*17)),w=Math.min(.85,h*.2);GFX.sloup(Z,0,-.05,0,h,v=>w*Math.min(1,.55+v*2.4)*(1-v*v*.82),[[0x4a6b38,0x3f5f31,0x567a42],[0x5a7540,0x4c6638,0x68844a]][q<.7?0:1],q);g.add(GFX.zelMesh(Z))}
   else if(k==='strom_j'){const q=h/7.6;const m=new THREE.Mesh(treeGeos()[0][0].clone(),GFX.mat.z);m.customDepthMaterial=GFX.depZ;zelOds(m,x,z,0);m.scale.set(q,q,q);g.add(m)}
   else if(k==='strom_l'){const m=new THREE.Mesh(treeGeos()[GFX.druh(h)][0].clone(),GFX.mat.z);m.customDepthMaterial=GFX.depZ;zelOds(m,x,z,1);const q=h/4.6;m.scale.set(q,q,q);g.add(m)}
   else if(k==='ker'){const Z=GFX.Zel(),q=hash(Math.round(x*31+z*17));GFX.ker(Z,0,0,0,1.25*s,q,o.c&&o.c!==OBJ_KINDS.ker.c?[o.c]:null,.95*s*(.85+q*.35));g.add(GFX.zelMesh(Z))}
