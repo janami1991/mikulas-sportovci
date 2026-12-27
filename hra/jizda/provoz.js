@@ -49,9 +49,12 @@ const MAXV={primary:15.5,secondary:14,tertiary:13,residential:8.8,unclassified:9
 function noveAuto(P){const L=okoli(SA,P.x,P.z,0,420).filter(e=>e.ok&&e.L>12);if(!L.length)return;for(let k=0;k<12;k++){let e=pick(L);if(e.t!=='primary'&&Math.random()<.45)e=pick(L);const s=rn(0,e.L),d=Math.random()<.5?1:-1,p=bod(e,s,d),r=Math.hypot(p[0]-P.x,p[1]-P.z);if(r<150||r>400)continue;if(r<260&&videt(p[0],p[1]))continue;if(VOZY.some(v=>Math.hypot(v.x-p[0],v.z-p[1])<16)||insideAny(p[0],p[1],1))continue;
     const hl=e.t==='primary',q=Math.random(),dr=hl&&q<.1?'autobus':hl&&q<.24?'nakladak':q<.34?'dodavka':'auto';const v=new Vuz(dr,O.model(dr,dr==='autobus'?pick([0x9a2a22,0x2a5a8a,0x3f7a4a]):dr==='nakladak'?pick([0x2a4a7a,0xb8b8b4,0x8a2a22]):pick(BAR)),p[0],p[1],Math.atan2(p[2],p[3]),{npc:true});v.ai={e,s,d,v0:rn(.85,1.12),f:[],t:0};v.spi=false;v.ridic='npc';v.v=6;O.auta.push(v);return}}
 const FR=new THREE.Frustum(),PM=new THREE.Matrix4(),VT=new THREE.Vector3();const videt=(x,z)=>FR.containsPoint(VT.set(x,SVET.gz(x,z)+1,z));
-O.zrus=v=>{const i=VOZY.indexOf(v);if(i>=0)VOZY.splice(i,1);const j=O.auta.indexOf(v);if(j>=0)O.auta.splice(j,1);scene.remove(v.mesh)};
+O.zrus=v=>{NEHODY.uklid(v);const i=VOZY.indexOf(v);if(i>=0)VOZY.splice(i,1);const j=O.auta.indexOf(v);if(j>=0)O.auta.splice(j,1);scene.remove(v.mesh)};
 /* řidič vystoupí, auto dostane hráč */
-O.pujc=v=>{const j=O.auta.indexOf(v);if(j>=0)O.auta.splice(j,1);v.npc=false;v.ai=null;v.ridic=null;v.vx=Math.sin(v.face)*v.v;v.vz=Math.cos(v.face)*v.v;const s=Math.sin(v.face),c=Math.cos(v.face);clovek(pick(['m','z']),v.x+c*(v.d.W/2+.8),v.z-s*(v.d.W/2+.8),null)};
+O.pujc=v=>{v.havar=0;const j=O.auta.indexOf(v);if(j>=0)O.auta.splice(j,1);v.npc=false;v.ai=null;v.ridic=null;v.vx=Math.sin(v.face)*v.v;v.vz=Math.cos(v.face)*v.v;const s=Math.sin(v.face),c=Math.cos(v.face);clovek(pick(['m','z']),v.x+c*(v.d.W/2+.8),v.z-s*(v.d.W/2+.8),null)};
+/* po ráně: řidič dupne na brzdu; po ťuknutí se za chvíli rozjede dál, bouračka zůstane stát */
+function havarie(v,dt){v.havar+=dt;v.ovl.g=0;v.ovl.s=0;v.ovl.b=v.havar>.25?1:0;let r=dt;while(r>1e-5){const s=Math.min(r,.02);r-=s;v.fyz(s)}v.ai.stoji=(v.ai.stoji||0)+dt*.5;
+  const k=v.sk?v.sk.c:0;if(k<.32&&Math.abs(v.v)<.2&&v.havar>3.5){const p=at(v.ai.e,clamp(v.ai.s,0,v.ai.e.L),v.ai.d);if(Math.cos(Math.atan2(p[2],p[3])-v.face)>.55&&Math.hypot(p[0]-v.x,p[1]-v.z)<9){v.havar=0;v.ovl.b=0;v.v=0;v.spin=0;v.ai.stoji=0}}}
 function jedAuto(v,dt,P){const A=v.ai,d=v.d;let e=A.e;
   /* cíl na trase před autem */const look=clamp(Math.abs(v.v)*.75+d.L*.8+1.5,4,16);if(A.nx===undefined)A.nx=dalsi(e,A.d,true);let ts=A.s+look,p;if(ts<=e.L||!A.nx)p=bod(e,ts,A.d);else p=bod(A.nx[0],Math.min(A.nx[0].L,ts-e.L),A.nx[1]);
   const s=Math.sin(v.face),c=Math.cos(v.face),dx=p[0]-v.x,dz=p[1]-v.z,df=dx*s+dz*c,dr=-dx*c+dz*s,ld=Math.hypot(df,dr)||1,st=clamp(Math.atan2(2*d.L*dr/ld,ld),-d.st,d.st);v.st+=clamp(st-v.st,-dt*2.2,dt*2.2);
@@ -107,12 +110,12 @@ const VL=(()=>{const S=M.rail.map(r=>r.p);const P=dpChain(S);if(!P)return null;P
 const va=(P,s)=>{const f=clamp(s/2,0,P.n-1.001),i=Math.floor(f),u=f-i;return[P.x[i]+(P.x[i+1]-P.x[i])*u,P.h[i]+(P.h[i+1]-P.h[i])*u,P.z[i]+(P.z[i+1]-P.z[i])*u]};
 function vlak(dt,P){if(!VL)return;if(VL.s<0){VL.t-=dt;if(VL.t<0){VL.s=0;VL.dir=-VL.dir;for(const g of VL.m)g.visible=true}return}VL.s+=22*dt;const L=VL.P.L;if(VL.s>L+70){VL.s=-1;VL.t=rn(60,140);for(const g of VL.m)g.visible=false;return}
   VL.m.forEach((g,i)=>{const s=VL.s-VL.D[i],q=k=>va(VL.P,VL.dir>0?k:L-k),a=q(s+4.6),b=q(s-4.6),c=q(s);g.visible=s>6&&s<L-6;if(!g.visible)return;g.position.set(c[0],(a[1]+b[1])/2,c[2]);g.rotation.set(-Math.atan2(a[1]-b[1],9.2),Math.atan2(a[0]-b[0],a[2]-b[2]),0,'YXZ');for(const w of g.userData.wheels||[])w.rotation.x+=22*dt/.5;
-    /* co stojí na kolejích, vlak odhodí */for(const v of VOZY){const ax=v.x-c[0],az=v.z-c[2];if(Math.abs(ax)+Math.abs(az)>16||Math.abs(v.y-g.position.y)>2.6)continue;const S=Math.sin(g.rotation.y),C=Math.cos(g.rotation.y),f=ax*S+az*C,l=-ax*C+az*S;if(Math.abs(f)<7.8&&Math.abs(l)<1.5+v.d.W/2){const k=l<0?-1:1;v.x+=-C*k*.3;v.z+=S*k*.3;v.vx=S*12-C*k*9;v.vz=C*12+S*k*9;v.spi=false;v.vy=2;v.bum=9}}})}
+    /* co stojí na kolejích, vlak odhodí */for(const v of VOZY){const ax=v.x-c[0],az=v.z-c[2];if(Math.abs(ax)+Math.abs(az)>16||Math.abs(v.y-g.position.y)>2.6)continue;const S=Math.sin(g.rotation.y),C=Math.cos(g.rotation.y),f=ax*S+az*C,l=-ax*C+az*S;if(Math.abs(f)<7.8&&Math.abs(l)<1.5+v.d.W/2){const k=l<0?-1:1;v.x+=-C*k*.3;v.z+=S*k*.3;v.vx=S*12-C*k*9;v.vz=C*12+S*k*9;v.spi=false;v.vy=2;v.bum=9;if(v.npc)v.havar=v.havar||.01;NEHODY.zasah(v,v.x+C*k*v.d.W/2,v.z-S*k*v.d.W/2,-C*k,S*k,15,'zed')}}})}
 /* ---------- každý snímek ---------- */
 let t1=0,t2=0;
 O.upd=(dt,P)=>{PM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);FR.setFromProjectionMatrix(PM);const vys=P.vuz&&P.vuz.druh==='letadlo'&&!P.vuz.zem?.6:1;
   t1-=dt;if(t1<0){t1=.35;if(O.auta.length<N_AUT)noveAuto(P)}t2-=dt;if(t2<0&&vys===1){t2=.4;if(O.lide.length<N_LID)novyClovek(P)}
-  for(const v of O.auta.slice()){const r=Math.hypot(v.x-P.x,v.z-P.z);if(r>480||v.ai.konec&&(r>90&&!videt(v.x,v.z)||r>200)||v.ai.stoji>25&&!videt(v.x,v.z)){O.zrus(v);continue}if(!v.ai.konec)jedAuto(v,dt,P);v.mesh.visible=r<430}
+  for(const v of O.auta.slice()){const r=Math.hypot(v.x-P.x,v.z-P.z);if(r>480||v.ai.konec&&(r>90&&!videt(v.x,v.z)||r>200)||v.ai.stoji>25&&!videt(v.x,v.z)){O.zrus(v);continue}if(v.havar)havarie(v,dt);else if(!v.ai.konec)jedAuto(v,dt,P);v.mesh.visible=r<430}
   for(const q of O.lide.slice()){const r=Math.hypot(q.x-P.x,q.z-P.z);if(r>200){smaz(q);continue}jdi(q,dt,P);const vi=r<(Q===2?150:100);q.mesh.visible=vi;if(q.vec)q.vec.visible=vi}
   O.bubliny=O.bubliny.filter(b=>b.q.bub>0&&O.lide.includes(b.q));for(const q of O.lide)if(q.bub<=0)q.bub=0;vlak(dt,P)};
 O.napln=P=>{for(let i=0;i<N_LID*.7;i++)novyClovek(P,true);for(let i=0;i<8;i++)noveAuto(P)};

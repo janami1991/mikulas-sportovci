@@ -132,7 +132,7 @@ body[data-v=letadlo] #lakc{width:calc(var(--m)*5 + 34px);bottom:calc(var(--d) + 
 <script src="three.min.js"></script>
 <script type="module">
 /* stejná VERZE jako v index.html a editor.html; při každém nahrání změnit */
-const VERZE='20261227-1700';window.VERZE=VERZE;
+const VERZE='20261227-1900';window.VERZE=VERZE;
 const load=s=>new Promise((ok,ko)=>{const e=document.createElement('script');e.src=s+'?v='+VERZE;e.onload=ok;e.onerror=ko;document.body.appendChild(e)});
 const $=i=>document.getElementById(i),st=(t,p)=>{$('nacT').textContent=t;$('nacB').style.width=p+'%';return new Promise(r=>setTimeout(r,20))};
 let ob=new URLSearchParams(location.search).get('obdobi');if(!ob)try{ob=localStorage.getItem('jizda-obdobi')}catch(e){}ob=ob==='zima'?'zima':'leto';window.JIZDA={zima:ob==='zima'};
@@ -142,8 +142,8 @@ await st('Načítám mapu…',4);await load('jizda/lidecko.js');window.STRANY_MA
 await load('strany.js');for(const s of SID){await load(s+'.js');STRANY_MAPY[s]=window.MAPA;await st('Načítám mapu…',6+SID.indexOf(s)*3)}
 /* úpravy z editoru */
 try{const db=await import('../db.js');if(db.configured)await Promise.race([Promise.all(SID.map(async s=>{const m=await db.loadMapa(s).catch(()=>null);if(m&&m.json)DB_UPR[s]=JSON.parse(m.json)})),new Promise(r=>setTimeout(r,9000))])}catch(e){console.warn('Úpravy mapy z databáze se nenačetly',e)}
-await st('Skládám strany dohromady…',36);await load('grafika.js');if(ob==='leto')await load('jizda/leto.js');await load('modely.js');await load('jizda/strom.js');await load('zelen.js');await load('domy.js');await load('opravy.js');await load('jizda/spoj.js');
-await st('Stavím krajinu a cesty…',46);await load('pamatky.js');await load('areal.js');await load('ulice.js');await load('okoli.js');await load('svet.js');await st('Stavím domy a lesy…',66);await load('jizda/teren.js');await st('Připravuji vozidla…',86);await load('jizda/vozidla.js');await load('jizda/fyzika.js');await load('jizda/provoz.js');await load('jizda/jizda.js');
+await st('Skládám strany dohromady…',36);await load('grafika.js');if(ob==='leto')await load('jizda/leto.js');await load('modely.js');await load('auta_data.js');await load('auta.js');await load('jizda/strom.js');await load('zelen.js');await load('domy.js');await load('opravy.js');await load('jizda/spoj.js');
+await st('Stavím krajinu a cesty…',46);await load('pamatky.js');await load('areal.js');await load('ulice.js');await load('okoli.js');await load('svet.js');await st('Stavím domy a lesy…',66);await load('jizda/teren.js');await st('Připravuji vozidla…',86);await load('jizda/vozidla.js');await load('jizda/nehody.js');await load('jizda/fyzika.js');await load('jizda/provoz.js');await load('jizda/jizda.js');
 await st('',100);
 }catch(e){console.error(e);$('nacT').textContent='Hru se nepodařilo načíst. Zkus stránku obnovit.';throw e}
 JZH.pred();$('nac').classList.add('hide');$('menu').classList.remove('hide');

@@ -245,22 +245,23 @@ function edgeOf(b,i){const P=b.p,n=P.length,j=(i-1+n)%n,ax=P[j][0],az=P[j][1],bx
 /* ===================== KOLIZE: zdi, ploty, zábradlí, objekty ===================== */
 const WALLG=new Map(),WC=8;let CIRC=new Map();
 /* s = [ax,az,bx,bz,tloušťka,výška plotu (0 = nejde přelézt),branka] */
-function addWallSeg(ax,az,bx,bz,t,h,gate){const s=[ax,az,bx,bz,t||.1,h||0,gate?1:0];
+let KOL_O=null,PO_K=0;   /* KOL_O = objekt, ke kterému překážka patří; PO_K = druh poslední překážky (1 zeď, dům, plot; 2 sloup, strom) */
+function addWallSeg(ax,az,bx,bz,t,h,gate){const s=[ax,az,bx,bz,t||.1,h||0,gate?1:0];s.o=KOL_O;
   for(let gx=Math.floor((Math.min(ax,bx)-1)/WC);gx<=Math.floor((Math.max(ax,bx)+1)/WC);gx++)for(let gz=Math.floor((Math.min(az,bz)-1)/WC);gz<=Math.floor((Math.max(az,bz)+1)/WC);gz++){
-    const k=gx+','+gz;if(!WALLG.has(k))WALLG.set(k,[]);WALLG.get(k).push(s)}}
-function addCirc(x,z,r){const k=Math.floor(x/WC)+','+Math.floor(z/WC);if(!CIRC.has(k))CIRC.set(k,[]);CIRC.get(k).push([x,z,r])}
+    const k=gx+','+gz;if(!WALLG.has(k))WALLG.set(k,[]);WALLG.get(k).push(s)}return s}
+function addCirc(x,z,r){const k=Math.floor(x/WC)+','+Math.floor(z/WC);if(!CIRC.has(k))CIRC.set(k,[]);const c=[x,z,r];c.o=KOL_O;CIRC.get(k).push(c)}
 let PO_F=null,PO_GATE=false;   /* PO_F = plot, o který se postava naposledy zarazila; PO_GATE = branky propustí (postavy počítače je otevřou) */
-function pushOut(pos,r){PO_F=null;
+function pushOut(pos,r){PO_F=null;PO_K=0;
   for(let it=0;it<2;it++)for(const b of near(pos.x,pos.z)){
     if(pos.x<b.x0-r||pos.x>b.x1+r||pos.z<b.z0-r||pos.z>b.z1+r)continue;
-    const q=distToBuilding(b,pos.x,pos.z);
+    const q=distToBuilding(b,pos.x,pos.z);if(q.inside||q.d<r)PO_K=1;
     if(q.inside){const dx=q.cp[0]-pos.x,dz=q.cp[1]-pos.z,l=Math.hypot(dx,dz)||1;pos.x=q.cp[0]+dx/l*r;pos.z=q.cp[1]+dz/l*r}
     else if(q.d<r){const dx=pos.x-q.cp[0],dz=pos.z-q.cp[1],l=q.d||1;pos.x=q.cp[0]+dx/l*r;pos.z=q.cp[1]+dz/l*r}}
   const gx=Math.floor(pos.x/WC),gz=Math.floor(pos.z/WC);
   for(let a=-1;a<=1;a++)for(let c=-1;c<=1;c++){const k=(gx+a)+','+(gz+c);
     const wl=WALLG.get(k);if(wl)for(const s of wl){if(PO_GATE&&s[6])continue;const q=closestOnSeg(pos.x,pos.z,s[0],s[1],s[2],s[3]);let dx=pos.x-q[0],dz=pos.z-q[1];const d=Math.hypot(dx,dz),m=r+s[4];
-      if(d<m){if(d<1e-4){const l=Math.hypot(s[2]-s[0],s[3]-s[1])||1;dx=-(s[3]-s[1])/l;dz=(s[2]-s[0])/l}else{dx/=d;dz/=d}pos.x=q[0]+dx*m;pos.z=q[1]+dz*m;if(s[5])PO_F=s}}
-    const cl=CIRC.get(k);if(cl)for(const o of cl){const dx=pos.x-o[0],dz=pos.z-o[1],d=Math.hypot(dx,dz),m=r+o[2];if(d<m&&d>1e-4){pos.x=o[0]+dx/d*m;pos.z=o[1]+dz/d*m}}}
+      if(d<m){PO_K=1;if(d<1e-4){const l=Math.hypot(s[2]-s[0],s[3]-s[1])||1;dx=-(s[3]-s[1])/l;dz=(s[2]-s[0])/l}else{dx/=d;dz/=d}pos.x=q[0]+dx*m;pos.z=q[1]+dz*m;if(s[5])PO_F=s}}
+    const cl=CIRC.get(k);if(cl)for(const o of cl){const dx=pos.x-o[0],dz=pos.z-o[1],d=Math.hypot(dx,dz),m=r+o[2];if(d<m&&d>1e-4){PO_K=2;pos.x=o[0]+dx/d*m;pos.z=o[1]+dz/d*m}}}
   treeBlock(pos,r);
   const bx=M.box;pos.x=clamp(pos.x,bx[0]+2,bx[2]-2);pos.z=clamp(pos.z,bx[1]+2,bx[3]-2);
 }
@@ -941,7 +942,7 @@ function treeLod(p){const L=treeGroup.userData.lod;if(!L)return;const D=GFX.q===
 if(groundMesh)groundMesh.onBeforeRender=(r,s,c)=>{const t=performance.now();if(t-lodT>300){lodT=t;treeLod(c.position)}};
 function treeBlock(pos,r){const gx=Math.floor(pos.x/8),gz=Math.floor(pos.z/8);
   for(let a=-1;a<=1;a++)for(let c=-1;c<=1;c++){const l=TREEGRID.get((gx+a)+','+(gz+c));if(!l)continue;
-    for(const t of l){const dx=pos.x-t[0],dz=pos.z-t[1],d=Math.hypot(dx,dz),m=r+.35;if(d<m&&d>1e-4){pos.x=t[0]+dx/d*m;pos.z=t[1]+dz/d*m}}}}
+    for(const t of l){const dx=pos.x-t[0],dz=pos.z-t[1],d=Math.hypot(dx,dz),m=r+.35;if(d<m&&d>1e-4){PO_K=2;pos.x=t[0]+dx/d*m;pos.z=t[1]+dz/d*m}}}}
 
 /* ===================== AUTO (kombi, bez značky) ===================== */
 const CAR_COL=[0xeceded,0xeceded,0xb4b8bb,0xb4b8bb,0x767b80,0x54585d,0x3a3e43,0x17191b,0x17191b,0x1c2f52,0x3a5f86,0x8e1b1f,0xb3231f,0x5e2a22,0x2e4a38,0xa89f8c];
@@ -1156,7 +1157,7 @@ function buildObjects(){scene.remove(objGroup);disposeG(objGroup);objGroup=new T
 function updateObject(o){const old=objMeshes.get(o.id);if(old){objGroup.remove(old);disposeG(old)}if(UPR.o.includes(o)){const m=objMesh(o);objGroup.add(m);objMeshes.set(o.id,m)}else objMeshes.delete(o.id)}
 function buildCollision(){WALLG.clear();CIRC=new Map();STG.clear();const HP=[];for(const b of B){const p=housePath(b);if(p)for(let i=1;i<p.p.length;i++)HP.push([p.p[i-1],p.p[i]])}
   for(const s of TUNW)addWallSeg(s[0],s[1],s[2],s[3],.1,0);
-  for(const s of BRIDGEWALLS)if(!HP.some(([a,b])=>{const mx=(s[0]+s[2])/2,mz=(s[1]+s[3])/2,q=closestOnSeg(mx,mz,a[0],a[1],b[0],b[1]);return Math.hypot(q[0]-mx,q[1]-mz)<1.4}))addWallSeg(s[0],s[1],s[2],s[3],.15);for(const o of GFX.editor||!OBJEFF?osmFences().concat(UPR.o):OBJEFF)objCollide(o);PAM.kolize()}
+  for(const s of BRIDGEWALLS)if(!HP.some(([a,b])=>{const mx=(s[0]+s[2])/2,mz=(s[1]+s[3])/2,q=closestOnSeg(mx,mz,a[0],a[1],b[0],b[1]);return Math.hypot(q[0]-mx,q[1]-mz)<1.4}))addWallSeg(s[0],s[1],s[2],s[3],.15);for(const o of GFX.editor||!OBJEFF?osmFences().concat(UPR.o):OBJEFF){KOL_O=o;objCollide(o)}KOL_O=null;PAM.kolize()}
 
 /* ===================== ZÁBRADLÍ, BALKONY, SCHODY, LETNÍ STÁNÍ ===================== */
 const ZAB={nerez:'Nerez (vodorovné tyče)',tyc:'Kovové tyčky',latky:'Dřevěné laťky',plne:'Plné',sklo:'Sklo'};
