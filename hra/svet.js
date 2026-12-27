@@ -26,6 +26,7 @@ for(const n of (window.DOMY_NOVE||{})[window.STRANA]||[])if(!M.b.some(b=>b.id===
 for(const[id,d]of Object.entries((window.DOMY||{})[window.STRANA]||{}))if(!(UPR.t>=d.t))UPR.b[id]=Object.assign({},UPR.b[id],JSON.parse(JSON.stringify(d.ov)));
 /* objekty k domům podle fotek (schody, ploty, přístřešky) – stejné pravidlo; pevné id, aby se po uložení v editoru nezdvojily */
 {const D=(window.DOMY_OBJ||{})[window.STRANA];if(D&&!(UPR.t>=D.t))for(const o of D.o)if(!UPR.o.some(q=>q.id===o.id))UPR.o.push(JSON.parse(JSON.stringify(o)))}
+PAM.domy(UPR);   /* opravy vzhledu domů podle panoramatu (okoli.js) */
 /* opravy umístění (opravy.js, MAPA_FIX[strana]): lampy a stromy mimo cesty a chodníky, dotažené ploty, otevřené branky.
    Co si uživatel v editoru sám posunul nebo smazal, se nemění (porovnává se s původní polohou) */
 {const X=(window.MAPA_FIX||{})[window.STRANA];if(X&&!window.__NOFIX){
@@ -376,10 +377,11 @@ const MAT={pave:roadMat('pave',-3),path:roadMat('path',-3),track:roadMat('track'
   vc:phong({vertexColors:true,side:THREE.DoubleSide,specular:0x0b0d12,shininess:12}),mesh:new THREE.MeshLambertMaterial({map:MESHTEX,transparent:true,alphaTest:.03,depthWrite:false,side:THREE.DoubleSide})};
 /* domy: omítka se zrnem a stopami, na střechách řady tašek a sníh (počítá se ve shaderu podle polohy; barvy domů z editoru zůstávají) */
 MAT.house=phong({vertexColors:true,side:THREE.DoubleSide,specular:0x0b0d12,shininess:12});MAT.house.extensions={derivatives:true};
-MAT.house.onBeforeCompile=s=>{s.uniforms.uN={value:GFX.tex('house')};s.uniforms.uS={value:GFX.editor||LETO?0:1};
+MAT.house.onBeforeCompile=s=>{s.uniforms.uN={value:GFX.tex('house')};s.uniforms.uS={value:GFX.editor||LETO?0:1};s.uniforms.uZ={value:JZ?.74:1};
   s.vertexShader='varying vec3 vWP;varying vec3 vWN;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWP=(modelMatrix*vec4(position,1.)).xyz;vWN=mat3(modelMatrix)*normal;');
-  s.fragmentShader='varying vec3 vWP;varying vec3 vWN;uniform sampler2D uN;uniform float uS;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  s.fragmentShader='varying vec3 vWP;varying vec3 vWN;uniform sampler2D uN;uniform float uS;uniform float uZ;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
   {vec3 wn=normalize(vWN);
+   {float lg=dot(diffuseColor.rgb,vec3(.3,.55,.15));diffuseColor.rgb=mix(vec3(lg),diffuseColor.rgb,uZ);}   /* tlumené barvy: denní světlo je jinak dělalo křiklavé */
    if(wn.y>.25){vec2 dh=length(wn.xz)>.05?normalize(wn.xz):vec2(1.,0.);float a=dot(vWP.xz,dh)/max(wn.y,.3)/.33,b=dot(vWP.xz,vec2(-dh.y,dh.x))/.27,pit=smoothstep(.995,.97,wn.y);
      float k=pit*(1.-smoothstep(.22,.6,fwidth(a))),r=fract(a),c=fract(b+.5*floor(a));diffuseColor.rgb*=1.-k*(.34*(1.-smoothstep(0.,.3,r))+.16*(1.-smoothstep(.0,.12,min(c,1.-c))));
      diffuseColor.rgb*=.86+.28*texture2D(uN,vWP.xz*.31).r;
@@ -1078,7 +1080,7 @@ function vzhledPlotu(L){const F=[],V=[];for(const[a,p]of(window.PLOTY_VZHLED||{}
       /* mezery převezmou vzhled nejbližšího známého kusu (do 25 m) */const K0=K.slice();if(!sed)for(let k=0;k<n;k++)if(!K0[k])for(let q=1;q<=50&&!K[k];q++)K[k]=K0[k-q]||K0[k+q]||null;if(sed);else if(K0.some(Boolean))predch=K[n-1];else if(predch)K.fill(predch,0,Math.min(n,50));
       let s0=0;for(let k=1;k<=n;k++)if(k===n||K[k]!==K[s0]){const f=K[s0],P=t=>[a[0]+(b[0]-a[0])*t/n,a[1]+(b[1]-a[1])*t/n];if(!f||f.st!=='nic')out.push({...o,...(f?{st:f.st,c:f.c,h:f.h,pod:f.pod,pc:f.pc,pil:f.pil,roz:f.roz}:{}),id:o.id+'~u'+i+(s0?'_'+s0:''),p:[P(s0),P(k)]});s0=k}}}
   return out}
-function objsEff(){let all=osmFences().concat(UPR.o);if(GFX.editor)return all;all=all.concat(PAM.objekty());CG4=null;all=uklidObj(vzhledPlotu(all));const C=6,GD=new Map(),add=(P,hw,ped)=>{for(let i=1;i<P.length;i++){const s=[P[i-1][0],P[i-1][1],P[i][0],P[i][1],hw,ped],R=hw+.1;for(let gx=Math.floor((Math.min(s[0],s[2])-R)/C);gx<=Math.floor((Math.max(s[0],s[2])+R)/C);gx++)for(let gz=Math.floor((Math.min(s[1],s[3])-R)/C);gz<=Math.floor((Math.max(s[1],s[3])+R)/C);gz++){const k=gx+','+gz;if(!GD.has(k))GD.set(k,[]);GD.get(k).push(s)}}};
+function objsEff(){let all=osmFences().concat(UPR.o);if(GFX.editor)return all;all=all.concat(PAM.objekty());CG4=null;all=uklidObj(vzhledPlotu(PAM.ploty(all)));const C=6,GD=new Map(),add=(P,hw,ped)=>{for(let i=1;i<P.length;i++){const s=[P[i-1][0],P[i-1][1],P[i][0],P[i][1],hw,ped],R=hw+.1;for(let gx=Math.floor((Math.min(s[0],s[2])-R)/C);gx<=Math.floor((Math.max(s[0],s[2])+R)/C);gx++)for(let gz=Math.floor((Math.min(s[1],s[3])-R)/C);gz<=Math.floor((Math.max(s[1],s[3])+R)/C);gz++){const k=gx+','+gz;if(!GD.has(k))GD.set(k,[]);GD.get(k).push(s)}}};
   for(const r of M.r)if(r.t!=='steps')add(r.p,Math.max(.85,(r.w||3)/2-(FOOT.includes(r.t)?.1:.5)),FOOT.includes(r.t));for(const b of B){const p=housePath(b);if(p&&p.p.length>1)add(p.p,.8,true)}
   const UG=new Map();for(const o of all)if(o.k==='plot'&&o.p&&!MOJE(o)&&!o.osm)for(let i=1;i<o.p.length;i++){const s=[o.p[i-1][0],o.p[i-1][1],o.p[i][0],o.p[i][1]],l=Math.hypot(s[2]-s[0],s[3]-s[1]);if(l<.1)continue;s.push((s[2]-s[0])/l,(s[3]-s[1])/l);for(let gx=Math.floor((Math.min(s[0],s[2])-1.6)/C);gx<=Math.floor((Math.max(s[0],s[2])+1.6)/C);gx++)for(let gz=Math.floor((Math.min(s[1],s[3])-1.6)/C);gz<=Math.floor((Math.max(s[1],s[3])+1.6)/C);gz++){const k=gx+','+gz;if(!UG.has(k))UG.set(k,[]);UG.get(k).push(s)}}
   /* v = 2 silnice (nebo souběh s plotem z editoru), 1 pěší cesta */
