@@ -4,7 +4,7 @@
 (()=>{const O=PAM,PI=Math.PI,col=c=>new THREE.Color(c),D=[];
 const OFS={polnak:[-52.88,-1628.7],pila:[-208.88,-1172.1],stred:[105.84,-884.5],hulikac:[387.1,250.57],sever:[93.8,2604.7],racne:[1439.13,-517.5],nadrazi:[0,0],muzikov:[1727.6,1906],vychod:[-1742,323.1]};
 const of=()=>JZ?[0,0]:OFS[STRANA]||null,at=(x,z)=>{const o=of();return[x+o[0],z+o[1]]},uvnitr=(x,z)=>{if(!of())return false;if(JZ)return true;const p=at(x,z),b=M.box;return p[0]>b[0]+4&&p[0]<b[2]-4&&p[1]>b[1]+4&&p[1]<b[3]-4};
-O.okoli=d=>D.push(d);O.okoliVse=k=>vse(k);O.vjezdy=()=>of()?vse('cesty').filter(c=>c[3].every(q=>uvnitr(q[0],q[1]))).map(c=>({w:c[2],p:c[3].map(q=>at(q[0],q[1]))})):[];
+O.okoli=d=>D.push(d);O.okoliVse=k=>vse(k);O.vjezdy=()=>of()?vse('cesty').filter(c=>c[3].every(q=>uvnitr(q[0],q[1]))).map(c=>({w:c[2],p:c[3].map(q=>at(q[0],q[1]))})).concat(typeof AVJ!=='undefined'&&AVJ||[]):[];
 const vse=k=>D.flatMap(d=>d[k]||[]);
 
 /* ---------- ploty: přidané a opravené (oprava: [koncovka id, null = smazat | změny]) ---------- */
@@ -57,6 +57,7 @@ const ar0=O.areal;O.areal=()=>{MAT.pave.polygonOffsetFactor=-5;MAT.pave.polygonO
   for(const[t,x,z,...r]of vse('rost'))if(uvnitr(x,z))R1[t](x,z,...r);
   for(const[t,...r]of vse('veci')){const q=Array.isArray(r[0])?r[0][0]:r;if(uvnitr(q[0],q[1]))V1[t](...r)}
   const by=new Map();for(const[v,c,w,p]of vse('cesty'))if(p.every(q=>uvnitr(q[0],q[1]))){const k=v+'|'+c;if(!by.has(k))by.set(k,[]);by.get(k).push({p:p.map(q=>at(q[0],q[1])),w})}
+  for(const v of vjezdyAuto()){const k=v.t[0]+'|'+v.t[1];if(!by.has(k))by.set(k,[]);by.get(k).push({p:v.p,w:v.w})}
   for(const[k,l]of by){const[v,c]=k.split('|');g.add(roadMesh(l,s=>s.w,v==='asf'?10:v==='beton'?2.5:2,mat(v,+c),2,.07))}
   for(const c of bun.values())for(const[q,m]of[[c.v,MAT.vc],[c.h,MAT.house]])if(q.p.length){const e=gbMesh(q,m);e.castShadow=e.receiveShadow=true;g.add(e);SK.push([c.x,c.z,e])}
   for(const c of bun.values())if(c.l.p.length){const e=GFX.zelMesh(c.l);g.add(e);SK.push([c.x,c.z,e])}
@@ -162,4 +163,11 @@ O.okoli({
  ploty:[['kov','#2a3a9a',1.5,[[285,1818],[294.5,1843.3]],{pod:.45,pc:'#a09a90',pil:'#a39d92',roz:6}],['kov','#7d8288',1.35,[[311.9,1882],[321.9,1910]],{pod:.2,pc:'#8a857c'}],['zed','#a8a498',.9,[[257.2,1628],[257.5,1639]]]],
  oprava:[['kat_332_431~u2_20',{st:'pletivo',c:'#c9a878',h:1.1}],['kat_332_432',{st:'pletivo',c:'#c9a878',h:1.1}]],
  smaz:['foto_strom_2253_2222']});
+/* hlavní od 187 po 376 */
+O.okoli({
+ rost:[['k',136.4,1308.8,3.2,[0x5a2230,0x6a2a38,0x4a1c28]],['k',129.6,1296.6,2.9,[0x6f8a44,0x5f7a3a,0x7f9a52]],['j',133,1302.8,1.3],['j',131.9,1300.9,1.4],['b',151.4,1292.8,3.4],
+  ['s',153.2,1300.2,3.2],['s',153.8,1301.5,3.3],['s',154.4,1302.8,3.1],['s',155,1304.1,3.3],['s',155.6,1305.4,3.2],['s',156.2,1306.7,3.1],['s',156.8,1308,3.3],['s',157.4,1309.3,3.2],
+  ['s',212,1424.6,6.6],['s',213.1,1426.6,6.2],['s',207.8,1415.6,6.4],['s',209,1417.8,6.8],['s',214.4,1429,4.6],['s',223.5,1443.3,8],['s',224.4,1444,7.6],['s',224.1,1445.1,7.8],['s',224.7,1449.6,7.4],['s',225.3,1450.6,7]],
+ ploty:[['kov','#3a322e',1.25,[[204.8,1412.8],[217.2,1440.2]],{pod:.3,pc:'#8a857c'}]],
+ smaz:['foto_strom_814_-3190','foto_strom_1744_-1845','foto_strom_1702_-1791']});
 })();
