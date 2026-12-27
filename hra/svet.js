@@ -930,10 +930,10 @@ function buildTrees(){scene.remove(treeGroup);treeGroup=new THREE.Group();scene.
  const gone=new Set(UPR.st),T=M.trees||[],con=[],dec=[],mv=UPR.tm||{};
  T.forEach((t0,i)=>{if(gone.has(treeKey(t0)))return;const m=mv[treeKey(t0)],t1=Array.isArray(m)?[+m[0],+m[1],t0[2]]:t0,f=stromFix(t1[0],t1[1],t0[2]);if(!f)return;const t=f[0]===t1[0]&&f[1]===t1[1]?t1:[f[0],f[1],t0[2]];((t0[3]===undefined?hashT(i)<.45:!t0[3])?con:dec).push([t,i,t0]);const k=Math.floor(t[0]/8)+','+Math.floor(t[1]/8);if(!TREEGRID.has(k))TREEGRID.set(k,[]);TREEGRID.get(k).push(t)});
  /* po čtvercích 64 m (nekreslí se mimo záběr); blízko podrobný strom, dál zjednodušený (treeLod) */
- const d=new THREE.Object3D(),tc=new THREE.Color(),TG=TREEGEO||(TREEGEO=[[GFX.conifer(0),GFX.conifer(1)],[GFX.leafless(0),GFX.leafless(1)]]);
- [con,dec].forEach((L,kind)=>{const cells=new Map();for(const c of L){const k=Math.floor(c[0][0]/64)+','+Math.floor(c[0][1]/64);if(!cells.has(k))cells.set(k,[]);cells.get(k).push(c)}
-   for(const l of cells.values()){const bb=new THREE.Box3(),pair=TG[kind].map(src=>{const g=new THREE.BufferGeometry();for(const k in src.attributes)g.setAttribute(k,src.attributes[k]);g.setIndex(src.index);const m=new THREE.InstancedMesh(g,GFX.mat.r,l.length);m.raycast=function(r,h){const s=g.boundingSphere;if(!src.boundingSphere)src.computeBoundingSphere();g.boundingSphere=src.boundingSphere;THREE.InstancedMesh.prototype.raycast.call(this,r,h);g.boundingSphere=s};   /* výběr stromu v editoru */m.userData.trees=l.map(c=>c[2]);m.castShadow=true;return m});
-     l.forEach(([[x,z,h],ti],i)=>{const s=kind?Math.max(.6,h/4.6):Math.max(.5,h/7.6),gh=(PODJ.length&&tunAt(x,z,5.5)?gyNas(x,z):groundH(x,z))-(kind?.2:.3),a=kind?s:s*(.85+hashT(ti+7)*.3),b=kind?s:s*(.85+hashT(ti+3)*.3);d.scale.set(a,s,b);d.rotation.set(0,hashT(ti+11)*6.28,0);d.position.set(x,gh,z);d.updateMatrix();tc.setScalar(.84+hashT(ti+5)*.24);
+ const d=new THREE.Object3D(),tc=new THREE.Color(),TG=treeGeos();
+ [con,dec.filter(c=>GFX.druh(c[0][2])===1),dec.filter(c=>GFX.druh(c[0][2])===2)].forEach((L,kind)=>{const cells=new Map();for(const c of L){const k=Math.floor(c[0][0]/64)+','+Math.floor(c[0][1]/64);if(!cells.has(k))cells.set(k,[]);cells.get(k).push(c)}
+   for(const l of cells.values()){const bb=new THREE.Box3(),pair=TG[kind].map(src=>{const g=new THREE.BufferGeometry();for(const k in src.attributes)g.setAttribute(k,src.attributes[k]);g.setIndex(src.index);const m=new THREE.InstancedMesh(g,GFX.mat.z,l.length);m.customDepthMaterial=GFX.depZ;m.raycast=function(r,h){const s=g.boundingSphere;if(!src.boundingSphere)src.computeBoundingSphere();g.boundingSphere=src.boundingSphere;THREE.InstancedMesh.prototype.raycast.call(this,r,h);g.boundingSphere=s};   /* výběr stromu v editoru */m.userData.trees=l.map(c=>c[2]);m.castShadow=true;return m});
+     l.forEach(([[x,z,h],ti],i)=>{const s=kind?Math.max(.6,h/4.6):Math.max(.5,h/7.6),gh=(PODJ.length&&tunAt(x,z,5.5)?gyNas(x,z):groundH(x,z))-(kind?.2:.3),a=kind?s:s*(.85+hashT(ti+7)*.3),b=kind?s:s*(.85+hashT(ti+3)*.3);d.scale.set(a,s,b);d.rotation.set(0,hashT(ti+11)*6.28,0);d.position.set(x,gh,z);d.updateMatrix();GFX.odstin(tc,hashT(ti+5),kind);
        for(const m of pair){m.setMatrixAt(i,d.matrix);m.setColorAt(i,tc)}bb.expandByPoint(_v.set(x-3*a,gh,z-3*b));bb.expandByPoint(_v.set(x+3*a,gh+8*s,z+3*b))});
      pair[1].instanceMatrix=pair[0].instanceMatrix;pair[1].instanceColor=pair[0].instanceColor;const sp=bb.getBoundingSphere(new THREE.Sphere());for(const m of pair){m.geometry.boundingSphere=sp;treeGroup.add(m)}treeGroup.userData.lod=treeGroup.userData.lod||[];treeGroup.userData.lod.push({c:sp.center,r:sp.radius,m:pair})}});
  treeLod(camera.position)}
@@ -982,8 +982,12 @@ function fenceMesh(o,gb,glass){const p=o.p,st=o.st||'latky',h=+objOpt(o,'h')-0,c
     if(st==='zivy'){/* nerovný povrch: vršek i boky po ~0,45 m, sníh jen nahoře */
       const n=Math.max(2,Math.ceil(l/.3)),W=+o.w||.8,hs=(a,b)=>{const q=Math.sin((ax+ux*l*a/n)*12.9898+(az+uz*l*a/n)*78.233+b*37.719)*43758.5453;return q-Math.floor(q)},ring=[];
       for(let j=0;j<=n;j++){const x=ax+(bx-ax)*j/n,z=az+(bz-az)*j/n,y=groundH(x,z),q=(s,yy)=>[x+uz*s,y+yy,z-ux*s],k=(b,d)=>(hs(j,b)-.5)*d,tp=h+k(1,.1);ring.push([q(W*.42+k(2,.1),-.3),q(W*.52+k(3,.14),h*.45),q(W*.42+k(4,.14),tp-.12),q(k(5,.1),tp+.05),q(-W*.42+k(6,.14),tp-.12),q(-W*.52+k(7,.14),h*.45),q(-W*.42+k(8,.1),-.3)])}
-      for(let j=0;j<n;j++)for(let m=0;m<6;m++){const A=ring[j][m],B=ring[j+1][m],C=ring[j+1][m+1],D=ring[j][m+1],top=m===2||m===3,c=top?new THREE.Color(snow):col.clone().multiplyScalar([.8,.95,1.05,1.05,.95,.8][m]*(.93+hs(j+m*.37,9+m)*.14));gbQuad(gb,A,B,C,D,top&&hs(j,20+m)<.22?col:c)}
-      for(const[r,f]of[[ring[0],0],[ring[n],1]])for(let m=1;m<6;m++)f?gbTri(gb,r[0],r[m+1],r[m],col):gbTri(gb,r[0],r[m],r[m+1],col);continue}
+      for(let j=0;j<n;j++)for(let m=0;m<6;m++){const A=ring[j][m],B=ring[j+1][m],C=ring[j+1][m+1],D=ring[j][m+1],top=m===2||m===3,c=top&&!LETO?new THREE.Color(snow):col.clone().multiplyScalar(.75*[.8,.95,1.05,1.05,.95,.8][m]*(.93+hs(j+m*.37,9+m)*.14));gbQuad(gb,A,B,C,D,top&&hs(j,20+m)<.22?col:c)}
+      for(const[r,f]of[[ring[0],0],[ring[n],1]])for(let m=1;m<6;m++)f?gbTri(gb,r[0],r[m+1],r[m],col):gbTri(gb,r[0],r[m],r[m+1],col);
+      /* listí po povrchu */{const Z=gb.z||(gb.z=GFX.Zel()),R=GFX.rng(Math.round(Math.abs(ax*31+az*17))+5),kr=GFX.q===2?.3:.45,m=Math.max(2,Math.round(l/kr)),v=Math.max(2,Math.round(h/(kr*1.05))),cs=[col,col.clone().multiplyScalar(1.18),col.clone().multiplyScalar(.86)];
+       for(let j=0;j<m;j++){const f=(j+.5)/m,x=ax+(bx-ax)*f,z=az+(bz-az)*f,y=groundH(x,z);for(const sd of[-1,1])for(let b=0;b<v;b++)GFX.listek(Z,R,x+uz*sd*W*.5+ux*(R()-.5)*kr,y+h*(b+.35+R()*.4)/v,z-ux*sd*W*.5+uz*(R()-.5)*kr,uz*sd,.25,-ux*sd,kr*1.75,cs,0);for(let b=0;b<2;b++)GFX.listek(Z,R,x+uz*(R()-.5)*W*.9,y+h+.03,z-ux*(R()-.5)*W*.9,0,1,0,kr*1.75,cs,1)}
+       for(const[x,z,e]of[[ax,az,-1],[bx,bz,1]])for(let b=0;b<v*2;b++)GFX.listek(Z,R,x+uz*(R()-.5)*W*.8,groundH(x,z)+h*(b+.5)/v/2,z-ux*(R()-.5)*W*.8,ux*e,.25,uz*e,kr*1.75,cs,0)}
+      continue}
     if(st==='zed'||st==='zivy'){const t=st==='zed'?.3:.8,nx=uz*t/2,nz=-ux*t/2,c=col;
       const A=[ax+nx,ha-.3,az+nz],Bv=[bx+nx,hb-.3,bz+nz],C=[bx+nx,hb+h,bz+nz],D=[ax+nx,ha+h,az+nz],A2=[ax-nx,ha-.3,az-nz],B2=[bx-nx,hb-.3,bz-nz],C2=[bx-nx,hb+h,bz-nz],D2=[ax-nx,ha+h,az-nz];
       gbQuad(gb,A,Bv,C,D,c);gbQuad(gb,B2,A2,D2,C2,c);gbQuad(gb,D,C,C2,D2,c);gbQuad(gb,A2,A,D,D2,c);gbQuad(gb,Bv,B2,C2,C,c);
@@ -1005,8 +1009,12 @@ function fenceMesh(o,gb,glass){const p=o.p,st=o.st||'latky',h=+objOpt(o,'h')-0,c
       for(let j=0;j<n;j++){const q=lat((j+.5)/n,.086),r=hash(Math.round((q[0]*31+q[2]*17)*10)),c=col.clone().multiplyScalar(.9+r*.18),t=h*.97+(r-.5)*.02,w=.043,d=.011,P=(u,v,yy)=>[q[0]+ux*u+uz*v,q[1]+yy,q[2]+uz*u-ux*v];
         for(const e of[1,-1]){gbQuad(gb,P(-w,e*d,.05),P(w,e*d,.05),P(w,e*d,t-.05),P(-w,e*d,t-.05),c);gbTri(gb,P(-w,e*d,t-.05),P(w,e*d,t-.05),P(0,e*d,t),c);gbQuad(gb,P(e*w,-d,.05),P(e*w,d,.05),P(e*w,d,t-.05),P(e*w,-d,t-.05),c)}
         gbQuad(gb,P(-w,d,t-.05),P(0,d,t),P(0,-d,t),P(-w,-d,t-.05),zimni?snow:c);gbQuad(gb,P(w,d,t-.05),P(0,d,t),P(0,-d,t),P(w,-d,t-.05),zimni?snow:c)}}}}
+const treeGeos=()=>TREEGEO||(TREEGEO=GFX.stromy());
+/* odstín samostatného stromu se zapíše do barev */
+function zelOds(m,x,z,kind){const c=GFX.odstin(new THREE.Color(),hash(Math.round(x*31+z*17)),kind),A=m.geometry.attributes.color;for(let i=0;i<A.count;i++)A.setXYZ(i,A.getX(i)*c.r,A.getY(i)*c.g,A.getZ(i)*c.b)}
 function objMesh(o){const g=new THREE.Group(),gb=GB(),glass={p:[]},glz=[],k=o.k,c=o.c||OBJ_KINDS[k].c||'#cccccc',x=o.x,z=o.z;g.userData.oid=o.id;
   if(OBJ_KINDS[k].line){if(k==='schody')stairsMesh(o,gb,glz);else fenceMesh(o,gb,glass);
+    if(gb.z&&gb.z.p.length)g.add(GFX.zelMesh(gb.z));
     if(glz.length){const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(glz,3));gg.computeVertexNormals();g.add(new THREE.Mesh(gg,GLASS_MAT))}
     if(glass.p.length){const P=[],U=[];for(let i=0;i<glass.p.length;i+=6){const[a,b,cc,d,l,h]=glass.p.slice(i,i+6);P.push(...a,...b,...cc,...a,...cc,...d);U.push(0,0,l*2,0,l*2,h*2,0,0,l*2,h*2,0,h*2)}
       const mg=new THREE.BufferGeometry();mg.setAttribute('position',new THREE.Float32BufferAttribute(P,3));mg.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));mg.computeVertexNormals();g.add(new THREE.Mesh(mg,MAT.mesh))}
@@ -1015,9 +1023,9 @@ function objMesh(o){const g=new THREE.Group(),gb=GB(),glass={p:[]},glz=[],k=o.k,
   const L=GB();   /* místní souřadnice, celé se pak posune a otočí */
   if(k==='kvadr'){gbPrim(L,'box',0,h/2,0,w,h,d,0,0,c);gbPrim(L,'box',0,h+.04,0,w+.04,.08,d+.04,0,0,SN(c))}
   else if(k==='valec'){gbPrim(L,'cyl',0,h/2,0,w,h,w,0,0,c);gbPrim(L,'cyl',0,h+.04,0,w+.03,.08,w+.03,0,0,SN(c))}
-  else if(k==='strom_j'){const q=h/7.6;const m=new THREE.Mesh((TREEGEO||(TREEGEO=[[GFX.conifer(0),GFX.conifer(1)],[GFX.leafless(0),GFX.leafless(1)]]))[0][0].clone(),GFX.mat.r);m.scale.set(q,q,q);g.add(m)}
-  else if(k==='strom_l'){const m=new THREE.Mesh((TREEGEO||(TREEGEO=[[GFX.conifer(0),GFX.conifer(1)],[GFX.leafless(0),GFX.leafless(1)]]))[1][0].clone(),GFX.mat.r);const q=h/4.6;m.scale.set(q,q,q);g.add(m)}
-  else if(k==='ker'){gbPrim(L,'sph',0,.45*s,0,1.3*s,.9*s,1.3*s,0,0,0x2f4a2f);gbPrim(L,'sph',0,.7*s,0,1.1*s,.5*s,1.1*s,0,0,SN(0x4a7a3a))}
+  else if(k==='strom_j'){const q=h/7.6;const m=new THREE.Mesh(treeGeos()[0][0].clone(),GFX.mat.z);m.customDepthMaterial=GFX.depZ;zelOds(m,x,z,0);m.scale.set(q,q,q);g.add(m)}
+  else if(k==='strom_l'){const m=new THREE.Mesh(treeGeos()[GFX.druh(h)][0].clone(),GFX.mat.z);m.customDepthMaterial=GFX.depZ;zelOds(m,x,z,1);const q=h/4.6;m.scale.set(q,q,q);g.add(m)}
+  else if(k==='ker'){const Z=GFX.Zel(),q=hash(Math.round(x*31+z*17));GFX.ker(Z,0,0,0,1.25*s,q,o.c&&o.c!==OBJ_KINDS.ker.c?[o.c]:null,.95*s*(.85+q*.35));g.add(GFX.zelMesh(Z))}
   else if(k==='lavicka'){for(const zz of[-.12,.12])gbPrim(L,'box',0,.45,zz,1.6,.04,.12,0,0,c);gbPrim(L,'box',0,.75,-.2,1.6,.25,.04,0,-.15,c);
     for(const xx of[-.7,.7]){gbPrim(L,'box',xx,.22,0,.06,.45,.4,0,0,0x2e333b);gbPrim(L,'box',xx,.6,-.2,.06,.4,.05,0,0,0x2e333b)}gbPrim(L,'box',0,.49,0,1.55,.04,.3,0,0,SN(0x8a6238))}
   else if(k==='snehulak'){gbPrim(L,'sph',0,.4*s,0,.8*s,.8*s,.8*s,0,0,0xf6f8fb);gbPrim(L,'sph',0,.98*s,0,.58*s,.58*s,.58*s,0,0,0xf6f8fb);gbPrim(L,'sph',0,1.42*s,0,.4*s,.4*s,.4*s,0,0,0xf6f8fb);
