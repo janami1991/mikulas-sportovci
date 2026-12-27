@@ -368,7 +368,7 @@ function strip(list,y,widthOf,tile,hf){const P=[],U=[],I=[];
     const z=p[p.length-1];row(z[0]+e[0]*ext,z[1]+e[1]*ext,e[0],e[1],1,(acc+ext)/tile);rows++;
     for(let i=0;i<rows-1;i++)for(let j=0;j<m;j++){const a=n0+i*(m+1)+j,b=a+1,c=a+m+1,d=c+1;I.push(a,c,b,b,c,d)}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();return g}
-const roadMesh=(list,w,tile,mat,ord,y)=>{const m=new THREE.Mesh(strip(list,y||.05,w,tile,roadH),mat);m.receiveShadow=true;m.renderOrder=ord;return m};
+const roadMesh=(list,w,tile,mat,ord,y)=>{const m=new THREE.Mesh(strip(list,y||.05,w,tile,y>.06?(x,z)=>Math.max(gy(x,z),roadH(x,z)):roadH),mat);m.receiveShadow=true;m.renderOrder=ord;return m};
 /* drátěné pletivo */
 function meshTex(){const S=256,n=8,q=S/n,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');x.strokeStyle='rgba(126,134,140,1)';x.lineWidth=2.3;   /* oka 6 cm, dlaždice 0,5 m */
   x.beginPath();for(let i=-n;i<=n*2;i++){x.moveTo(i*q,-2);x.lineTo(i*q+S+4,S+2);x.moveTo(i*q,-2);x.lineTo(i*q-S-4,S+2)}x.stroke();const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t}
