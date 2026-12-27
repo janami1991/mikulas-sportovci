@@ -132,7 +132,7 @@ body[data-v=letadlo] #lakc{width:calc(var(--m)*5 + 34px);bottom:calc(var(--d) + 
 <script src="three.min.js"></script>
 <script type="module">
 /* stejná VERZE jako v index.html a editor.html; při každém nahrání změnit */
-const VERZE='20261227-1900';window.VERZE=VERZE;
+const VERZE='20261227-2000';window.VERZE=VERZE;
 const load=s=>new Promise((ok,ko)=>{const e=document.createElement('script');e.src=s+'?v='+VERZE;e.onload=ok;e.onerror=ko;document.body.appendChild(e)});
 const $=i=>document.getElementById(i),st=(t,p)=>{$('nacT').textContent=t;$('nacB').style.width=p+'%';return new Promise(r=>setTimeout(r,20))};
 let ob=new URLSearchParams(location.search).get('obdobi');if(!ob)try{ob=localStorage.getItem('jizda-obdobi')}catch(e){}ob=ob==='zima'?'zima':'leto';window.JIZDA={zima:ob==='zima'};
