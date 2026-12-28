@@ -41,7 +41,7 @@ const dalsi=(e,dir,ok)=>{const n=dir>0?e.b:e.a,s=n===e.a?e.b:e.a,z=at(e,e.L,dir)
   if(!c.length)return null;let r=Math.random()*sum;for(const q of c)if((r-=q[0])<=0)return[q[1],q[2]];return[c[0][1],c[0][2]]};
 /* ---------- auta ---------- */
 const BAR=CAR_COL;
-const bezSvetel=g=>{g.traverse(o=>{if(o.isSprite||o.material&&o.material.isMeshBasicMaterial&&o.material.blending===THREE.AdditiveBlending)o.visible=false});return g};
+const bezSvetel=g=>{g.userData.svt=[];g.traverse(o=>{if(o.isSprite||o.material&&o.material.isMeshBasicMaterial&&o.material.blending===THREE.AdditiveBlending){o.visible=false;g.userData.svt.push(o)}});return g};
 O.model=(druh,c,typ)=>{if(druh==='auto'||druh==='dodavka')return bezSvetel(MODELY.car(c,false,druh==='dodavka'?'van':typ||carTyp(Math.random()*.969)));if(druh==='autobus')return bezSvetel(MODELY.bus(c));if(druh==='nakladak')return bezSvetel(MODELY.truck(c,0xd9d6cc));if(druh==='traktor')return bezSvetel(MODELY.tractor('vlek'));if(druh==='tatra')return JMOD.tatra(c,0x6e747c);if(druh==='bagr')return JMOD.bagr(c);if(druh==='kolo')return JMOD.kolo(c);if(druh==='hasici')return JMOD.cas();if(druh==='policie')return JMOD.policie(bezSvetel(MODELY.car(0xcfd4d8,false,'kombi')))};
 const off=e=>e.w>=6?e.w*.25:e.w>=5?e.w*.2:.55;   /* jízda vpravo */
 const bod=(e,s,d)=>{const p=at(e,s,d),o=off(e);return[p[0]-p[3]*o,p[1]+p[2]*o,p[2],p[3]]};

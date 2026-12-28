@@ -406,6 +406,7 @@ const ZIMNI=typeof LETO!=='undefined'&&!LETO,ZV={
   lan:{h:.76,L:.56,c:.235,b:.215,n:.45,nz:.25,hd:.112,sn:.18,sw:.052,ear:[.19,.06,.85],lg:.035,tail:[.13,.026],c0:ZIMNI?0x57483a:0x5f4430,c1:0x8a6846,zr:0xb79a70},
   divocak:{h:.4,L:.46,c:.29,b:.24,n:.02,nz:.16,hd:.17,sn:.27,sw:.07,ear:[.14,.07,.25],lg:.04,tail:[.26,.014],c0:0x3a322a,c1:0x2a241f,hr:0x211c18,fl:[.1,900],pr:1},
   sele:{h:.2,L:.23,c:.115,b:.1,n:.02,nz:.07,hd:.078,sn:.1,sw:.03,ear:[.055,.03,.3],lg:.018,tail:[.1,.007],c0:0x5e4026,c1:0xb8955e,pr:1},
+  kocka:{h:.2,L:.19,c:.075,b:.07,n:.05,nz:.07,hd:.068,sn:.035,sw:.026,ear:[.075,.036,.3],lg:.02,tail:[.27,.016],c0:0xb8641e,c1:0xf0dcc0,fl:[.03,420],tl:1},
   medved:{h:.5,L:.56,c:.38,b:.37,n:.02,nz:.22,hd:.21,sn:.18,sw:.082,ear:[.1,.09,.35],lg:.095,tail:[.08,.03],c0:0x3c2819,c1:0x5e432b,fl:[.13,1500],tl:1},
   krava:{h:.72,L:.7,c:.37,b:.41,n:.1,nz:.34,hd:.165,sn:.27,sw:.1,ear:[.2,.075,1.25],lg:.062,tail:[.75,.02],c0:0x5f301c,c1:0xe2dccf,sk:1},
   krava2:{h:.72,L:.7,c:.37,b:.41,n:.1,nz:.34,hd:.165,sn:.27,sw:.1,ear:[.2,.075,1.25],lg:.062,tail:[.75,.02],c0:0x1d1b1b,c1:0xe2dccf,sk:1},
@@ -435,7 +436,7 @@ X.zvire=k=>{if(k==='vlk'){const g=X.dog('vlk');g.userData.krk=g.userData.head;re
     const z1=bk?-.012*kk:.008;if(ho)for(const s of[-1,1])M.add(loft([{z:0,w:w*.52,a:-w*.55,b:w*.85,r:w*.25},{z:w*1.3,w:w*.36,a:-w*.4,b:w*.95,r:w*.25}],2),'s',0x1f1915,s*w*.5,-h+w*.02,z1+w*.12,-H);else{M.add(sph(w*1.12,12,8),'m',lc,0,-h+w*.5,z1+w*.55,0,0,0,1,.55,1.45);for(let t=-2;t<3;t++)M.add(tube([[t*w*.4,-h+w*.4,z1+w*1.8,.013],[t*w*.42,-h+w*.35,z1+w*2.15,.01],[t*w*.42,-h+.01,z1+w*2.35,.003]],5,5),'s',0x17120e)}if(q.fl&&q.tl)M.fur(tube([[0,.02,0,w*1.7],[0,-h*.55,0,w*1.15]],6,10),190,q.fl[0]*.8,.022,mix(q.c0,0,.3),mix(q.c0,0xffffff,.06),{seed:i+20,up:.16,dir:[0,-.8,-.4]})});
   const[tl,tt]=q.tail;M.at('tail',0,yc+c*(q.sk?.55:.45),-L-(q.sk?.03:.01),'r',[.18,0,0]);M.add(tube([[0,.02,.03,tt*1.3],[0,-tl*.35,-.02,tt],[0,-tl*.75,-.01,tt*.8],[0,-tl,0,tt*.5]],10,8),'m',q.sk?q.c1:q.zr&&k==='srnka'?q.zr:q.c0);if(q.sk||k==='divocak')M.add(sph(tt*2.2,8,8),'m',q.sk?0xd8cdb8:0x1c1713,0,-tl-tt*1.5,0,0,0,0,1,2.2,1)}),j=m.j;
   m.g.userData={r:j.r,krk:j.krk,head:j.head,tail:j.tail,legs:[j.l0,j.l1,j.l2,j.l3]};return m.g};
-X.ZVIRE=ZV;
+X.ZVIRE=ZV;X.kuzel=()=>beamTex();
 /* h výška kyčle, L půl délky těla, c hrudník, b slabiny, n výška krku, hd hlava, sn délka čenichu, sw šířka čenichu, ear up/drop/semi, fl délka srsti (0 = krátká), t ocas [délka, tloušťka, chlupatý], tx sklon ocasu */
 const PSI={
   vlcak:{h:.43,L:.35,c:.155,b:.12,n:.25,nz:.11,hd:.122,sn:.125,sw:.054,ear:'up',el:.145,fl:.055,t:[.36,.034,1],tx:.75,lg:.034,cc:'sedlo',c0:0xb07a42,c1:0x1b1715},

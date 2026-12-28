@@ -48,11 +48,11 @@ class Vuz{constructor(druh,mesh,x,z,face,o){this.id=++VID;this.druh=druh;this.d=
     /* roztočení po nárazu */if(this.spin){this.face+=this.spin*dt;this.spin*=Math.exp(-dt*(this.air?.4:2.6));if(Math.abs(this.spin)<.02)this.spin=0}
     NEHODY.pred(this,dt);this.v=v;this.x+=this.vx*dt;this.z+=this.vz*dt;
     /* výška: po zemi, z hrany skočí */const G=this.sklon(),vg=(G.y-(this.yg===undefined?G.y:this.yg))/dt;this.yg=G.y;
-    if(this.air){this.vy-=GRAV*dt;this.y+=this.vy*dt;this.pit+=(this.vy*.03-this.pit)*dt*.6;if(this.y<=G.y){this.y=G.y;this.air=false;this.bv-=Math.min(3,Math.max(0,vg-this.vy))*.6}}
-    else{const vy=this.vy-GRAV*dt;if(G.y<this.y+vy*dt-.02&&Math.abs(this.v)>6){this.air=true;this.vy=vy;this.y+=vy*dt}else{this.vy=clamp(vg,-14,14);this.y=G.y}}
+    if(this.air){this.vy-=GRAV*1.7*dt;this.y+=this.vy*dt;this.pit+=(this.vy*.03-this.pit)*dt*.6;if(this.y<=G.y){this.y=G.y;this.air=false;this.bv-=Math.min(2.4,Math.max(0,vg-this.vy))*.35}}
+    else{/* drží se země: přes hřebínky a hrboly neskáče, spadne jen z opravdové hrany (přes 45 cm) */const pad=this.y-G.y;if(pad>.45&&Math.abs(this.v)>3){this.air=true;this.vy=Math.min(0,Math.max(-2,this.vy));this.y+=this.vy*dt}else{this.vy=clamp(vg,-14,14);this.y=G.y}}
     if(!this.air){const k=Math.min(1,dt*(d.L>3.5?7:11));this.pit+=(G.p-this.pit)*k;this.rol+=(G.r-this.rol)*k}
     /* pérování: předklon při brzdění, náklon v zatáčce, hrboly */const mk=Math.min(1,1500/m+.35),tp=clamp(-(this.ax||0)*.011,-.05,.05)*mk,tr=clamp((this.om||0)*this.v*.0075,-.07,.07)*mk;this.pv+=((tp-(this.sp||0))*70-this.pv*9)*dt;this.sp=(this.sp||0)+this.pv*dt;this.rv+=((tr-(this.sr||0))*60-this.rv*8)*dt;this.sr=(this.sr||0)+this.rv*dt;
-    this.dr=(this.dr||0)+Math.abs(this.v)*dt;const hb=pv[2]*Math.min(1,Math.abs(this.v)/9)*(Math.sin(this.dr*2.1)+Math.sin(this.dr*3.7+1));this.bv+=((hb-this.bob)*120-this.bv*11)*dt;this.bob=clamp(this.bob+this.bv*dt,-.16,.12);
+    this.dr=(this.dr||0)+Math.abs(this.v)*dt;const hb=pv[2]*Math.min(1,Math.abs(this.v)/9)*(Math.sin(this.dr*2.1)+Math.sin(this.dr*3.7+1));this.bv+=((hb-this.bob)*120-this.bv*11)*dt;this.bob=clamp(this.bob+this.bv*dt,-.1,.07);
     this.naraz(dt);this.kresli(dt)}
   /* překážky: domy, zdi, ploty, stromy, sloupy a jiná vozidla */
   naraz(dt){const d=this.d,s=Math.sin(this.face),c=Math.cos(this.face),r=d.W/2-.02,n=Math.max(1,Math.round((d.len-d.W)/(d.W*.7))),h=(d.len-d.W)/2;let hx=0,hz=0,kx=0,kz=0,kw=0,sl=false;

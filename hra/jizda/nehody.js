@@ -43,7 +43,7 @@ function kusy(dt){for(let i=TR.length-1;i>=0;i--){const q=TR[i],m=q.m;q.t+=dt;if
     const g=groundH(m.position.x,m.position.z);_u.copy(q.os).applyQuaternion(m.quaternion);const sk=Math.abs(_u.y),v=q.h*sk+q.l*Math.sqrt(1-sk*sk)*.7;if(m.position.y<g+v){m.position.y=g+v;if(q.v.y<-1.2)q.v.y*=-.28;else q.v.y=0;const f=Math.exp(-dt*5);q.v.x*=f;q.v.z*=f;q.w.multiplyScalar(Math.exp(-dt*4));/* položí se naplocho */if(_u.y<0)_u.negate();const o=_v.set(0,1,0),u=Math.acos(clamp(_u.y,-1,1));if(u>.01){const k=new V3().crossVectors(_u,o).normalize();_q.setFromAxisAngle(k,Math.min(u,dt*5));m.quaternion.premultiply(_q)}else if(q.v.length()<.15){m.position.y=g+q.h+.01;q.z=true}}}}
 /* ---------- náraz do vozidla ---------- */
 /* x,z místo ve světě, nx,nz směr, kterým překážka auto tlačí, s rychlost nárazu m/s, typ 'zed' | 'sloup' | 'auto' */
-O.zasah=(v,x,z,nx,nz,s,typ)=>{if(kol(v.druh)||s<2.2)return;const t0=performance.now();if(v.zasT&&t0-v.zasT<130&&s<v.zasS*1.3)return;v.zasT=t0;v.zasS=s;
+O.zasah=(v,x,z,nx,nz,s,typ)=>{if(kol(v.druh)||s<2.2)return;const t0=performance.now();if(v.zasT&&t0-v.zasT<130&&s<v.zasS*1.3)return;v.zasT=t0;v.zasS=s;if(v.druh==='hasici'&&s>3.2)MISE.skoda(typ==='auto'?3:2);
   const S=Math.sin(v.face),C=Math.cos(v.face),X=x-v.x,Z=z-v.z,lx=X*C-Z*S,lz=X*S+Z*C,dx=nx*C-nz*S,dz=nx*S+nz*C,W=v.d.W/2;/* místní osa x auta = vlevo ve směru jízdy */
   const tez=clamp(Math.pow(1500/v.d.m,.42),.35,1.1);let A=clamp((s-1.6)*.046*tez,.015,.62);const cel=Math.abs(dz);if(cel<.6)A*=typ==='auto'?.85:.65;
   promackni(v,[lx,.55,lz],[dx,0,dz],A,typ==='sloup'?.42+A*.3:typ==='auto'?.85+A*.5:1.5,typ==='sloup'?1.3:.62);
@@ -63,7 +63,7 @@ O.vykon=v=>{const k=v.sk;if(!k)return 1;if(k.mrt)return 0;if(v.druh==='hasici')r
 O.oprav=v=>{if(!v.def)return false;const byl=!!v.sk;for(const q of v.def){if(q.g){q.m.geometry=q.o;q.g.dispose()}if(q.z){q.m.position.copy(q.z[0]);q.m.rotation.copy(q.z[1])}if(q.m.material.map)q.m.visible=true}if(v.w0)v.u.wheels.forEach((w,i)=>w.position.copy(v.w0[i]));v.w0=null;v.kl=null;v.def=null;v.sk=null;v.havar=0;return byl};
 O.uklid=v=>{if(v.def)for(const q of v.def)if(q.g)q.g.dispose()};
 /* ---------- lehké překážky ---------- */
-const PEV={latky:3.2,prkna:4.2,pletivo:4.5,kov:6.5,zivy:4.5},MALE={popelnice:2.2,lavicka:3.5,snehulak:1.5,branka:3};
+const PEV={latky:3.2,prkna:4.2,pletivo:4.5,kov:6.5,zivy:4.5},MALE={popelnice:2.2,lavicka:3.5,snehulak:1.5,branka:3,sloup:5.5};
 function lze(o){if(!o)return 0;if(o.k==='plot'){const st=o.st||'latky';if(st==='zed')return 0;/* s podezdívkou nebo zděnými sloupky až od asi 32 km/h */return o.pod||o.pil?9:PEV[st]||0}return MALE[o.k]||0}
 /* auto jede: co lehkého má těsně před sebou, to povalí */
 O.pred=(v,dt)=>{const rr=Math.hypot(v.vx,v.vz);if(rr<2||kol(v.druh))return;const S=Math.sin(v.face),C=Math.cos(v.face),sm=v.v<0?-1:1,d=v.d,h=(d.len/2-.1)*sm,k=Math.pow(1500/v.hm,.5);
@@ -71,7 +71,13 @@ O.pred=(v,dt)=>{const rr=Math.hypot(v.vx,v.vz);if(rr<2||kol(v.druh))return;const
       for(const s of WALLG.get(K)||[]){const P=lze(s.o);if(!P||rr<P*k)continue;const q=closestOnSeg(x,z,s[0],s[1],s[2],s[3]);if(Math.hypot(x-q[0],z-q[1])<s[4]+.24+rr*dt){bourej(v,s,q,rr);return}}
       for(const c of CIRC.get(K)||[]){const P=lze(c.o);if(!P||rr<P*k)continue;if(Math.hypot(x-c[0],z-c[1])<c[2]+.3+rr*dt){bourej(v,c,[c[0],c[1]],rr,true);return}}}}};
 function smazSeg(s){for(const l of WALLG.values()){const i=l.indexOf(s);if(i>=0)l.splice(i,1)}}
-function bourej(v,s,q,rr,kruh){const o=s.o,z={x:q[0],z:q[1],zpet:[],dil:[]};let f;
+/* sražená lampa: sloup se ulomí u paty a padá ve směru jízdy */
+const PADA=[];function lampa(v,s,rr){const l=s.o.l,K=Math.floor(s[0]/WC)+','+Math.floor(s[1]/WC),L=CIRC.get(K),i=L.indexOf(s);if(i<0)return;L.splice(i,1);l.pad=true;if(l.im){const M=new THREE.Matrix4().makeScale(0,0,0);l.im[0].setMatrixAt(l.im[1],M);l.im[0].instanceMatrix.needsUpdate=true}if(typeof DOBA!=='undefined')DOBA.lampy();
+  const g=new THREE.Group(),m=new THREE.Mesh(SVET.lampa(),GFX.mat.m);m.castShadow=true;const a=Math.atan2(v.vx,v.vz);m.rotation.y=l[2]-a;g.add(m);g.position.set(s[0],groundH(s[0],s[1])+.08,s[1]);g.rotation.order='YXZ';g.rotation.y=a;scene.add(g);PADA.push({g,u:.05,w:.5+rr*.07,a});
+  ZB.push({x:s[0],z:s[1],zpet:[()=>{l.pad=false;(CIRC.get(K)||CIRC.set(K,[]).get(K)).push(s);scene.remove(g);const k=PADA.findIndex(q=>q.g===g);if(k>=0)PADA.splice(k,1);if(l.im&&l.im[0].parent){const d=new THREE.Object3D();d.position.set(l[0],groundH(l[0],l[1]),l[1]);d.rotation.set(0,l[2],0);d.updateMatrix();l.im[0].setMatrixAt(l.im[1],d.matrix);l.im[0].instanceMatrix.needsUpdate=true}if(typeof DOBA!=='undefined')DOBA.lampy()}],dil:[]});
+  const kv=clamp(1300/v.hm*.34,.05,.42);v.vx*=1-kv;v.vz*=1-kv;v.bum=Math.max(v.bum||0,3+rr*.3);const S=Math.sin(v.face),C=Math.cos(v.face),sm=v.v<0?-1:1;O.zasah(v,s[0],s[1],-S*sm,-C*sm,Math.min(12,2.6+rr*.42),'sloup');for(let i=0;i<9;i++)JZH.PR.add(s[0],v.y+.3,s[1],(Math.random()-.5)*5,1.5+Math.random()*2.5,(Math.random()-.5)*5,.8,.06,.04,1,[1,.8,.35],9)}
+const padaji=dt=>{for(const q of PADA){if(q.h)continue;q.w+=Math.sin(q.u)*2.6*dt;q.u+=q.w*dt;const x=q.g.position.x+Math.sin(q.a)*5,z=q.g.position.z+Math.cos(q.a)*5,m=PI2-Math.atan2(groundH(x,z)-q.g.position.y+.12,5);if(q.u>=m){q.u=m;if(q.w>.6)q.w*=-.22;else q.h=true}q.g.rotation.x=q.u}},PI2=Math.PI/2;
+function bourej(v,s,q,rr,kruh){if(s.o&&s.o.k==='sloup'){if(v.druh==='hasici')MISE.skoda(3);lampa(v,s,rr);return}if(v.druh==='hasici')MISE.skoda(2);const o=s.o,z={x:q[0],z:q[1],zpet:[],dil:[]};let f;
   if(kruh){const K=Math.floor(s[0]/WC)+','+Math.floor(s[1]/WC),l=CIRC.get(K),i=l.indexOf(s);l.splice(i,1);z.zpet.push(()=>{(CIRC.get(K)||CIRC.set(K,[]).get(K)).push(s)});const R=o.k==='lavicka'?1.15:.62;f=(x,y,Z)=>Math.hypot(x-s[0],Z-s[1])<R}
   else{const l=Math.hypot(s[2]-s[0],s[3]-s[1])||1,ux=(s[2]-s[0])/l,uz=(s[3]-s[1])/l,t=(q[0]-s[0])*ux+(q[1]-s[1])*uz,H=Math.min(1.7,v.d.W/2+.55),a=t-H<.5?0:t-H,b=t+H>l-.5?l:t+H;smazSeg(s);KOL_O=o;const C=[];if(a>0)C.push(addWallSeg(s[0],s[1],s[0]+ux*a,s[1]+uz*a,s[4],s[5],s[6]));if(b<l)C.push(addWallSeg(s[0]+ux*b,s[1]+uz*b,s[2],s[3],s[4],s[5],s[6]));KOL_O=null;z.zpet.push(()=>{for(const c of C)smazSeg(c);const O2=KOL_O;KOL_O=o;addWallSeg(...s);KOL_O=O2});
     f=(x,y,Z)=>{const X=x-s[0],Q=Z-s[1],T=X*ux+Q*uz;return T>a-.12&&T<b+.12&&Math.abs(-X*uz+Q*ux)<(o.k==='branka'?.3:.24)};f.q={x:s[0],z:s[1],ux,uz,a:a-.05,b:b+.05,k0:0,k1:l,ker:o.st==='zivy',s:o.st==='zivy'?.95:o.pil?.32:.27}}
@@ -91,7 +97,7 @@ function vyjmi(x,z,f,v,rr){const g=groundH(x,z),q=f.q;for(const h of SVET.HS.val
       if(ven.length){const E=new THREE.BufferGeometry();for(const[k,A]of pr)E.setAttribute(k,new THREE.BufferAttribute(A,At[k].itemSize));const e=new THREE.Mesh(E,m.material);e.castShadow=m.castShadow;e.receiveShadow=true;h.g.add(e)}
       for(const N of NN){const j=zk?.35+Math.random()*.75:.75,o=zk?5:1;volny(N,m.material,_m.identity().clone(),new V3(v.vx*j+(Math.random()-.5)*o,(zk?.8+Math.random()*2.4:1.4)+rr*.13,v.vz*j+(Math.random()-.5)*o),zk?null:new V3(v.vz*.22,(Math.random()-.5)*2.5,-v.vx*.22))}}}}
 /* ---------- každý snímek ---------- */
-let tz=0;O.upd=(dt,P)=>{kusy(dt);for(const v of VOZY){const u=v.u;if(u.ridic){u.ridic.visible=!!v.ridic&&!(v===P.vuz&&JZH.kam===2);const st=v.ridic?(v.ovl.b||v.ovl.h||v.brz||v.ovl.g<0&&v.v>.6||v.npc&&(v.ax||0)<-.8?2:1):0;if(u.st!==st){u.st=st;u.lak.material=u.dal.material=MODELY.autoLak(u.barva,st)}}
+let tz=0;O.upd=(dt,P)=>{kusy(dt);padaji(dt);for(const v of VOZY){const u=v.u;if(u.ridic){u.ridic.visible=!!v.ridic&&!(v===P.vuz&&JZH.kam===2);const st=v.ridic?(v.ovl.b||v.ovl.h||v.brz||v.ovl.g<0&&v.v>.6||v.npc&&(v.ax||0)<-.8?2:1):0;if(u.st!==st){u.st=st;u.lak.material=u.dal.material=MODELY.autoLak(u.barva,st)}}
     const k=v.sk;if(k&&k.p>.42&&Math.hypot(v.x-P.x,v.z-P.z)<150&&Math.random()<dt*(k.p>.9?22:9)*(k.mrt||v.ridic?1:.35)){const S=Math.sin(v.face),C=Math.cos(v.face),L=v.d.len/2-.75,o=(Math.random()-.5)*.8,b=k.p>.9?.32:.86;JZH.PR.add(v.x+S*L+C*o,v.y+(v.d.m>5e3?1.5:.95),v.z+C*L-S*o,v.vx*.35+(Math.random()-.5)*.4,1.1,v.vz*.35+(Math.random()-.5)*.4,2.2,.35,2.4,k.p>.9?.34:.24,[b,b,b*1.02])}}
   tz-=dt;if(tz<0){tz=2;for(let i=ZB.length-1;i>=0;i--)if(Math.hypot(ZB[i].x-P.x,ZB[i].z-P.z)>560){for(const f of ZB[i].zpet)f();ZB.splice(i,1)}}};
 O.TR=TR;O.ZB=ZB;return O})();
