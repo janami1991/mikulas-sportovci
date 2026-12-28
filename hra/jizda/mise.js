@@ -82,7 +82,7 @@ const nejb=(v,w)=>{let b=null;for(const a of konce(v))for(const q of konce(w)){c
 const dosah=()=>{if(!vAute()||!m||!m.v||m.a&&Z.a===m.a)return null;const b=nejb(C.v,m.v);return b[0]<11?b:null};
 /* F (tlačítko) u auta v příkopu = zapnout nebo odepnout lano */
 O.akce=()=>{if(!vAute())return false;if(ZEB.venku()||m&&m.z&&!m.z.kos&&ZEB.dosah(m.z))return ZEB.prepni();if(R){R=null;lanoKresli();return true}const b=dosah();if(!b)return false;R={v:m.v,a:b[1],b:b[2],l:b[0],t:0,z:0};C.v.vF=false;C.v.vx*=.2;C.v.vz*=.2;return true};
-O.popis=()=>null;O.hak=()=>!R&&!!dosah();O.konci=()=>{pryc=false;if(prace)otevri()};O.zeb=()=>!!(m&&m.z&&!m.z.kos&&ZEB.dosah(m.z));
+O.popis=()=>null;O.obrazek=obrazek;O.znak=znak;O.ukaz=ukaz;O.sipka=SIP;O.hak=()=>!R&&!!dosah();O.konci=()=>{pryc=false;if(prace)otevri()};O.zeb=()=>!!(m&&m.z&&!m.z.kos&&ZEB.dosah(m.z));
 let LM=null;function lanoKresli(){if(!R){if(LM)LM.visible=false;return}if(!LM){const g=new THREE.CylinderGeometry(.045,.045,1,6);g.rotateX(PI/2);LM=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:0xe8b71c}));LM.frustumCulled=false;scene.add(LM)}
   const A=konce(C.v)[R.a>0?0:1],B=konce(R.v)[R.b>0?0:1],ya=C.v.y+.75,yb=R.v.y+.45,l=HY(B[0]-A[0],yb-ya,B[1]-A[1])||1;LM.visible=true;LM.position.set((A[0]+B[0])/2,(ya+yb)/2,(A[1]+B[1])/2);LM.rotation.set(-Math.atan2(yb-ya,HY(B[0]-A[0],B[1]-A[1])),Math.atan2(B[0]-A[0],B[1]-A[1]),0,'YXZ');LM.scale.set(1,1,l)}
 function tah(dt){if(!R)return;const v=C.v,w=R.v;/* naviják auto sám přitahuje, jet se nemusí */R.t+=dt;R.l=Math.max(3.4,R.l-dt*1.5);if(!VOZY.includes(w)||!vAute()){R=null;lanoKresli();return}const A=konce(v)[R.a>0?0:1],B=konce(w)[R.b>0?0:1],dx=A[0]-B[0],dz=A[1]-B[1],d=HY(dx,dz);

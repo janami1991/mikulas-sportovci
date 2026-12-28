@@ -188,16 +188,17 @@ const PLO=[
  /* dvůr mezi garáží 564 a č. p. 158 (parkoviště strojů): sahá od silnice až k domu 559 a pod přístřešek */['dvur',0xd9d6d0,[[47.4,1437.2],[46.6,1435.4],[45.5,1433.4],[44.5,1431.4],[43.2,1427.4],[47.4,1423],[46,1420.6],[54.4,1415.1],[57.7,1415.9],[65.3,1426.7],[62.4,1427.9],[63.2,1429.7],[56.5,1433.2],[50.6,1436.3]]],
  /* betonová cestička od schodů u garáže k domu 564 */['asf',0xffffff,[[44.15,1436.25],[46.5,1435.3],[44.2,1430.9],[42,1426.5],[39.7,1422.2],[38.1,1423],[40.3,1427.4],[42.15,1431.2]]],
  /* štěrk vedle garáže 564 před betonovým plotem */['sterk',0xd4d2ce,[[35.2,1441.2],[34.6,1442.1],[31.4,1442.9],[28.8,1443.1],[26.4,1441.9],[26.9,1438.9],[31.8,1436.8],[32.2,1436.4]]]];
-let PM=null;const plocha=([t,c,P])=>{const Q=P.map(p=>at(...p)),tri=THREE.ShapeUtils.triangulateShape(Q.map(p=>new THREE.Vector2(p[0],-p[1])),[]),pos=[],uv=[];
-  const del=(a,b,c,n)=>{const e=[[a,b],[b,c],[c,a]].map(([p,q])=>Math.hypot(p[0]-q[0],p[1]-q[1])),i=e.indexOf(Math.max(...e));if(e[i]>1&&n<14){const[p,q,o]=[[a,b,c],[b,c,a],[c,a,b]][i],m=[(p[0]+q[0])/2,(p[1]+q[1])/2];del(p,m,o,n+1);del(m,q,o,n+1);return}const k=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);for(const p of k<0?[a,b,c]:[a,c,b]){pos.push(p[0],gy(p[0],p[1])+.06,p[1]);uv.push(p[0]/(t==='sterk'?2.5:5),p[1]/(t==='sterk'?2.5:5))}};
+let PM=null;const plocha=([t,c,P,po,zv])=>{const Q=P.map(p=>at(...p)),tri=THREE.ShapeUtils.triangulateShape(Q.map(p=>new THREE.Vector2(p[0],-p[1])),[]),pos=[],uv=[];
+  const del=(a,b,c,n)=>{const e=[[a,b],[b,c],[c,a]].map(([p,q])=>Math.hypot(p[0]-q[0],p[1]-q[1])),i=e.indexOf(Math.max(...e));if(e[i]>1&&n<14){const[p,q,o]=[[a,b,c],[b,c,a],[c,a,b]][i],m=[(p[0]+q[0])/2,(p[1]+q[1])/2];del(p,m,o,n+1);del(m,q,o,n+1);return}const k=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);for(const p of k<0?[a,b,c]:[a,c,b]){pos.push(p[0],gy(p[0],p[1])+(zv||.06),p[1]);uv.push(p[0]/(t==='sterk'?2.5:5),p[1]/(t==='sterk'?2.5:5))}};
   for(const f of tri)del(Q[f[0]],Q[f[1]],Q[f[2]],0);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.computeVertexNormals();
-  PM=PM||{};const k=t+c;if(!PM[k]){PM[k]=povrch(t,c,-4)}const m=new THREE.Mesh(g,PM[k]);m.receiveShadow=true;m.renderOrder=2;return m};
+  PM=PM||{};const k=t+c+(po||'');if(!PM[k]){PM[k]=povrch(t,c,po||-4)}const m=new THREE.Mesh(g,PM[k]);m.receiveShadow=true;m.renderOrder=2;return m};
 const vPlose=(x,z)=>{const o=at(0,0);for(const[,,P]of PLO)if(inPoly(x-o[0],z-o[1],P))return true;return false};
 const vl0=O.volno;O.volno=(x,z,h,i)=>vl0(x,z,h,i)||vPlose(x,z);
 /* ulice kolem stodoly za č. p. 331 je ve skutečnosti užší než v mapě (stodola stojí hned u ní) */
 const cs0=O.cesty;O.cesty=()=>{cs0();if(!M.r||!uvnitr(-390,-392))return;const N=[[-385.85,-381.07],[-390.88,-389.39],[-390.92,-391.24],[-390.66,-394.76],[-390.6,-398.25],[-390.06,-401.87]].map(q=>at(...q)),bl=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1])<.8;const r=M.r.find(r=>r.t==='residential'&&r.p.some(p=>bl(p,N[2]))&&r.p.some(p=>bl(p,N[3])));if(!r)return;
   const I=N.map(q=>r.p.findIndex(p=>bl(p,q))).filter(i=>i>=0),a=Math.min(...I),b=Math.max(...I);if(b-a<2)return;const P=r.p.map((p,i)=>i>a&&i<b?[+(p[0]-.55).toFixed(2),p[1]]:p),K=[],k=(l,w,n)=>{if(l.length>1)K.push(Object.assign({},r,{p:l,w,id:n?r.id+'u'+n:r.id}))};k(P.slice(0,a+1),r.w,0);k(P.slice(a,b+1),4.6,1);k(P.slice(b),r.w,2);M.r.splice(M.r.indexOf(r),1,...K)};
 const dl0=O.dlazba;O.dlazba=(x,z)=>dl0(x,z)||vPlose(x,z);
+O._.m={osa,vys,zem,prkna,srub,cihly,sedlo,plocha,PLO,lavice,kos};   /* pomůcky pro garaze.js */
 /* ---------- zapojení ---------- */
 const MOD=new Map();for(const z of ZA)MOD.set(z.id,[()=>zastavka(z),stred(z)]);MOD.set(116523217,[roubenka,[-186,-933]]);MOD.set(116523337,[stodola,[-379,-392]]);MOD.set(116523233,[d48,[-224,-223]]);MOD.set(9970481,[k48,[-227,-232]]);MOD.set(9910026,[d26,[-26.3,1026.4]]);MOD.set(116523625,[k26,[-32,1018]]);MOD.set(9910027,[()=>new THREE.Group(),[-39,1012]]);MOD.set(9970482,[()=>new THREE.Group(),[-222,-229]]);
 const VOL=new Set([...ZA.map(z=>z.id),9970482,116523332]);

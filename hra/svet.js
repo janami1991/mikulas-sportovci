@@ -50,7 +50,9 @@ const H0=M.start?gyRaw(M.start[0],M.start[1]):0;
 /* terén: DMR + úpravy u trati (gyBase) + vyhlazené cesty (roadAdj) */
 let RDS=[];const RDG=new Map(),RDC=8;
 function gy(x,z){const h=gyBase(x,z);return RDS.length?roadAdj(x,z,h):h}
-function gyBase(x,z){const e=gyNas(x,z);return PODJ.length?Math.min(e,podjTarget(x,z)):e}   /* podjezd prořízne i násep trati (cesta nevyleze na násep) */
+/* srovnané plochy (podlaha a dvůr garáže): [x0,z0,x1,z1, funkce(x,z,výška)] */
+const ROV=PAM.roviny?PAM.roviny():[];
+function gyBase(x,z){let e=gyNas(x,z);for(const r of ROV)if(x>r[0]&&x<r[2]&&z>r[1]&&z<r[3])e=r[4](x,z,e);return PODJ.length?Math.min(e,podjTarget(x,z)):e}   /* podjezd prořízne i násep trati (cesta nevyleze na násep) */
 /* terén s náspem trati bez zářezů podjezdů (nad tunelem podjezdu násep pokračuje) */
 function gyNas(x,z){const h=gyRaw(x,z)-H0;if(!RPS.length)return h;const s=railNear(x,z,RP_R);
   let e=h;if(s&&(!s.br||s.s.tun)){const c=s.d<=2.3?0:(s.d-2.3)/1.5;e=Math.min(Math.max(h,s.h-c),s.h+c)}
@@ -333,7 +335,7 @@ if(!JZ){const bx=M.box,S=TER?TER.s:10,X0=TER?TER.x0:bx[0],Z0=TER?TER.z0:bx[1],SU
  for(let j=j0;j<j1;j++)for(let i=i0;i<i1;i++){
    const ck=i+','+j,sb=nearR.has(ck)||(nearW.has(ck)&&fine([X0+i*S,Z0+j*S]))?SUB:nearRd.has(ck)?3:0;   /* jemná síť: voda a trať po 2 m, cesty po 3,3 m */
    if(sb){const base=pos.length/3,n=sb+1;
-     for(let b=0;b<=sb;b++)for(let a=0;a<=sb;a++){const x=X0+(i+a/sb)*S,z=Z0+(j+b/sb)*S,c=carve(x,z);pos.push(x,gy(x,z)-c-(c<.05?roadSink(x,z):0),z);bank.set(pos.length/3-1,Math.min(1,c/1.2))}
+     for(let b=0;b<=sb;b++)for(let a=0;a<=sb;a++){const x=X0+(i+a/sb)*S,z=Z0+(j+b/sb)*S,c=carve(x,z);pos.push(x,gy(x,z)-c-(c<.05?Math.max(roadSink(x,z),PAM.ponor(x,z)):0),z);bank.set(pos.length/3-1,Math.min(1,c/1.2))}
      for(let b=0;b<sb;b++)for(let a=0;a<sb;a++){const p=base+b*n+a,q=p+1,r=p+n,t=r+1;idx.push(p,r,q,q,r,t)}}
    else{const a=(j-j0)*nx+(i-i0),b=a+1,c=a+nx,d=c+1;idx.push(a,c,b,b,c,d)}}
  const g=new THREE.BufferGeometry(),nv=pos.length/3;g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();GFX.weld(g);

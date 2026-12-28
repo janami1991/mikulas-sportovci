@@ -126,7 +126,7 @@ function dvSink(x,z){let k=9;for(const s of CG4.get(Math.floor(x/CGC)+','+Math.f
 function*ground(c){const S=10,n=CH/S,P=[],I=[],C=[],SK=[],i0=c.i*n,j0=c.j*n,t=c.t;
   const h=(x,z)=>gy(x,z);
   for(let j=0;j<n;j++){for(let i=0;i<n;i++){const k=FS.get((j0+j)*4096+i0+i)||1,sb=Q===2?k:Math.min(k,3),x0=c.x0+i*S,z0=c.z0+j*S,o=P.length/3,w=sb+1;
-      for(let b=0;b<=sb;b++)for(let a=0;a<=sb;a++){const x=x0+a*S/sb,z=z0+b*S/sb,v=k>1?carve(x,z):0;P.push(x,k>1?h(x,z)-v-(v<.05?Math.max(roadSink(x,z),dvSink(x,z)):0):gz(x,z),z);const q=1-Math.min(1,v/1.2)*.45;C.push(q,q*.97,q*.9)}
+      for(let b=0;b<=sb;b++)for(let a=0;a<=sb;a++){const x=x0+a*S/sb,z=z0+b*S/sb,v=k>1?carve(x,z):0;P.push(x,k>1?h(x,z)-v-(v<.05?Math.max(roadSink(x,z),dvSink(x,z),PAM.ponor(x,z)):0):gz(x,z),z);const q=1-Math.min(1,v/1.2)*.45;C.push(q,q*.97,q*.9)}
       for(let b=0;b<sb;b++)for(let a=0;a<sb;a++){const p=o+b*w+a;I.push(p,p+w,p+1,p+1,p+w,p+w+1)}
       /* zástěrka proti škvírám mezi hrubou a jemnou sítí */
       if(sb>1||i===0||j===0||i===n-1||j===n-1){const e=[];for(let a=0;a<=sb;a++)e.push(o+a);for(let b=1;b<=sb;b++)e.push(o+b*w+sb);for(let a=sb-1;a>=0;a--)e.push(o+sb*w+a);for(let b=sb-1;b>=0;b--)e.push(o+b*w);SK.push(e)}}

@@ -96,7 +96,8 @@ const GX=(()=>{const A=ZB.A,B=ZB.B,l=HY(B[0]-A[0],B[1]-A[1]),u=[(B[0]-A[0])/l,(B
 const gar=d=>[GX.x+GX.o[0]*d,GX.z+GX.o[1]*d];O.GX=GX;O.gar=gar;
 /* poloha vůči zbrojnici: f = metrů před vraty (záporně uvnitř), null = vedle budovy (budova je průjezdná, kamera ji musí hlídat zvlášť) */
 const ZA=ZB.A,ZL=HY(ZB.B[0]-ZA[0],ZB.B[1]-ZA[1]),ZU=[(ZB.B[0]-ZA[0])/ZL,(ZB.B[1]-ZA[1])/ZL],ZH=HY(ZB.C[0]-ZA[0],ZB.C[1]-ZA[1])+16;
-O.predVraty=(x,z)=>{const l=(x-ZA[0])*ZU[0]+(z-ZA[1])*ZU[1],f=(x-GX.x)*GX.o[0]+(z-GX.z)*GX.o[1];return l<-1||l>ZL+1||f<-ZH?null:f};
+O.GAR=PAM.garaze();O.halaF=GX.f;   /* totéž pro autoopravny (garaze.js); halaF = kam se dívají vrata poslední haly */
+O.predVraty=(x,z)=>{O.hala=null;for(const g of O.GAR){const[u,v]=g.F.I(x,z);if(v>-1&&v<g.W+1&&u<16&&u>-16){if(u>g.L+.5)return null;O.halaF=g.f;O.hala=g;return-u}}const l=(x-ZA[0])*ZU[0]+(z-ZA[1])*ZU[1],f=(x-GX.x)*GX.o[0]+(z-GX.z)*GX.o[1];if(l<-1||l>ZL+1||f<-ZH)return null;O.halaF=GX.f;return f};
 O.priprav=()=>{const p=gar(-3.25);CAS.v=new Vuz('hasici',PROVOZ.model('hasici'),p[0],p[1],GX.f);CAS.v.spi=true;CAS.st='doma';zas.push(CAS.v)};
 /* jízda po čáře (bez smyků): T = body, sm = −1 couvání */
 function koleje(v,dt,vmax,sm){const J=v.jede,T=J.T;if(!T.cu){T.cu=[0];for(let i=1;i<T.length;i++)T.cu.push(T.cu[i-1]+HY(T[i][0]-T[i-1][0],T[i][1]-T[i-1][1]))}const L=T.cu[T.length-1],bodT=s=>{s=clamp(s,0,L);let i=J.i||1;while(i>1&&T.cu[i-1]>s)i--;while(i<T.length-1&&T.cu[i]<s)i++;J.i=i;const f=(s-T.cu[i-1])/(T.cu[i]-T.cu[i-1]||1);return[T[i-1][0]+(T[i][0]-T[i-1][0])*f,T[i-1][1]+(T[i][1]-T[i-1][1])*f]};
