@@ -148,16 +148,16 @@ function k48(){const A=[-225.45,-237.68],B=[-223.95,-226.58],C=[-230.4,-237.01],
 
 /* ===================== HASIČSKÁ ZBROJNICE Č. P. 32 ===================== */
 /* pravá garáž je otevřená (vnitřek se staví zvlášť, v Jízdě tam parkuje hasičské auto) */
-const ZB={A:[-94.77,651.36],B:[-95.58,639.59],C:[-88.09,650.9],x:3.1,w:3.1,h:3.05,L:11.8,W:6.7};O.zbrojnice=ZB;
+const ZB={A:[-94.77,651.36],B:[-95.58,639.59],C:[-88.09,650.9],x:3.1,w:3.1,h:3.4,L:11.8,W:6.7};O.zbrojnice=ZB;
 function garazZB(){const F=osa(ZB.A,ZB.B,ZB.C,vys([ZB.A,ZB.B,[-98,648]],.5)+.05),S=D1(F),{gz,gr,box,tyc}=S,u0=ZB.x-1.75,u1=ZB.x+1.75,W=6.45,H=ZB.h+.12,BI=col(0xe6e2d6);
   S.q(gz,[[u0,W,0],[u1,W,0],[u1,W,H],[u0,W,H]],[0,-1,0],BI);S.q(gz,[[u0,.12,0],[u0,W,0],[u0,W,H],[u0,.12,H]],[1,0,0],BI);S.q(gz,[[u1,.12,0],[u1,W,0],[u1,W,H],[u1,.12,H]],[-1,0,0],BI);S.q(gr,[[u0,.1,H],[u1,.1,H],[u1,W,H],[u0,W,H]],[0,0,-1],col(0xd8d5cc));S.q(gr,[[u0,-.3,.03],[u1,-.3,.03],[u1,W,.03],[u0,W,.03]],[0,0,1],col(0x8a8781));
   /* oranžový rám a rolovací vrata vytažená nahoru */const OR=col(0xd07a28);for(const s of[-1,1])box(gr,ZB.x+s*(ZB.w/2+.08),-.04,ZB.h/2,.18,.12,ZB.h,OR);box(gr,ZB.x,-.04,ZB.h+.06,ZB.w+.34,.12,.16,OR);for(let i=0;i<4;i++)box(gr,ZB.x,.35+i*.5,ZB.h+.02,ZB.w,.46,.05,OR);
   /* věšáky s výstrojí, hadice, přilby na zadní stěně */for(let i=0;i<6;i++){const u=u0+.35+i*.56;box(gr,u,W-.14,1.35,.4,.16,.85,col(i%2?0x1f2a3a:0x2a3444));box(gr,u,W-.23,1.25,.4,.02,.06,col(0xe8e24a));gbPrim(gr,'sph',...F.W(u,W-.16,1.98),.27,.2,.3,0,0,col(i%3?0xc23a20:0xf0ede2))}box(gr,ZB.x,W-.16,2.18,3.2,.3,.04,col(0x8a6a48));for(let i=0;i<3;i++)gbPrim(gr,'cyl',...F.W(u0+.1,2.2+i*.7,2),.5,.09,.5,F.ry,0,col(0xd9d4c4),PI/2);
-  /* rizalit: dřevěný štít s větví a nápis pod ním */S.text('Bohu ke cti – bližnímu ku pomoci',5.9,-.06,Z,3.44,6.6,.46,'#f0e2bd',{d:.03,b:'italic bold'});
+  /* rizalit: dřevěný štít s větví a nápis pod ním */S.text('Bohu ke cti – bližnímu ku pomoci',5.9,-.06,Z,3.56,5.2,.27,'#f0e2bd',{d:.05,b:'italic bold'});
   /* dřevěný štít rizalitu */prkna(S,[3.45,-.02],[8.35,-.02],5.75,u=>5.75+Math.min(u,4.9-u)*.98,Z,0x5e3f28,{d:.05,w:.16});for(const[a,b]of[[[5.9,6],[5.9,7.7]],[[5.9,6.5],[5.2,6.9]],[[5.9,6.5],[6.6,6.9]],[[5.9,6.9],[5.4,7.25]],[[5.9,6.9],[6.4,7.25]]])tyc([a[0],-.11,a[1]],[b[0],-.11,b[1]],.08,col(0xb98a52));
   const r=S.hotovo();r.userData.zb=F;return r}
 /* půdorysy bez vlastní budovy se vykreslí v O.areal */
-const V48={wo:{0:[{x:10.1,y:4.47,w:1.4,h:1.35},{x:6,y:4.47,w:1.6,h:1.35},{x:2.1,y:4.47,w:1.4,h:1.35},{x:10.3,y:1.68,w:1,h:1.35},{x:6.9,y:1.5,w:2.9,h:2.95,k:'v',c:'#d08030',s:0}]}};
+const V48={pn:{0:[{x:5.9,y:3.62,w:11.8,h:.44,c:'#4a4038',d:.03}]},wo:{0:[{x:10.1,y:4.47,w:1.4,h:1.35},{x:6,y:4.47,w:1.6,h:1.35},{x:2.1,y:4.47,w:1.4,h:1.35},{x:10.3,y:1.68,w:1,h:1.35},{x:6.9,y:1.5,w:2.9,h:2.95,k:'v',c:'#d08030',s:0}]}};
 
 /* ---------- zpevněné plochy podle panoramatu: mnohoúhelník položený na terén, bez trávy ---------- */
 const PLO=[
@@ -195,12 +195,12 @@ O.kolize=()=>{ko0();const seg=(F,a,b,t)=>addWallSeg(...F.P(...a),...F.P(...b),t|
 /* dlažba nástupišť, dvory, zeleň a drobnosti */
 const dl=z=>{const c=stred(z),ux=(z.B[0]-z.A[0]),uz=(z.B[1]-z.A[1]),l=Math.hypot(ux,uz),n0=[-uz/l,ux/l],s=(z.C[0]-z.A[0])*n0[0]+(z.C[1]-z.A[1])*n0[1]>0?-1:1,n=[n0[0]*s,n0[1]*s],w=1.9,P=(u,v)=>[+(c[0]+ux/l*u+n[0]*v).toFixed(2),+(c[1]+uz/l*u+n[1]*v).toFixed(2)];return['dlazba',0xbdb3a8,w,[P(-l/2-2.2,.95),P(l/2+2.2,.95)]]};
 O.okoli({
- domy:[[116523332,{op:{0:[{x:3.1,y:0,w:3.1,h:3.05,z:80,t:'n'}]},...V48,dv:{e:0,t:.784,w:1,none:1}}]],
+ domy:[[116523332,{op:{0:[{x:3.1,y:0,w:3.1,h:3.4,z:80,t:'n'}]},...V48,dv:{e:0,t:.784,w:1,none:1}}]],
  smaz:['foto_48_2'],
  cesty:[...ZA.filter(z=>z.t!=='C').map(dl),['dlazba',0xa59d92,2.4,[[-221.6,-1355],[-213.8,-1355.7]]],
   ['asf',0xffffff,5,[[-219,-233.6],[-224.4,-234.6]]],['asf',0xffffff,8.6,[[-101.5,647.9],[-95.6,647.4]]],['beton',0xa8a49a,2.6,[[-383.9,-393.6],[-386.2,-396.8]]]],
  rost:[['k',25.6,1442.6,1.3],['k',23.2,1443,1.7],['k',-190.9,-934,.75],['k',-217.9,-240.4,.8],['k',-221.4,-239.3,.7],['y',-219.2,-216.6,2.2]],
  veci:[['pop',-218.75,-226.5],['pop',-218.66,-225.85],['pop',-218.57,-225.2],['kam',[[-219.4,-237.3],[-222.4,-238],[-225.2,-238.9]],.7],['skr',-218.7,-218.7,98,1,.95,.5,0x8a3f2c]],
  ploty:[['zivy','#3f6a30',.95,[[-218.05,-224.6],[-217.45,-219.4]],{w:.7}]],
- auta:[[-221.2,-231.6,82,'#8fa6c8']]});
+ auta:[[-220.6,-233.1,82,'#8fa6c8']]});
 })();

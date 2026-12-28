@@ -35,14 +35,14 @@ function sit(typy){const V=new Map(),k=p=>Math.round(p[0]*2)+','+Math.round(p[1]
   const G=new Map();for(const e of E){const S=new Set();for(let s=0;s<=e.L;s+=20){const p=at(e,s,1);S.add(Math.floor(p[0]/100)+','+Math.floor(p[1]/100))}for(const q of S){if(!G.has(q))G.set(q,[]);G.get(q).push(e)}}return{E,G}}
 function at(e,s,dir){if(dir<0)s=e.L-s;s=clamp(s,0,e.L);let i=1;const c=e.cu;while(i<c.length-1&&s>c[i])i++;const l=c[i]-c[i-1]||1,f=(s-c[i-1])/l,a=e.p[i-1],b=e.p[i],ux=(b[0]-a[0])/l*dir,uz=(b[1]-a[1])/l*dir;return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,ux,uz]}
 const SA=sit(['primary','secondary','tertiary','residential','unclassified','living_street','service']),SP=sit(['tertiary','residential','unclassified','living_street','service','footway','path','track']);
-O.SA=SA;
+O.SA=SA;O.at=(e,s,d)=>at(e,s,d);O.off=e=>off(e);
 const okoli=(S,x,z,r0,r1)=>{const l=[],n=Math.ceil(r1/100),gx=Math.floor(x/100),gz=Math.floor(z/100);for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++){const q=S.G.get((gx+i)+','+(gz+j));if(q)for(const e of q)l.push(e)}return l};
 const dalsi=(e,dir,ok)=>{const n=dir>0?e.b:e.a,s=n===e.a?e.b:e.a,z=at(e,e.L,dir),W={primary:6,tertiary:3,secondary:4,residential:1.2,unclassified:1,living_street:1,service:.25,footway:3,path:1,track:.25};let c=[],sum=0;for(const q of n.e){if(q===e||ok&&!q.ok)continue;for(const d of[1,-1]){if((d>0?q.a:q.b)!==n)continue;const p=at(q,0,d),dt=p[2]*z[2]+p[3]*z[3];if(dt<-.75)continue;const w=(W[q.t]||1)*(1+Math.max(0,dt)*1.5);c.push([w,q,d]);sum+=w}}
   if(!c.length)return null;let r=Math.random()*sum;for(const q of c)if((r-=q[0])<=0)return[q[1],q[2]];return[c[0][1],c[0][2]]};
 /* ---------- auta ---------- */
 const BAR=CAR_COL;
 const bezSvetel=g=>{g.traverse(o=>{if(o.isSprite||o.material&&o.material.isMeshBasicMaterial&&o.material.blending===THREE.AdditiveBlending)o.visible=false});return g};
-O.model=(druh,c,typ)=>{if(druh==='auto'||druh==='dodavka')return bezSvetel(MODELY.car(c,false,druh==='dodavka'?'van':typ||carTyp(Math.random()*.969)));if(druh==='autobus')return bezSvetel(MODELY.bus(c));if(druh==='nakladak')return bezSvetel(MODELY.truck(c,0xd9d6cc));if(druh==='traktor')return bezSvetel(MODELY.tractor('vlek'));if(druh==='tatra')return JMOD.tatra(c,0x6e747c);if(druh==='bagr')return JMOD.bagr(c);if(druh==='kolo')return JMOD.kolo(c)};
+O.model=(druh,c,typ)=>{if(druh==='auto'||druh==='dodavka')return bezSvetel(MODELY.car(c,false,druh==='dodavka'?'van':typ||carTyp(Math.random()*.969)));if(druh==='autobus')return bezSvetel(MODELY.bus(c));if(druh==='nakladak')return bezSvetel(MODELY.truck(c,0xd9d6cc));if(druh==='traktor')return bezSvetel(MODELY.tractor('vlek'));if(druh==='tatra')return JMOD.tatra(c,0x6e747c);if(druh==='bagr')return JMOD.bagr(c);if(druh==='kolo')return JMOD.kolo(c);if(druh==='hasici')return JMOD.cas();if(druh==='policie')return JMOD.policie(bezSvetel(MODELY.car(0xcfd4d8,false,'kombi')))};
 const off=e=>e.w>=6?e.w*.25:e.w>=5?e.w*.2:.55;   /* jízda vpravo */
 const bod=(e,s,d)=>{const p=at(e,s,d),o=off(e);return[p[0]-p[3]*o,p[1]+p[2]*o,p[2],p[3]]};
 const MAXV={primary:15.5,secondary:14,tertiary:13,residential:8.8,unclassified:9.5,living_street:5.5,service:5.5};
@@ -56,10 +56,10 @@ O.pujc=v=>{v.havar=0;const j=O.auta.indexOf(v);if(j>=0)O.auta.splice(j,1);v.npc=
 function havarie(v,dt){v.havar+=dt;v.ovl.g=0;v.ovl.s=0;v.ovl.b=v.havar>.25?1:0;let r=dt;while(r>1e-5){const s=Math.min(r,.02);r-=s;v.fyz(s)}v.ai.stoji=(v.ai.stoji||0)+dt*.5;
   const k=v.sk?v.sk.c:0;if(k<.32&&Math.abs(v.v)<.2&&v.havar>3.5){const p=at(v.ai.e,clamp(v.ai.s,0,v.ai.e.L),v.ai.d);if(Math.cos(Math.atan2(p[2],p[3])-v.face)>.55&&Math.hypot(p[0]-v.x,p[1]-v.z)<9){v.havar=0;v.ovl.b=0;v.v=0;v.spin=0;v.ai.stoji=0}}}
 function jedAuto(v,dt,P){const A=v.ai,d=v.d;let e=A.e;
-  /* cíl na trase před autem */const look=clamp(Math.abs(v.v)*.75+d.L*.8+1.5,4,16);if(A.nx===undefined)A.nx=dalsi(e,A.d,true);let ts=A.s+look,p;if(ts<=e.L||!A.nx)p=bod(e,ts,A.d);else p=bod(A.nx[0],Math.min(A.nx[0].L,ts-e.L),A.nx[1]);
+  /* cíl na trase před autem */const look=clamp(Math.abs(v.v)*.75+d.L*.8+1.5,4,16);if(A.nx===undefined)A.nx=dalsi(e,A.d,true);let ts=A.s+look,p;if(ts<=e.L||!A.nx)p=bod(e,ts,A.d);else p=bod(A.nx[0],Math.min(A.nx[0].L,ts-e.L),A.nx[1]);const uh=typeof ZASAH!=='undefined'&&ZASAH.blizkoMajak(v);A.uh=(A.uh||0)+clamp((uh?1:0)-(A.uh||0),-dt*.5,dt*1.2);if(A.uh>.01){p[0]-=p[3]*A.uh*1.3;p[1]+=p[2]*A.uh*1.3}
   const s=Math.sin(v.face),c=Math.cos(v.face),dx=p[0]-v.x,dz=p[1]-v.z,df=dx*s+dz*c,dr=-dx*c+dz*s,ld=Math.hypot(df,dr)||1,st=clamp(Math.atan2(2*d.L*dr/ld,ld),-d.st,d.st);v.st+=clamp(st-v.st,-dt*2.2,dt*2.2);
   /* rychlost: typ cesty, zatáčka, křižovatka */let vm=(MAXV[e.t]||8)*A.v0*(d.m>9e3?.82:1);if(e.t==='primary'&&!JZ_OWN(v.x,v.z,60))vm*=1.35;const hz=Math.abs(v.st);vm=Math.min(vm,Math.sqrt(2.6*d.L/Math.max(.02,Math.tan(hz))));
-  const zb=e.L-A.s,b1=A.nx?at(A.nx[0],0,A.nx[1]):null;if(b1){const b0=at(e,e.L,A.d),cs=b0[2]*b1[2]+b0[3]*b1[3],vk=cs>.92?99:cs>.6?6:3.6;vm=Math.min(vm,Math.sqrt(vk*vk+2*2.4*Math.max(0,zb-3)))}else vm=Math.min(vm,Math.sqrt(2*2.4*Math.max(0,zb-4)));
+  if(A.uh>.3)vm=Math.min(vm,4.5);const zb=e.L-A.s,b1=A.nx?at(A.nx[0],0,A.nx[1]):null;if(b1){const b0=at(e,e.L,A.d),cs=b0[2]*b1[2]+b0[3]*b1[3],vk=cs>.92?99:cs>.6?6:3.6;vm=Math.min(vm,Math.sqrt(vk*vk+2*2.4*Math.max(0,zb-3)))}else vm=Math.min(vm,Math.sqrt(2*2.4*Math.max(0,zb-4)));
   /* překážka před autem: jiné auto, hráč, chodec */const dos=d.len/2+3+v.v*v.v/7+v.v*.6;let gap=1e9;const zkus=(x,z,r,vv)=>{const ax=x-v.x,az=z-v.z,f=ax*s+az*c;if(f<0||f>dos+r+8)return;const l=-ax*c+az*s-Math.sin(v.st)*f*f/(2*d.L)*.8;if(Math.abs(l)<d.W/2+r+.25){const g=f-d.len/2-r;if(g<gap){gap=g;A.vv=vv}}};
   for(const q of VOZY)if(q!==v&&Math.abs(q.y-v.y)<4){const df=Math.cos(q.face-v.face);zkus(q.x,q.z,q.d.W/2+(q.d.len-q.d.W)/2*Math.abs(df),df>0?q.v:0)}for(const q of O.lide)if(!q.skok)zkus(q.x,q.z,.5,0);if(!P.vuz)zkus(P.x,P.z,.5,0);
   if(gap<1e8)vm=Math.min(vm,gap<1.8?0:Math.sqrt(2*3.2*Math.max(0,gap-1.8))+Math.max(0,A.vv)*.8);if(v.stuj>0){v.stuj-=dt;vm=0}
@@ -89,7 +89,7 @@ const HLASKY=['Pozor!','Hej!','Zpomal!','No dovol!','Kam se ženeš?!','Opatrně
 O.bubliny=[];
 function jdi(q,dt,P){const u=q.mesh.userData,vz=q.co==='kolo'||q.co==='kolobezka';
   /* uhýbání: auto, které míří na člověka */let hr=null;for(const v of VOZY){if(v.v<1.2&&v.v>-1.2)continue;const ax=q.x-v.x,az=q.z-v.z,r=Math.hypot(ax,az);if(r>9+Math.abs(v.v)*1.5)continue;if(v.druh==='letadlo'&&v.y>q.y+4)continue;const s=Math.sin(v.face)*Math.sign(v.v),c=Math.cos(v.face)*Math.sign(v.v),f=ax*s+az*c,l=-ax*c+az*s,st=v.st||0,l2=l-(v.v>0?Math.sin(st)*f*f/(2*v.d.L)*.8:0);if(f>-1&&f<v.d.len/2+1+Math.abs(v.v)*1.35&&Math.abs(l2)<v.d.W/2+(v.druh==='letadlo'?5.6:.75)&&!(v.npc&&f>v.d.len/2+2.5+Math.abs(v.v)*.5)){const sd=l2>=0?1:-1;hr=[-c*sd,s*sd,v];break}}
-  if(hr&&q.skok<=0){q.skok=.75;q.sx=hr[0];q.sz=hr[1];if(!hr[2].npc&&O.bubliny.length<3&&!q.bub){q.bub=1.8;O.bubliny.push({q,t:pick(HLASKY)})}}
+  if(hr&&q.skok<=0){if(hr[2]===P.vuz&&typeof ZASAH!=='undefined')ZASAH.ohrozeni(hr[2]);q.skok=.75;q.sx=hr[0];q.sz=hr[1];if(!hr[2].npc&&O.bubliny.length<3&&!q.bub){q.bub=1.8;O.bubliny.push({q,t:pick(HLASKY)})}}
   if(q.bub>0)q.bub-=dt;let v=0;
   if(q.skok>0){q.skok-=dt;const k=5.2;q.x+=q.sx*k*dt;q.z+=q.sz*k*dt;const p={x:q.x,z:q.z};pushOut(p,.3);q.x=p.x;q.z=p.z;v=2.6;q.hop=Math.sin(clamp(1-q.skok/.75,0,1)*Math.PI)*.35;q.stoj=.7;q.face+=angd(Math.atan2(q.sx,q.sz)-q.face)*Math.min(1,dt*10)}
   else{q.hop=0;if(q.stoj>0){q.stoj-=dt}

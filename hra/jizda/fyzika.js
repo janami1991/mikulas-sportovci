@@ -14,6 +14,8 @@ const DRUH={
   bagr:{n:'Bagr',m:14500,P:95e3,F:75e3,br:.55,L:2.9,st:.62,W:2.5,len:5.2,cx:5,rv:.45,vz:-3,vmax:33/3.6,cam:[10.5,4.6],kap:[-.68,3.0,.75]},
   traktor:{n:'Traktor',m:3600,P:55e3,F:36e3,br:.6,L:2.1,st:.75,W:1.9,len:3.9,cx:3,rv:.35,vz:-3,vmax:42/3.6,cam:[7.5,3],kap:[0,2.05,-.5]},
   kolo:{n:'Kolo',m:85,P:330,F:170,br:.6,L:1.05,st:.75,W:.5,len:1.7,cx:.55,rv:1.5,vz:-1.2,vmax:60/3.6,cam:[4.6,1.9],kap:[0,1.6,.1]},
+  hasici:{n:'Hasičská Tatra',m:11200,P:250e3,F:80e3,br:.66,L:3.7,st:.7,W:2.4,len:6.55,cx:4.6,rv:.5,vz:-4,cam:[11,4.2],kap:[.6,2.4,2.1]},
+  policie:{n:'Policejní auto',m:1550,P:215e3,F:9000,br:1,L:2.75,st:.62,W:1.8,len:4.6,cx:.7,rv:.8,vz:-8,cam:[6.2,2.3],kap:[.36,1.2,.2]},
   letadlo:{n:'Čmelák',m:1500,W:2,len:6,cam:[13.5,4.2],kap:[0,2.72,.45]}};
 /* povrch pod kolem: [přilnavost, valivý odpor, hrbolatost] */
 const ZIM=!LETO;
@@ -30,7 +32,7 @@ class Vuz{constructor(druh,mesh,x,z,face,o){this.id=++VID;this.druh=druh;this.d=
   fyz(dt){const d=this.d,q=this.ovl;if(this.spi&&!q.g&&!q.b&&!this.ridic&&Math.abs(this.v)<.02)return;this.spi=false;
     const s=Math.sin(this.face),c=Math.cos(this.face),T=this.sklon(),pv=povrch(this.x,this.z),mu=pv[0],m=this.hm;
     /* rychlost dopředu a do strany */let v=this.vx*s+this.vz*c,w=-this.vx*c+this.vz*s;
-    /* řízení: kola se natočí tak, aby plný volant využil celou přilnavost (v rychlosti stačí malé natočení) */const lim=mu*GRAV*(d.L>4?1.02:this.druh==='kolo'?1:1.42),va=Math.abs(v),mx=Math.min(d.st,Math.atan(d.L*lim*(q.h?1.5:1.12)/Math.max(1,va*va))),ts=q.s*mx,rs=dt*Math.max(.16,mx)*(q.s?(ts*this.st<0?9:d.L>4?3.2:4.6):7);this.st+=clamp(ts-this.st,-rs,rs);
+    /* řízení: kola se natočí tak, aby plný volant využil celou přilnavost (v rychlosti stačí malé natočení) */const lim=mu*GRAV*(d.L>3.5?1.02:this.druh==='kolo'?1:1.42),va=Math.abs(v),mx=Math.min(d.st,Math.atan(d.L*lim*(q.h?1.5:1.12)/Math.max(1,va*va))),ts=q.s*mx,rs=dt*Math.max(.16,mx)*(q.s?(ts*this.st<0?9:d.L>3.5?3.2:4.6):7);this.st+=clamp(ts-this.st,-rs,rs);
     if(!this.air){
       let F=0;const zpet=q.g<0,brz=q.b||(q.g>0&&v<-.4)||(q.g<0&&v>.6),gas=!brz?q.g:0;
       const vk=this.sk?NEHODY.vykon(this):1;if(gas>0)F=Math.min(d.F,d.P*.86/Math.max(1.2,Math.abs(v)))*gas*vk;else if(gas<0)F=v>d.vz?-Math.min(d.F*.7,d.P*.5/Math.max(1,Math.abs(v))):0;if(!vk)F=0;if(d.vmax&&v>d.vmax&&F>0)F=0;
@@ -45,7 +47,7 @@ class Vuz{constructor(druh,mesh,x,z,face,o){this.id=++VID;this.druh=druh;this.d=
     /* výška: po zemi, z hrany skočí */const G=this.sklon(),vg=(G.y-(this.yg===undefined?G.y:this.yg))/dt;this.yg=G.y;
     if(this.air){this.vy-=GRAV*dt;this.y+=this.vy*dt;this.pit+=(this.vy*.03-this.pit)*dt*.6;if(this.y<=G.y){this.y=G.y;this.air=false;this.bv-=Math.min(3,Math.max(0,vg-this.vy))*.6}}
     else{const vy=this.vy-GRAV*dt;if(G.y<this.y+vy*dt-.02&&Math.abs(this.v)>6){this.air=true;this.vy=vy;this.y+=vy*dt}else{this.vy=clamp(vg,-14,14);this.y=G.y}}
-    if(!this.air){const k=Math.min(1,dt*(d.L>4?7:11));this.pit+=(G.p-this.pit)*k;this.rol+=(G.r-this.rol)*k}
+    if(!this.air){const k=Math.min(1,dt*(d.L>3.5?7:11));this.pit+=(G.p-this.pit)*k;this.rol+=(G.r-this.rol)*k}
     /* pérování: předklon při brzdění, náklon v zatáčce, hrboly */const mk=Math.min(1,1500/m+.35),tp=clamp(-(this.ax||0)*.011,-.05,.05)*mk,tr=clamp((this.om||0)*this.v*.0075,-.07,.07)*mk;this.pv+=((tp-(this.sp||0))*70-this.pv*9)*dt;this.sp=(this.sp||0)+this.pv*dt;this.rv+=((tr-(this.sr||0))*60-this.rv*8)*dt;this.sr=(this.sr||0)+this.rv*dt;
     this.dr=(this.dr||0)+Math.abs(this.v)*dt;const hb=pv[2]*Math.min(1,Math.abs(this.v)/9)*(Math.sin(this.dr*2.1)+Math.sin(this.dr*3.7+1));this.bv+=((hb-this.bob)*120-this.bv*11)*dt;this.bob=clamp(this.bob+this.bv*dt,-.16,.12);
     this.naraz(dt);this.kresli(dt)}
