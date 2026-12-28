@@ -182,7 +182,7 @@ const NEARM=gMat((()=>{const c=document.createElement('canvas');c.width=c.height
 function drop(g){scene.remove(g);g.traverse(o=>{if(o.isInstancedMesh){o.dispose&&o.dispose()}else if(o.geometry&&!o.isSprite)o.geometry.dispose();if(o.isSprite)o.material.dispose()})}
 const inW=(i,j)=>i>=0&&j>=0&&i<NX&&j<NZ;
 O.plan=(x,z,alt)=>{const ci=clamp(Math.floor((x-X0)/CH),0,NX-1),cj=clamp(Math.floor((z-Z0)/CH),0,NZ-1),nk=ci+','+cj;
-  if(nk!==cenK){cenK=nk;O.ci=ci;O.cj=cj;jobs=jobs.filter(q=>q.t!=='g'||q.st);
+  if(nk!==cenK){cenK=nk;O.ci=ci;O.cj=cj;jobs=jobs.filter(q=>{if(q.t!=='g'||q.st)return true;drop(q.c.grp);CS.delete(q.c.k);return false});
     const A=[];for(let j=cj-RN;j<=cj+RN;j++)for(let i=ci-RN;i<=ci+RN;i++)if(inW(i,j)&&!CS.has(i+','+j))A.push([Math.abs(i-ci)+Math.abs(j-cj),i,j]);A.sort((a,b)=>a[0]-b[0]);
     for(const[,i,j]of A){const c=chunk(i,j);jobs.push({t:'g',c,it:ground(c),end:()=>{c.ready=true}})}O.boxDone=false}
   /* domy */const n=Math.ceil(RH/CH),hi=alt>170;for(let j=cj-n;j<=cj+n;j++)for(let i=ci-n;i<=ci+n;i++){const k=i+','+j;if(!inW(i,j)||HS.has(k)||!(BB.has(k)||BO.has(k)))continue;const d=Math.hypot(X0+(i+.5)*CH-x,Z0+(j+.5)*CH-z);if(d<RH&&!hi){const h={k,g:new THREE.Group(),ready:false,x:X0+(i+.5)*CH,z:Z0+(j+.5)*CH};HS.set(k,h);jobs.push({t:'h',d,c:h,it:houses(h),end:()=>{h.ready=true;scene.add(h.g);const l=LOW.get(k);if(l)l.visible=false}})}}

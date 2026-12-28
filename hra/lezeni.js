@@ -46,7 +46,7 @@ function lzEv(ev){const o=ev[1]?kids[ev[2]]:ents[ev[2]];if(!o||o.isPlayer)return
 function lzVis(dt){for(const o of ents.concat(kids)){const v=o.climbV;if(!v)continue;
     if(v.remote){v.t+=dt;v.u=Math.min(1,v.t/v.d);if(v.u>=1){o.climbV=null;continue}}else if(!o.climb){o.climbV=null;continue}
     const m=o.mesh,u=m.userData,a=Math.sin(Math.PI*v.u);m.position.y+=(v.h+.1)*a;
-    if(u.legL){u.legL.rotation.x=-1.2*a;u.legR.rotation.x=-.3*a}if(u.armL&&!u.attack){u.armL.rotation.x=-2.6*(1-v.u*.6);u.armR.rotation.x=-2.4*(1-v.u*.6)}}
+    if(u.legL){u.legL.rotation.x=-1.2*a;u.legR.rotation.x=-.3*a;if(u.shinL){u.shinL.rotation.x=1.4*a;u.shinR.rotation.x=.9*a}}if(u.armL&&!u.attack){u.armL.rotation.x=-2.6*(1-v.u*.6);u.armR.rotation.x=-2.4*(1-v.u*.6)}}
   const P=player;if(!P)return;const f=state==='play'&&!P.climb&&!P.ski&&!P.vlek&&!P.ride&&!P.dpf&&lzFence(P.pos.x,P.pos.z,LZ.reach);
   const h=$('lezHint');if(h){h.classList.toggle('hide',!f||isTouch);h.textContent='X: přelézt plot'}
   const tb=$('tLez');if(tb)tb.classList.toggle('hide',!f||!isTouch)}

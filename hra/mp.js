@@ -246,7 +246,7 @@ window.viewKid=function(k,dt){const c=k.code||0;
   if(c===2){k.t+=dt;const u=k.mesh.userData,kk=Math.sin(k.t*16);k.mesh.position.copy(k.pos);k.mesh.position.y=k.pos.y+.22;k.mesh.rotation.set(-Math.PI/2,k.face,0,'YXZ');
     u.legL.rotation.x=kk*.8;u.legR.rotation.x=-kk*.8;u.armL.rotation.x=Math.sin(k.t*11)*1.2-1.5;u.armR.rotation.x=-Math.sin(k.t*11)*1.2-1.5;
     k.star.visible=true;k.star.position.set(k.pos.x+Math.cos(k.t*6)*.45,k.pos.y+.8,k.pos.z+Math.sin(k.t*6)*.45)}
-  else{k.star.visible=false;k.mesh.position.copy(k.pos);k.mesh.rotation.set(0,k.face,0);animWalk(k.mesh,k.phase,spd>0.1?Math.min(1,spd/5)*.9:0)}
+  else{k.star.visible=false;k.mesh.position.copy(k.pos);k.mesh.rotation.set(0,k.face,0);animWalk(k.mesh,k.phase,spd>0.1?Math.min(1,spd/5)*.9:0,spd)}
   if(k.bubT>0){k.bubT-=dt*1000;if(k.bubT<=0)k.bub.classList.add('hide')}};
 /* auta u ostatních hráčů: poloha od hostitele; troubí a odsune jen vlastního hráče */
 window.viewCars=function(dt){const P=player,a=Math.min(1,dt*8);

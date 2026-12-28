@@ -32,6 +32,7 @@ const naradi=(S,u,v,l,y,os,sm,c)=>{const R=GFX.rng(Math.round(l*100+y*7)),B=(a,b
 const ponk=(S,u,v,l,os,sm,c)=>{const B=(a,b,yy,sa,sb,sy,cc)=>os==='u'?kvadr(S,S.gr,u+a,v+b*sm,yy,sa,sb,sy,cc):kvadr(S,S.gr,u+b*sm,v+a,yy,sb,sa,sy,cc);B(0,.32,.88,l,.62,.07,c||0x8a6a48);for(const a of[-l/2+.08,l/2-.08])for(const b of[.08,.56])B(a,b,.42,.08,.08,.86,0x4a4f54);B(0,.32,.3,l-.2,.5,.03,0x6a5a48);B(-l*.3,.4,1.0,.2,.14,.16,0x3b5f8a);B(-l*.3,.52,1.02,.12,.12,.1,0x8a9095);B(l*.1,.3,.97,.34,.2,.12,0xb8322a);B(l*.32,.26,.98,.1,.1,.16,0x2f6db5)};
 /* stěna s otvory: podél v v rovině u=0; vnitřní líc o tl hlouběji */
 const celo=(S,W,OT,h,y1,n,c,ci,tl)=>{let a=0;const E=OT.concat([[W,W]]);for(const[p,q]of E){if(p-a>.02){S.zed([0,a],[0,p],-1.2,y1,n,c);S.zed([tl,a],[tl,p],-.1,y1,[1,0],ci)}if(q>p){S.zed([0,p],[0,q],h,y1,n,c);S.zed([tl,p],[tl,q],h,y1,[1,0],ci);for(const[x,s]of[[p,1],[q,-1]])S.q(S.gz,[[0,x,-.05],[tl,x,-.05],[tl,x,h],[0,x,h]],[0,s,0],c);S.q(S.gz,[[0,p,h],[0,q,h],[tl,q,h],[tl,p,h]],[0,0,-1],ci)}a=q}};
+O._.g={kvadr,guma,sud,kridlo,regal};   /* pomůcky pro objekty.js */
 /* ===================== GARÁŽ Č. EV. 14 ===================== */
 function garaz1(){const Y=nula(G1)+.03,F=osa(G1.A,G1.B,G1.C,Y),S=D1(F),{gz,gr,q,zed,tyc,text}=S,{L,W,vr,h}=G1,K=(u,v,y,su,sv,sy,c)=>kvadr(S,gr,u,v,y,su,sv,sy,c),
   BI=col(0xfaf8f3),BV=col(0xcfcac0),HN=col(0x5b4438),TM=col(0x33261f),TA=col(0xb5613c),BE=col(0x8d8a84),hz=3.42,hr=6.62,HO=2.86,k=(hr-hz)/(W/2),ro=v=>hz+k*Math.min(v,W-v),VB=-1.25;

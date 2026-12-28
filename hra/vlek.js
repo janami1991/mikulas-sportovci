@@ -148,8 +148,8 @@ function vlekUpd(dt){if(!VL.on)return;const T=Math.max(0,CFG.limit-timeLeft);if(
     if(!e.ski)continue;
     if(!u.skis||!u.skis.visible)vlSkisShow(e,true);
     const fast=(e.spd||0)>2.5;
-    if(e.vlek&&!e.vlek.wait){m.rotation.x=-.12;u.legL.rotation.x=u.legR.rotation.x=0;if(!u.attack){u.armR.rotation.x=-1.6;u.armL.rotation.x=-.9}}
-    else{m.rotation.x=fast?.25:.1;if(fast){u.legL.rotation.x=u.legR.rotation.x=0}if(!u.attack){u.armL.rotation.x=-.45;u.armR.rotation.x=-.45+(fast?0:Math.sin(e.phase||0)*.4)}}}
+    if(e.vlek&&!e.vlek.wait){m.rotation.x=-.12;u.legL.rotation.x=u.legR.rotation.x=-.12;if(u.shinL)u.shinL.rotation.x=u.shinR.rotation.x=.2;if(!u.attack){u.armR.rotation.x=-1.6;u.armL.rotation.x=-.9}}
+    else{m.rotation.x=fast?.25:.1;if(fast){u.legL.rotation.x=u.legR.rotation.x=-.42;if(u.shinL)u.shinL.rotation.x=u.shinR.rotation.x=.62}if(!u.attack){u.armL.rotation.x=-.45;u.armR.rotation.x=-.45+(fast?0:Math.sin(e.phase||0)*.4)}}}
   for(const e of ents)if(!e.ski&&e.mesh.userData.skis&&e.mesh.userData.skis.visible){vlSkisShow(e,false);e.mesh.rotation.x=0}
   /* kotvy: na laně, s jezdcem natažené k zemi, jinak stažené */
   for(let k=0;k<VL.N;k++){const A=VL.anchors[k],s=vlS(k);let x,z,ss;

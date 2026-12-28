@@ -150,10 +150,18 @@ class Mod{constructor(){this.J=[];this.at('root')}
       for(let t=0;t<b.i.length;t+=3){const T=[b.i[t],b.i[t+1],b.i[t+2]],lo=(b.p[T[0]*3+1]+b.p[T[1]*3+1]+b.p[T[2]*3+1])/3<el,D=lo?F:A;for(const v of T){let j=D.m.get(v);if(j===undefined){j=D.p.length/3;D.m.set(v,j);D.p.push(b.p[v*3],b.p[v*3+1]-(lo?el:0),b.p[v*3+2]);D.n.push(b.n[v*3],b.n[v*3+1],b.n[v*3+2]);D.c.push(b.c[v*3],b.c[v*3+1],b.c[v*3+2])}D.i.push(j)}}
       if(A.i.length)a.b[k]=A;else delete a.b[k];if(F.i.length)f.b[k]=F}
     this.add(sph(r,12,9),mt,cl,0,0,-.012);this.at('grip'+sd,0,hy-el,0,'fore'+sd);return this}
+  /* totéž pro nohu v koleni: lýtko s botou do kloubu shin* */
+  koleno(n,el,r,mt,cl){const a=this.J.find(q=>q.n===n);this.at('shin'+n.slice(3),0,el,0,n);const f=this.c;for(const k in a.b){const b=a.b[k],mk=()=>({p:[],n:[],c:[],i:[],m:new Map()}),A=mk(),F=mk();
+      for(let t=0;t<b.i.length;t+=3){const T=[b.i[t],b.i[t+1],b.i[t+2]],lo=(b.p[T[0]*3+1]+b.p[T[1]*3+1]+b.p[T[2]*3+1])/3<el,D=lo?F:A;for(const v of T){let j=D.m.get(v);if(j===undefined){j=D.p.length/3;D.m.set(v,j);D.p.push(b.p[v*3],b.p[v*3+1]-(lo?el:0),b.p[v*3+2]);D.n.push(b.n[v*3],b.n[v*3+1],b.n[v*3+2]);D.c.push(b.c[v*3],b.c[v*3+1],b.c[v*3+2])}D.i.push(j)}}
+      if(A.i.length)a.b[k]=A;else delete a.b[k];if(F.i.length)f.b[k]=F}
+    this.add(sph(r,12,9),mt,cl,0,0,.012);return this}
+  /* trup a hlava jako samostatné klouby (otáčení kolem pasu a krku); tvary jsou zadané od země */
+  klouby(){for(const[n,el,r,mt,cl]of this.kol||[])this.koleno(n,el,r,mt,cl);if(!this.tr)return;const h=this.tr,R=this.J.find(q=>q.n==='root'),dol=(j,y)=>{for(const k in j.b){const p=j.b[k].p;for(let i=1;i<p.length;i+=3)p[i]-=y}},t={n:'trup',pos:[0,h,0],par:'root',rot:null,b:R.b};R.b={};dol(t,h);for(const j of this.J)if(j.par==='root'&&!/^leg/.test(j.n)){j.par='trup';j.pos=[j.pos[0],j.pos[1]-h,j.pos[2]]}
+    const H=this.J.find(q=>q.n==='hlava');if(H){dol(H,this.hl);H.pos[1]+=this.hl}this.J.splice(this.J.indexOf(R)+1,0,t)}
   build(){return this.J.map(j=>({n:j.n,pos:j.pos,par:j.par,rot:j.rot,m:Object.keys(j.b).map(k=>{const b=j.b[k],g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new T3.Float32BufferAttribute(b.n,3));g.setAttribute('color',new T3.Float32BufferAttribute(b.c,3));g.setIndex(b.i);g.computeBoundingSphere();return[k,g]})}))}}
 const DEFS=new Map();
 /* model podle klíče: tvar se počítá jednou, kopie sdílejí geometrii; vrací {g skupina, j klouby} */
-G.model=(key,fn)=>{let d=DEFS.get(key);if(!d){const m=new Mod();fn(m);d=m.build();DEFS.set(key,d)}const j={};let g=null;
+G.model=(key,fn)=>{let d=DEFS.get(key);if(!d){const m=new Mod();fn(m);m.klouby();d=m.build();DEFS.set(key,d)}const j={};let g=null;
   for(const q of d){const o=new T3.Group();o.position.set(...q.pos);if(q.rot)o.rotation.set(...q.rot);for(const[k,geo]of q.m){const me=new T3.Mesh(geo,MT[k]);me.castShadow=k!=='e';me.receiveShadow=k!=='e';o.add(me)}j[q.n]=o;if(q.par)j[q.par].add(o);else g=o}return {g,j}};
 /* starší modely ze samostatných dílů: sloučí díly uvnitř skupiny (keep = skupiny, které se hýbou) */
 G.bake=(g,keep)=>{keep=new Set(keep||[]);g.updateMatrixWorld(true);const roots=[g,...keep];for(const r of roots){const inv=new T3.Matrix4().copy(r.matrixWorld).invert(),M=new Mod(),rm=[];

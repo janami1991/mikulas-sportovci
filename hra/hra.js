@@ -54,7 +54,7 @@ function makeRole(r,v){return r==='konik'?makeKonik():r==='smrtka'?makeSmrtka():
 const JACKETS=[0xe63946,0x2a9d8f,0x457b9d,0xf4a261,0x8338ec,0x06d6a0,0xffbe0b,0xfb5607,0x3a86ff,0xff006e,0x6a994e,0xbc6c25];
 const PANTS=[0x2b4c7e,0x22223b,0x3d405b,0x4a4e69,0x1d3557],BOOTS=[0x3b2a1e,0x1b1b1b,0x5c3d2e,0x7a1f1f];
 function makeKid(i){return MODELY.kid(i)}
-function animWalk(m,phase,amt){const u=m.userData;const s=Math.sin(phase)*amt;u.legL.rotation.x=s;u.legR.rotation.x=-s;if(!u.attack){u.armL.rotation.x=-s*.8;u.armR.rotation.x=s*.5}
+function animWalk(m,phase,amt,v){const u=m.userData;const s=Math.sin(phase)*amt,sam=!!u.trup;if(v===undefined)v=amt?1.7:0;/* nohy s koleny (modely.js); lidem i ruce a trup */m.position.y+=MODELY.chuze(m,{u:phase/6.28319-.75,v,ruce:sam?undefined:false})*m.scale.y;if(!sam&&!u.attack){u.armL.rotation.x=-s*.8;u.armR.rotation.x=s*.5}
   if(u.bells)u.bells.forEach((b,i)=>{b.rotation.x=Math.sin(phase*2+i)*amt*.5;b.rotation.z=Math.cos(phase*2+i*1.3)*amt*.35})}
 
 /* ===================== ROLE A JEJICH SCHOPNOSTI ===================== */
@@ -305,7 +305,7 @@ function scareAnim(e,t,on){const m=e.mesh,u=m.userData;if(e.attack>0)return;
   else if(e.role==='prda'){u.armR.rotation.x=-.6+Math.sin(t*Math.PI*6)*.5;u.armL.rotation.x=-1.2+Math.sin(t*Math.PI*6+1)*.4}
   else if(e.role==='mikulas'){u.armR.rotation.set(-2.4,0,-.2);u.armL.rotation.x=-.4}}
 function placeEnt(e,dt){if(e.dpf){dpFlyStep(e,dt);return}if(e.nap){placeNap(e,dt);return}const m=e.mesh;e.pos.y=groundH(e.pos.x,e.pos.z)+.08;m.position.copy(e.pos);m.rotation.y=e.face;const sp=e.spd||0;
-  animWalk(m,e.phase,sp>.15?Math.min(.9,.35+sp/9):0);
+  animWalk(m,e.phase,sp>.15?Math.min(.9,.35+sp/9):0,sp>.15?sp:0);
   if(e.human){if(e.scareT>0){e.scareT-=dt;if(e.role==='konik'&&e.twirl===undefined)e.twirl=Math.random()<.5?1:0;scareAnim(e,1-e.scareT/1.2,true)}else{e.twirl=undefined;scareAnim(e,0,false)}}
   else{const atHouse=grp.phase==='visit'&&e.st==='follow'&&e.role!=='mikulas';e.jump+=0;
     if(atHouse){e.st2=(e.st2||0)+dt;const cyc=e.role==='konik'?4:2.4;const tt=(e.st2%cyc)/cyc;if(e.role==='konik')e.twirl=(Math.floor(e.st2/cyc)%3===0)?1:0;scareAnim(e,tt,true)}
@@ -544,7 +544,7 @@ function placeNap(e,dt){const m=e.mesh,u=m.userData;e.pos.y=groundH(e.pos.x,e.po
     u.legL.rotation.set(kk*.8,0,0);u.legR.rotation.set(-kk*.8,0,0);u.armL.rotation.set(Math.sin(t*11)*1.2-1.5,0,0);u.armR.rotation.set(-Math.sin(t*11)*1.2-1.5,0,0);return}
   if(e.wasDown){e.wasDown=false;m.rotation.set(0,e.face,0);nesLimbs(e)}
   m.position.copy(e.pos);m.rotation.y=e.face;m.visible=e.human&&!(e.gone>0);
-  const sp=e.spd||0;animWalk(m,e.phase,sp>.15?Math.min(.9,.35+sp/9):0);
+  const sp=e.spd||0;animWalk(m,e.phase,sp>.15?Math.min(.9,.35+sp/9):0,sp>.15?sp:0);
   if(e.throwA>0){e.throwA-=dt;u.armR.rotation.x=-2.6+ (1-e.throwA/.25)*2.2}else if(e.aiming){u.armR.rotation.x=-2.7;u.armL.rotation.x=-1}}
 
 /* ===================== AKTUALIZACE ===================== */
@@ -654,7 +654,7 @@ function updKid(k,dt){k.pos.y=groundH(k.pos.x,k.pos.z)+.08;
   for(const e of ents){if(e.nap)continue;const d=Math.hypot(k.pos.x-e.pos.x,k.pos.z-e.pos.z);if(d<nd){nd=d;ne=e}
     const r=(e.running?11:6.5)*ROLE[e.role].respekt;if(d<r&&e.role!=='mikulas'){threat=true;tx+=(k.pos.x-e.pos.x)/(d||1);tz+=(k.pos.z-e.pos.z)/(d||1)}}
   if(Math.hypot(k.pos.x-gx,k.pos.z-gz)>95&&k.st!=='down'){k.gone=rnd(2,6);k.mesh.visible=false;k.bub.classList.add('hide');return}
-  if(k.freeze>0&&k.st!=='down'){k.freeze-=dt;k.mesh.position.copy(k.pos);animWalk(k.mesh,k.phase,0);return}
+  if(k.freeze>0&&k.st!=='down'){k.freeze-=dt;k.mesh.position.copy(k.pos);animWalk(k.mesh,k.phase,0,0);return}
   k.t-=dt;k.throwCd-=dt;let spd=0;const dx=k.pos.x-ne.pos.x,dz=k.pos.z-ne.pos.z,d=nd;
   if(k.st==='down'){/* leží na zádech a kope nohama */const u=k.mesh.userData,kk=Math.sin(k.t*16);
     k.mesh.position.copy(k.pos);k.mesh.position.y=k.pos.y+.22;k.mesh.rotation.set(-Math.PI/2,k.face,0,'YXZ');
@@ -673,7 +673,7 @@ function updKid(k,dt){k.pos.y=groundH(k.pos.x,k.pos.z)+.08;
       else{const tf=Math.atan2(-dx,-dz);let dd=tf-k.face;dd=Math.atan2(Math.sin(dd),Math.cos(dd));k.face+=dd*Math.min(1,dt*6)}
       if(k.throwCd<=0&&d<22&&d>6){k.throwCd=rnd(3.5,7);const hs=humansD().filter(h=>Math.hypot(k.pos.x-h.pos.x,k.pos.z-h.pos.z)<24),tgt=Math.random()<.5&&hs.length?hs[Math.floor(Math.random()*hs.length)]:ne;throwBall(k,tgt);if(Math.random()<.5)say(k,POKRIK[Math.floor(Math.random()*POKRIK.length)])}
       else if(Math.random()<dt*0.08&&k.bubT<=0)say(k,POKRIK[Math.floor(Math.random()*POKRIK.length)])}}
-  k.mesh.position.copy(k.pos);k.mesh.rotation.set(0,k.face,0);animWalk(k.mesh,k.phase,spd>0.1?Math.min(1,spd/5)*0.9:0);
+  k.mesh.position.copy(k.pos);k.mesh.rotation.set(0,k.face,0);animWalk(k.mesh,k.phase,spd>0.1?Math.min(1,spd/5)*0.9:0,spd);
   if(k.bubT>0){k.bubT-=dt*1000;if(k.bubT<=0)k.bub.classList.add('hide')}}
 function addBall(x,y,z,vx,vy,vz){const m=new THREE.Mesh(ballGeo,ballMat);m.castShadow=true;m.position.set(x,y,z);scene.add(m);balls.push({m,v:new THREE.Vector3(vx,vy,vz),life:400})}
 function throwBall(k,e){const t=Math.max(.5,Math.hypot(k.pos.x-e.pos.x,k.pos.z-e.pos.z)/15);
@@ -940,7 +940,7 @@ function bikesSnap(){return bikes.map(k=>[q2(k.pos.x),q2(k.pos.z),q2(k.face)])}
 function bikesApply(a){a.forEach((q,i)=>{const k=bikes[i];if(!k||k.by)return;k.pos.x=q[0];k.pos.z=q[1];k.face=q[2]})}
 /* jezdec: sedí na sedle, šlape, ruce na řídítkách */
 function riderPose(e){const u=e.mesh.userData,k=e.bike;e.mesh.position.y+=.32;e.mesh.position.x-=Math.sin(e.face)*.12;e.mesh.position.z-=Math.cos(e.face)*.12;
-  const a=k.rot*.6;u.legL.rotation.x=-1.1+Math.sin(a)*.45;u.legR.rotation.x=-1.1-Math.sin(a)*.45;
+  const a=k.rot*.6;u.legL.rotation.x=-1.1+Math.sin(a)*.45;u.legR.rotation.x=-1.1-Math.sin(a)*.45;if(u.shinL){u.shinL.rotation.x=.95-Math.sin(a)*.5;u.shinR.rotation.x=.95+Math.sin(a)*.5;if(u.trup)u.trup.rotation.set(.18,0,0)}
   if(!u.attack){u.armL.rotation.x=u.armR.rotation.x=-1.15;u.armL.rotation.z=-.12;u.armR.rotation.z=.12}}
 function updBikes(dt){for(const e of ents){if(e.bike&&e.bike.by!==e)e.bike=null;if(e.bike)riderPose(e)}
   for(const k of bikes){if(k.by&&!ents.includes(k.by))k.by=null;placeBike(k,dt)}
@@ -1011,7 +1011,7 @@ function updRes(dt){
         if(p.k==='h'||p.k==='k'){/* děti poskakují, když je blízko strašící člen družiny */const sc=ents.some(e=>e.role!=='mikulas'&&(e.scareT>0||grp.phase==='visit'&&e.st2>0)&&Math.hypot(e.pos.x-p.pos.x,e.pos.z-p.pos.z)<4);
           if(sc||p.joy>0)hop=Math.abs(Math.sin(p.t*7))*.12}
         u.legL.rotation.x=u.legR.rotation.x=0}
-      else animWalk(p.mesh,p.phase,spd?.8:0);
+      else{p.mesh.position.y=0;animWalk(p.mesh,p.phase,spd?.8:0);hop=p.mesh.position.y}
       p.mesh.position.set(p.pos.x,p.pos.y+hop,p.pos.z);p.mesh.rotation.y=p.face}
     const want=moving&&G.people.some(p=>(p.st==='out'&&p.wp<=1)||(p.st==='back'&&p.wp===0))||(active&&G.people.some(p=>p.st==='in'&&p.delay<.8));
     G.open=clamp(G.open+(want?1.6:-1.1)*dt,0,1);
