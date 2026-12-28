@@ -62,6 +62,6 @@ O.upd=dt=>{if(!ctx||!O.ok)return;const hraje=zap&&JZH.bezi&&!JZH.pau&&!JZH.nacit
     for(const[v,h]of HL)if(!VY.includes(v)||!VOZY.includes(v)){h.konec();HL.delete(v)}for(const v of VY)if(!HL.has(v))HL.set(v,new Hlas(MOT[v.zv.m].s.map(q=>q[0])))}
   for(const v of VY){if(!HL.has(v))continue;otacky(v,MOT[v.zv.m],dt);motor(v,dt,kab)}sireny(dt,kab);smyky(dt,kab);ostatni(dt,kab);reka(dt)};
 O.prepni=()=>{zap=!zap;try{localStorage.setItem('jizda-zvuk',zap?'1':'0')}catch(e){}O.start();popis();return zap};
-const popis=()=>{const b=document.getElementById('bZvuk');if(b)b.textContent='Zvuk: '+(zap?'zapnutý':'vypnutý')};O.popis=popis;
+const popis=()=>{const b=document.getElementById('bZvuk');if(b)b.innerHTML=ik(zap?'zvuk':'ticho',34)};O.popis=popis;
 O.stav=()=>({ctx:ctx&&ctx.state,buf:Object.keys(BUF).length,mot:[...HL].map(([v,h])=>v.druh+' '+v.zv.m+' '+Math.round(v.zv.ot)+' ot z'+v.zv.z.toFixed(2)+' p'+(v.zv.p||0)+' '+h.S.map(s=>s?s.g.gain.value.toFixed(2):'-').join('/')+' g'+h.g.gain.value.toFixed(3)),sir:[...SI].map(([v,h])=>v.druh+' g'+h.g.gain.value.toFixed(3)),reka:RE&&RE.g.gain.value.toFixed(3),smyk:SK.map(h=>h&&h.g.gain.value.toFixed(3)),ohen:OH&&OH.g.gain.value.toFixed(3),voda:VH&&VH.g.gain.value.toFixed(3),vlak:VK&&VK.g.gain.value.toFixed(3)});O.ctx=()=>ctx;O.hl=()=>hl;
 return O})();

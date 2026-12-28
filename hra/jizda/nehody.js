@@ -54,11 +54,11 @@ O.zasah=(v,x,z,nx,nz,s,typ)=>{if(kol(v.druh)||s<2.2)return;const t0=performance.
     const zz=T.ws-.5,yz=T.hc-.02;for(const e of[-1,1]){const n=e>0?'z1':'z2';if(!k[n]&&(Math.hypot(lx-e*T.W,lz-zz)<.75&&s>4.5||cel<.6&&lx*e>0&&Math.abs(lz-zz)<1.1&&s>3.5)){k[n]=1;odpadni(v,(x,y,z)=>x*e>T.W+.012&&y>yz-.06&&y<yz+.32&&Math.abs(z-zz)<.22)}}}
   /* střepy a prach */if(typeof JZH!=='undefined'&&JZH.PR){const n=Math.min(26,Math.round(s*1.7)),y=v.y+.6;for(let i=0;i<n;i++){const c=Math.random(),q=c<.5?[.82,.88,.92]:c<.75?[.1,.1,.11]:[.55,.1,.08];JZH.PR.add(x,y+Math.random()*.4,z,nx*(1+Math.random()*3)+(Math.random()-.5)*4,1.5+Math.random()*3,nz*(1+Math.random()*3)+(Math.random()-.5)*4,.9+Math.random()*.6,.07,.05,1,q,GRAV)}for(let i=0;i<7;i++)JZH.PR.add(x,y-.2,z,(Math.random()-.5)*2,.6,(Math.random()-.5)*2,1.3,.5,2,.22,[.62,.6,.56])}
   if(s>11&&typeof ZASAH!=='undefined')ZASAH.bouracka(v,s);
-  if(v.sk.p>1.15&&!k.mrt&&!v.npc&&!v.vrak){k.mrt=1;v.ovl.g=0;toast(isTouch?'Motor je po smrti – klepni na Opravit':'Motor je po smrti – R auto opraví',3200)}};
+  if(v.sk.p>1.15&&!k.mrt&&!v.npc&&!v.vrak&&v.druh!=='hasici'){k.mrt=1;v.ovl.g=0;obr(['auto','ne',isTouch?'klic':'#R',isTouch?null:'klic'],3000)}};
 /* ohořelé auto: lak zčerná, skla popraskají */
 O.ohor=v=>{for(const q of priprav(v)){if(q.m.material.map)continue;kopie(q);const g=q.g.attributes,C=g.color,A=g.a,P=g.position;if(!C)continue;for(let i=0;i<C.count;i++){const k=.1+.08*Math.abs(Math.sin(P.getX(i)*9+P.getZ(i)*7)*Math.sin(P.getY(i)*11));if(q.m===v.u.sklo){if(A)A.setX(i,1);continue}C.setXYZ(i,Math.min(C.getX(i),k),Math.min(C.getY(i),k*.93),Math.min(C.getZ(i),k*.88));if(A){A.setX(i,Math.min(A.getX(i),.1));if(A.itemSize>2)A.setZ(i,Math.max(A.getZ(i),.9));if(A.itemSize>3)A.setW(i,Math.min(A.getW(i),.1))}}C.needsUpdate=true;if(A)A.needsUpdate=true}};
 /* zbylý výkon 0–1 */
-O.vykon=v=>{const k=v.sk;if(!k)return 1;if(k.mrt)return 0;return 1-.55*ss(.2,1.1,k.p)};
+O.vykon=v=>{const k=v.sk;if(!k)return 1;if(k.mrt)return 0;if(v.druh==='hasici')return Math.max(.7,1-.3*k.p);/* hasiči vždycky dojedou */return 1-.55*ss(.2,1.1,k.p)};
 /* opravené auto */
 O.oprav=v=>{if(!v.def)return false;const byl=!!v.sk;for(const q of v.def){if(q.g){q.m.geometry=q.o;q.g.dispose()}if(q.z){q.m.position.copy(q.z[0]);q.m.rotation.copy(q.z[1])}if(q.m.material.map)q.m.visible=true}if(v.w0)v.u.wheels.forEach((w,i)=>w.position.copy(v.w0[i]));v.w0=null;v.kl=null;v.def=null;v.sk=null;v.havar=0;return byl};
 O.uklid=v=>{if(v.def)for(const q of v.def)if(q.g)q.g.dispose()};

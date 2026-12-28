@@ -15,12 +15,11 @@ function stav(){if(G){scene.remove(G);G.traverse(o=>o.geometry&&o.geometry.dispo
 /* hnojení z místa letadla; vrací, jestli něco dopadlo na pole */
 O.hnoj=(v,dt)=>{const p=O.cil;if(!p)return false;const h=v.y-groundH(v.x,v.z);if(h>VYS+4)return false;const vz=v.rych*dt+2,ux=v.v3.x/v.rych,uz=v.v3.z/v.rych,sir=13+h*.07;let nov=0;const[a,b]=loc(p,v.x-ux*(3+h*.12),v.z-uz*(3+h*.12));if(Math.abs(a)>p.l/2+30||Math.abs(b)>p.w/2+30)return false;
   for(let j=0;j<p.nz;j++)for(let i=0;i<p.nx;i++){const k=j*p.nx+i;if(p.s[k])continue;const q=bod(p,-p.l/2+(i+.5)*p.l/p.nx,-p.w/2+(j+.5)*p.w/p.nz),dx=q[0]-v.x+ux*(3+h*.12),dz=q[1]-v.z+uz*(3+h*.12),f=dx*ux+dz*uz,r=-dx*uz+dz*ux;if(Math.abs(r)<sir&&f<6&&f>-vz-6){p.s[k]=1;p.h++;nov++;const x=HM.geometry.index,n=HM.geometry.drawRange.count,e=j*(p.nx+1)+i,w=p.nx+1;[e,e+w,e+1,e+1,e+w,e+w+1].forEach((c,o)=>{x.array[n+o]=c});x.needsUpdate=true;HM.geometry.setDrawRange(0,n+6)}}
-  if(nov&&!p.hot&&p.h/(p.nx*p.nz)>=HOT){p.hot=true;const n=p.n;O.hotovo=(O.hotovo||0)+1;setTimeout(()=>{},0);dalsi();toast(`Pole č. ${n} je pohnojené! Další je pole č. ${O.cil.n} – najdeš ho na mapě`,5200)}return nov>0};
+  if(nov&&!p.hot&&p.h/(p.nx*p.nz)>=HOT){p.hot=true;const n=p.n;O.hotovo=(O.hotovo||0)+1;setTimeout(()=>{},0);dalsi();obr(['pole','ok','hvezda','vpravo','pole'],3600,'#1d7a34')}return nov>0};
 /* rada za letu */
-const SM=['↑','↗','→','↘','↓','↙','←','↖'];
 O.rada=(v,dot)=>{const p=O.cil;if(!p)return'';const h=v.y-groundH(v.x,v.z),[a,b]=loc(p,v.x,v.z),nad=Math.abs(a)<p.l/2+12&&Math.abs(b)<p.w/2+12,d=HY(p.x-v.x,p.z-v.z),pc=Math.round(p.h/(p.nx*p.nz)/HOT*100);
-  if(v.latka<=0)return'Zásobník je prázdný – dolétni si na letiště pro další';if(nad)return h>VYS?`Pole č. ${p.n}: klesni pod ${VYS} m`:(dot?'Drž Hnojit':'Drž Mezerník = hnojit')+` · hotovo ${Math.min(99,pc)} %`;
-  const u=Math.atan2(p.x-v.x,p.z-v.z)-Math.atan2(v.v3.x,v.v3.z),k=((Math.round(-u/(Math.PI/4))%8)+8)%8;return`${SM[k]} Pole č. ${p.n} k pohnojení: ${d<950?Math.round(d/10)*10+' m':(d/1000).toFixed(1).replace('.',',')+' km'}${pc?` · hotovo ${Math.min(99,pc)} %`:''}`};
+  if(v.latka<=0)return obrL(['hnuj','ne','vpravo','letiste'],38);if(nad)return h>VYS?obrL(['dolu','='+VYS+' m'],38):obrL([dot?'prst':'#Mezerník','hnuj','='+Math.min(99,pc)+' %'],38);
+  const u=Math.atan2(p.x-v.x,p.z-v.z)-Math.atan2(v.v3.x,v.v3.z);return`<span style="display:inline-flex;transform:rotate(${Math.round(-u*180/Math.PI/6)*6}deg)">${ik('nahoruY',38)}</span>`+obrL(['pole','='+(d<950?Math.round(d/10)*10+' m':(d/1000).toFixed(1).replace('.',',')+' km')],38)};
 /* mapa: q = převod na plátno, W = šířka minimapy (0 = velká mapa) */
 O.mapa=(x,q,W,dp)=>{const c=O.cil,let_=P.vuz&&P.vuz.druh==='letadlo';if(W&&!let_)return;const R=p=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>q(...bod(p,a*p.l/2,b*p.w/2)));
   for(const p of L){const r=R(p),ak=p===c;x.beginPath();r.forEach((s,i)=>i?x.lineTo(...s):x.moveTo(...s));x.closePath();x.fillStyle=ak?`rgba(255,214,40,${.42+.2*Math.sin(performance.now()/260)})`:p.hot?'rgba(120,200,110,.45)':'rgba(255,214,40,.16)';x.fill();x.lineWidth=(ak?2.4:1.1)*dp;x.strokeStyle=ak?'#ffb300':p.hot?'#4a9a48':'rgba(255,200,40,.75)';x.stroke();
