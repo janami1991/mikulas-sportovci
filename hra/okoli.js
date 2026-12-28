@@ -6,6 +6,7 @@ const OFS={polnak:[-52.88,-1628.7],pila:[-208.88,-1172.1],stred:[105.84,-884.5],
 const of=()=>JZ?[0,0]:OFS[STRANA]||null,at=(x,z)=>{const o=of();return[x+o[0],z+o[1]]},uvnitr=(x,z)=>{if(!of())return false;if(JZ)return true;const p=at(x,z),b=M.box;return p[0]>b[0]+4&&p[0]<b[2]-4&&p[1]>b[1]+4&&p[1]<b[3]-4};
 O.okoli=d=>D.push(d);O.okoliVse=k=>vse(k);O.vjezdy=()=>of()?vse('cesty').filter(c=>c[3].every(q=>uvnitr(q[0],q[1]))).map(c=>({w:c[2],p:c[3].map(q=>at(q[0],q[1]))})).concat(typeof AVJ!=='undefined'&&AVJ||[]):[];
 const vse=k=>D.flatMap(d=>d[k]||[]);
+O._.o={at,uvnitr,of};
 
 /* ---------- ploty: přidané a opravené (oprava: [koncovka id, null = smazat | změny]) ---------- */
 const PL=(st,c,h,p,o)=>Object.assign({k:'plot',st,c,h,p},o),ob0=O.objekty;let N=0;

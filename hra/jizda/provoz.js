@@ -49,7 +49,7 @@ const MAXV={primary:15.5,secondary:14,tertiary:13,residential:8.8,unclassified:9
 function noveAuto(P){const L=okoli(SA,P.x,P.z,0,420).filter(e=>e.ok&&e.L>12);if(!L.length)return;for(let k=0;k<12;k++){let e=pick(L);if(e.t!=='primary'&&Math.random()<.45)e=pick(L);const s=rn(0,e.L),d=Math.random()<.5?1:-1,p=bod(e,s,d),r=Math.hypot(p[0]-P.x,p[1]-P.z);if(r<150||r>400)continue;if(r<260&&videt(p[0],p[1]))continue;if(VOZY.some(v=>Math.hypot(v.x-p[0],v.z-p[1])<16)||insideAny(p[0],p[1],1))continue;
     const hl=e.t==='primary',q=Math.random(),dr=hl&&q<.1?'autobus':hl&&q<.24?'nakladak':q<.34?'dodavka':'auto';const v=new Vuz(dr,O.model(dr,dr==='autobus'?pick([0x9a2a22,0x2a5a8a,0x3f7a4a]):dr==='nakladak'?pick([0x2a4a7a,0xb8b8b4,0x8a2a22]):pick(BAR)),p[0],p[1],Math.atan2(p[2],p[3]),{npc:true});v.ai={e,s,d,v0:rn(.85,1.12),f:[],t:0};v.spi=false;v.ridic='npc';v.v=6;O.auta.push(v);return}}
 const FR=new THREE.Frustum(),PM=new THREE.Matrix4(),VT=new THREE.Vector3();const videt=(x,z)=>FR.containsPoint(VT.set(x,SVET.gz(x,z)+1,z));
-O.zrus=v=>{NEHODY.uklid(v);const i=VOZY.indexOf(v);if(i>=0)VOZY.splice(i,1);const j=O.auta.indexOf(v);if(j>=0)O.auta.splice(j,1);scene.remove(v.mesh)};
+O.zrus=v=>{NEHODY.uklid(v);if(v.vlk)scene.remove(v.vlk);const i=VOZY.indexOf(v);if(i>=0)VOZY.splice(i,1);const j=O.auta.indexOf(v);if(j>=0)O.auta.splice(j,1);scene.remove(v.mesh)};
 /* řidič vystoupí, auto dostane hráč */
 O.pujc=v=>{v.havar=0;const j=O.auta.indexOf(v);if(j>=0)O.auta.splice(j,1);v.npc=false;v.ai=null;v.ridic=null;v.vx=Math.sin(v.face)*v.v;v.vz=Math.cos(v.face)*v.v;const s=Math.sin(v.face),c=Math.cos(v.face);clovek(pick(['m','z']),v.x+c*(v.d.W/2+.8),v.z-s*(v.d.W/2+.8),null)};
 /* po ráně: řidič dupne na brzdu; po ťuknutí se za chvíli rozjede dál, bouračka zůstane stát */

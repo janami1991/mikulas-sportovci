@@ -1099,6 +1099,10 @@ function presCestu(x,z,X,Z){if(!CG4)cestGrid();const S=new Set([...(CG4.get(Math
 function volnyBod(x,z,o,t,max){if(cestaK(x,z,t)>=o)return[x,z];for(let d=.4;d<=(max||4);d+=.4){let b=null,bk=-9;for(let i=0;i<16;i++){const a=i*.3927,X=x+Math.sin(a)*d,Z=z+Math.cos(a)*d,k=cestaK(X,Z,t);if(k>=o&&k>bk&&!presCestu(x,z,X,Z)&&!insideAny(X,Z,.55)&&!inWater(X,Z,.3)){bk=k;b=[X,Z]}}if(b)return b}return null}
 /* strom: kmen mimo každou cestu a koruna ať nesahá do silnice (vyšší strom = větší odstup); když to nejde, stačí kmen vedle cesty */
 function volnyStrom(x,z,h){const a=Math.max(.9,Math.min(2.2,(h||6)*.2)),ok=(X,Z)=>cestaK(X,Z,2)>=.55&&cestaK(X,Z,0)>=a;if(ok(x,z))return[x,z];for(let d=.4;d<=4.4;d+=.4)for(let i=0;i<16;i++){const q=i*.3927,X=x+Math.sin(q)*d,Z=z+Math.cos(q)*d;if(ok(X,Z)&&!presCestu(x,z,X,Z)&&!insideAny(X,Z,.7)&&!inWater(X,Z,.3))return[X,Z]}return volnyBod(x,z,.55,2,4)}
+/* lampa nesmí stát ve vodě, ve svahu u potoka ani ve výjezdu (PAM.bezLamp): posun na druhou stranu silnice, jinak zmizí */
+function lampaOk(p){const zle=(x,z)=>{if(inWater(x,z,.7)||PAM.bezLamp&&PAM.bezLamp(x,z))return true;const g=groundH(x,z);for(const s of RDG.get(Math.floor(x/RDC)+','+Math.floor(z/RDC))||[]){if(FOOT.includes(s.r.t)||s.r.t==='path'||s.r.t==='track')continue;const t=clamp((x-s.ax)*s.ux+(z-s.az)*s.uz,0,s.l),qx=s.ax+s.ux*t,qz=s.az+s.uz*t,d=Math.hypot(x-qx,z-qz);if(d<s.hw+3&&groundH(qx,qz)-g>.75)return true}return false};
+  if(!zle(p[0],p[1]))return p;let b=null,bd=9;for(const s of RDG.get(Math.floor(p[0]/RDC)+','+Math.floor(p[1]/RDC))||[]){if(FOOT.includes(s.r.t))continue;const t=clamp((p[0]-s.ax)*s.ux+(p[1]-s.az)*s.uz,0,s.l),x=s.ax+s.ux*t,z=s.az+s.uz*t,d=Math.hypot(p[0]-x,p[1]-z);if(d<bd&&d>.05){bd=d;b=[x,z,s]}}
+  if(!b)return null;const s=b[2],k=(p[0]-b[0])*-s.uz+(p[1]-b[1])*s.ux>0?-1:1;for(const o of[0,3,-3,6,-6,10,-10])for(const f of[k,-k]){const x=b[0]+s.ux*o-s.uz*f*(s.hw+.9),z=b[1]+s.uz*o+s.ux*f*(s.hw+.9),q=volnyBod(x,z,.15,1,2);if(q&&!zle(q[0],q[1])&&!insideAny(q[0],q[1],.6))return q}return null}
 const stromFix=(x,z,h)=>PAM.skala(x,z)||PAM.volno(x,z,h)?null:GFX.editor?[x,z]:volnyStrom(x,z,h);
 /* větší věci: všechny body půdorysu musí být mimo cesty */
 function volnyObj(x,z,w,d,rot,t,max){const c=Math.cos(rot),s=Math.sin(rot),pts=[],nx=Math.max(1,Math.ceil(w/.8)),nz=Math.max(1,Math.ceil(d/.8));for(let i=0;i<=nx;i++)for(let j=0;j<=nz;j++){const u=(i/nx-.5)*w,v=(j/nz-.5)*d;pts.push([u*c+v*s,-u*s+v*c])}
@@ -1234,7 +1238,7 @@ function houseSpotsW(b){const d=doorOf(b),E=d.E,ux=(E.bx-E.ax)/(E.l||1),uz=(E.bz
 
 /* ===================== LAMPY (UPR.lm = {index: [x,z] posun | {del:1} smazaná}) ===================== */
 let lampGroup=new THREE.Group();scene.add(lampGroup);
-function lampsEff(){return (M.lamps||[]).map((p,i)=>{const o=UPR.lm&&UPR.lm[i];if(o&&o.del)return null;const l=Array.isArray(o)?[+o[0],+o[1],i]:[p[0],p[1],i];if(GFX.editor||Array.isArray(o)&&!JZ)return l;const f=volnyBod(l[0],l[1],.15,1,3);return f&&[f[0],f[1],i]}).filter(Boolean)}
+function lampsEff(){return (M.lamps||[]).map((p,i)=>{const o=UPR.lm&&UPR.lm[i];if(o&&o.del)return null;const l=Array.isArray(o)?[+o[0],+o[1],i]:[p[0],p[1],i];if(GFX.editor||Array.isArray(o)&&!JZ)return l;const f=volnyBod(l[0],l[1],.15,1,3),e=f&&lampaOk(f);return e&&[e[0],e[1],i]}).filter(Boolean)}
 let LAMPG=null;const lampGeo=()=>LAMPG||(LAMPG=GFX.lamp());
 /* záře kolem svítidel: jedno vykreslení pro všechny lampy, vždy otočené ke kameře */
 const lampGlow=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{t:{value:GLOW},d:{value:.0115}},vertexShader:'varying vec2 u;varying float f;void main(){u=uv;vec4 p=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);p.xyz-=normalize(p.xyz)*.35;p.xy+=position.xy*3.;f=length(p.xyz);gl_Position=projectionMatrix*p;}',
