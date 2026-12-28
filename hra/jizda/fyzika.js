@@ -32,16 +32,19 @@ class Vuz{constructor(druh,mesh,x,z,face,o){this.id=++VID;this.druh=druh;this.d=
   fyz(dt){const d=this.d,q=this.ovl;if(this.spi&&!q.g&&!q.b&&!this.ridic&&Math.abs(this.v)<.02)return;this.spi=false;
     const s=Math.sin(this.face),c=Math.cos(this.face),T=this.sklon(),pv=povrch(this.x,this.z),mu=pv[0],m=this.hm;
     /* rychlost dopředu a do strany */let v=this.vx*s+this.vz*c,w=-this.vx*c+this.vz*s;
-    /* řízení: kola se natočí tak, aby plný volant využil celou přilnavost (v rychlosti stačí malé natočení) */const lim=mu*GRAV*(d.L>3.5?1.02:this.druh==='kolo'?1:1.42),va=Math.abs(v),mx=Math.min(d.st,Math.atan(d.L*lim*(q.h?1.5:1.12)/Math.max(1,va*va))),ts=q.s*mx,rs=dt*Math.max(.16,mx)*(q.s?(ts*this.st<0?9:d.L>3.5?3.2:4.6):7);this.st+=clamp(ts-this.st,-rs,rs);
+    const h0=q.h&&this.druh!=='kolo'&&!this.air?1:0;this.hb=h0?1:Math.max(0,(this.hb||0)-dt*2.6);
+    /* řízení: kola se natočí tak, aby plný volant využil celou přilnavost (v rychlosti stačí malé natočení) */const lim=this.bok(mu,v),va=Math.abs(v),mx=Math.min(d.st,Math.atan(d.L*lim*1.12/Math.max(1,va*va))),ts=q.s*mx,rs=dt*Math.max(.16,mx)*(q.s?(ts*this.st<0?10:d.L>3.5?3.6:6):8);this.st+=clamp(ts-this.st,-rs,rs);
     if(!this.air){
       let F=0;const zpet=q.g<0,brz=q.b||(q.g>0&&v<-.4)||(q.g<0&&v>.6),gas=!brz?q.g:0;
       const vk=this.sk?NEHODY.vykon(this):1;if(gas>0)F=Math.min(d.F,d.P*.86/Math.max(1.2,Math.abs(v)))*gas*vk;else if(gas<0)F=v>d.vz?-Math.min(d.F*.7,d.P*.5/Math.max(1,Math.abs(v))):0;if(!vk)F=0;if(d.vmax&&v>d.vmax&&F>0)F=0;
       F=clamp(F,-mu*m*GRAV*.8,mu*m*GRAV*.8);
       let a=F/m-GRAV*Math.sin(T.p);const od=pv[1]*d.rv*GRAV+.6*d.cx*v*v/m+(gas===0&&this.druh!=='kolo'?.22+Math.min(.9,Math.abs(v)*.02):0)+(d.vmax&&v>d.vmax?1.2:0);v+=a*dt;
-      let bz=od;if(brz)bz+=Math.min(d.br,mu)*GRAV*Math.max(q.b,brz?1:0);if(q.h)bz+=mu*GRAV*.55;if(!this.ridic||gas===0&&!brz&&Math.abs(v)<.35)bz+=mu*GRAV*.7;v=Math.abs(v)<=bz*dt?0:v-Math.sign(v)*bz*dt;
-      /* zatáčení: nejvýš tolik, kolik dovolí přilnavost (jinak auto vyjíždí ven) */let om=v/d.L*Math.tan(this.st+(this.kl?(this.kl[1]+this.kl[3])*.12:0));const om0=Math.min(Math.abs(om),lim/Math.max(1,Math.abs(v)));om=Math.sign(om)*om0;if(q.h&&Math.abs(v)>4)om*=1.55;this.face-=om*dt;
-      /* setrvačnost do strany: pneumatiky ji ruší jen omezeně (smyk) */const s2=Math.sin(this.face),c2=Math.cos(this.face),X=s*v-c*w,Z=c*v+s*w;v=X*s2+Z*c2;w=-X*c2+Z*s2;const g=(q.h?.55:1.75)*mu*GRAV*dt;this.smyk=Math.max(0,Math.abs(w)-g);w=Math.abs(w)<=g?0:w-Math.sign(w)*g;if(d.L>4&&!this.smyk)w-=GRAV*Math.sin(T.r)*0;
-      this.vx=s2*v-c2*w;this.vz=c2*v+s2*w;this.om=om;this.ax=(v-this.v)/dt}
+      let bz=od;if(brz)bz+=Math.min(d.br,mu)*GRAV*Math.max(q.b,brz?1:0);if(q.h)bz+=mu*GRAV*(this.druh==='kolo'?.55:.34);if(!this.ridic||gas===0&&!brz&&Math.abs(v)<.35)bz+=mu*GRAV*.7;v=Math.abs(v)<=bz*dt?0:v-Math.sign(v)*bz*dt;
+      /* zatáčení: nejvýš tolik, kolik dovolí přilnavost (jinak auto vyjíždí ven) */let om=v/d.L*Math.tan(this.st+(this.kl?(this.kl[1]+this.kl[3])*.12:0));const om0=Math.min(Math.abs(om),lim/Math.max(1,Math.abs(v)));om=Math.sign(om)*om0;if(q.h&&this.druh==='kolo'&&Math.abs(v)>4)om*=1.55;
+      /* ruční brzda: zablokovaná zadní kola, záď vyjede ven a auto se stáčí za volantem; po puštění se smyk srovná */if(h0&&v>2.5){const k=(d.L>3.5?.5:1)*Math.min(1,v/7);om=q.s*k*(1.15+Math.min(1.25,v*.055))}if(this.hb>0){this.hy=(this.hy||0)+((h0?om:0)-(this.hy||0))*Math.min(1,dt*(h0?7:5));om=h0?this.hy:om+this.hy*this.hb}else this.hy=0;this.face-=om*dt;
+      /* setrvačnost do strany: pneumatiky ji ruší jen omezeně (smyk) */const s2=Math.sin(this.face),c2=Math.cos(this.face),X=s*v-c*w,Z=c*v+s*w;v=X*s2+Z*c2;w=-X*c2+Z*s2;const zab=this.druh==='kolo'?(q.h?.55:1.75):Math.max(1.75,lim/(mu*GRAV)*1.25)*(1-this.hb)+.62*this.hb,g=zab*mu*GRAV*dt;this.smyk=Math.max(0,Math.abs(w)-g);const w0=Math.abs(w);w=Math.abs(w)<=g?0:w-Math.sign(w)*g;/* výjezd ze smyku na plyn: část boční rychlosti se převede dopředu */if(this.hb>0&&!h0&&gas>0&&v>-1)v+=(w0-Math.abs(w))*.5;if(d.L>4&&!this.smyk)w-=GRAV*Math.sin(T.r)*0;
+      this.vx=s2*v-c2*w;this.vz=c2*v+s2*w;this.om=om;this.ax=(v-this.v)/dt;
+      /* pískání pneumatik (zvuk): smyk do strany, zablokovaná kola, zatáčka na hraně */{const sk=mu<.8?0:Math.max(clamp((Math.abs(w)-1.2)/4,0,1),h0&&Math.abs(v)>3?.75:0,brz&&Math.abs(v)>9?clamp(Math.max(q.b,1)*.45,0,.6):0,Math.abs(v)>11&&om0>lim/Math.max(1,Math.abs(v))*.93?clamp((Math.abs(v)-11)/16,.12,.55):0);this.skr=(this.skr||0)+(sk-(this.skr||0))*Math.min(1,dt*(sk>(this.skr||0)?14:7))}}
     /* roztočení po nárazu */if(this.spin){this.face+=this.spin*dt;this.spin*=Math.exp(-dt*(this.air?.4:2.6));if(Math.abs(this.spin)<.02)this.spin=0}
     NEHODY.pred(this,dt);this.v=v;this.x+=this.vx*dt;this.z+=this.vz*dt;
     /* výška: po zemi, z hrany skočí */const G=this.sklon(),vg=(G.y-(this.yg===undefined?G.y:this.yg))/dt;this.yg=G.y;
@@ -68,6 +71,8 @@ class Vuz{constructor(druh,mesh,x,z,face,o){this.id=++VID;this.druh=druh;this.d=
   vlecka(dt){const S=Math.sin(this.face),C=Math.cos(this.face),hx=this.x-S*1.5,hz=this.z-C*1.5;let t=this.vlk;if(!t){t=this.vlk=this.u.trailerM;this.mesh.remove(t);scene.add(t);t.rotation.order='YXZ'}
     if(dt&&this.vo){let r=Math.atan2(hx-this.vo[0],hz-this.vo[1])-this.face;r=Math.atan2(Math.sin(r),Math.cos(r));this.vf=this.face+clamp(r,-1.05,1.05)}else this.vf=this.face;
     const s=Math.sin(this.vf),c=Math.cos(this.vf),x=hx-s*2.85,z=hz-c*2.85,a=groundH(x+s*1.4,z+c*1.4),b=groundH(x-s*1.4,z-c*1.4),l=groundH(x+c*.9,z-s*.9),q=groundH(x-c*.9,z+s*.9);this.vo=[x,z];t.position.set(x,(a+b)/2+(onRoad(x,z)?.05:0),z);t.rotation.set(-Math.atan2(a-b,2.8),this.vf,Math.atan2(l-q,1.8));t.visible=this.mesh.visible;if(dt)for(const w of this.u.twheels)w.rotation.x+=this.v*dt/.42}
+  /* největší boční zrychlení: ve vyšší rychlosti schválně víc než ve skutečnosti, ať auto poslouchá */
+  bok(mu,v){const d=this.d;let t=clamp((Math.abs(v)-12)/16,0,1);t=t*t*(3-2*t);return mu*GRAV*(d.L>3.5?1.02+.35*t:this.druh==='kolo'?1:1.42+.75*t)}
   static lehky(v){return v.druh==='kolo'}
   kresli(dt){const m=this.mesh,na=onRoad(this.x,this.z)?.05:0;this.na=dt&&this.na!==undefined?this.na+(na-this.na)*Math.min(1,dt*12):na;   /* vozovka je 5 cm nad zemí */m.position.set(this.x,this.y+(this.bob||0)+this.na,this.z);m.rotation.set(-this.pit+(this.sp||0),this.face,-(this.rol+(this.sr||0)));if(this.druh==='kolo'){const n=clamp((this.om||0)*this.v/GRAV,-.6,.6);m.rotation.z=n*.9}
     if(this.u.trailerM)this.vlecka(dt);const W=this.u.wheels;if(W){if(dt)this.rot+=this.v*dt/(this.u.r||.33);for(let i=0;i<W.length;i++)W[i].rotation.set(this.rot,this.pred[i]?-this.st:0,this.kl?this.kl[i]:0)}}

@@ -23,7 +23,7 @@ O.blizkoMajak=v=>{for(const m of zas)if(m!==v&&m.u.maj.on&&Math.abs(m.x-v.x)<55&
 O.pujc=v=>{const i=POL.indexOf(v);if(i>=0)POL.splice(i,1);v.npc=false;v.ai=null;v.hon=null;v.jede=null;v.havar=0;v.spi=false;v.u.maj.set(true);if(v===CAS.v)CAS.st='hrac'};
 /* ===================== POLICIE ===================== */
 const POL=O.pol=[],H=O.H={st:0,duv:{},max:0,ztr:0,cas:0,klid:0,stoj:0,ohr:0,pok:0,rt:0};
-const LIM=80/3.6,NAZ={r:'rychlá jízda',o:'ohrožení lidí',u:'ujíždění policii'};
+const ZAST=6,LIM=80/3.6,NAZ={r:'rychlá jízda',o:'ohrožení lidí',u:'ujíždění policii'};
 const box=(()=>{const d=document.createElement('div');d.id='pol';d.style.cssText='position:fixed;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);display:none;z-index:5;pointer-events:none;color:#fff;font-size:14px;text-align:center;border-radius:10px;overflow:hidden;box-shadow:0 3px 12px rgba(0,0,0,.45);min-width:190px';d.innerHTML='<div style="font-weight:700;letter-spacing:2px;padding:5px 14px;background:#1b3f94"></div><div style="background:rgba(0,0,0,.72);padding:5px 12px 7px"></div><div style="height:4px;background:#333"><i style="display:block;height:4px;background:#ffd34d;width:0"></i></div>';document.body.appendChild(d);return d})(),[bA,bB,bC]=box.children;
 const vozH=()=>P.vuz&&P.vuz.druh!=='letadlo'?P.vuz:null,kde=()=>P.vuz||P;
 /* přímá viditelnost (domy v cestě) */
@@ -39,7 +39,7 @@ const zrusPol=v=>{let i=POL.indexOf(v);if(i>=0)POL.splice(i,1);i=zas.indexOf(v);
 function ridPo(v,T,h,dt,vmax,vse){const s=Math.sin(v.face),c=Math.cos(v.face),d=v.d;let i=h.i,bd=1e9,bi=i;for(let k=Math.max(0,i-2);k<Math.min(T.length,i+14);k++){const q=HY(T[k][0]-v.x,T[k][1]-v.z);if(q<bd){bd=q;bi=k}}h.i=bi;
   const lk=clamp(3.5+Math.abs(v.v)*.5,5,17);let j=bi,l=0;while(j<T.length-1&&l<lk){l+=HY(T[j+1][0]-T[j][0],T[j+1][1]-T[j][1]);j++}let X=T[j][0],Z=T[j][1];
   /* vyhnutí pomalému autu vpředu */for(const q of VOZY){if(q===v||q===P.vuz&&!vse)continue;const ax=q.x-v.x,az=q.z-v.z,f=ax*s+az*c,r=-ax*c+az*s;if(f>1&&f<9+Math.abs(v.v)*1.1&&Math.abs(r)<2.1&&q.v<Math.abs(v.v)){const bk=r>-.4?[-1,1]:[1,-1];let k=0;for(const w of bk){const px=q.x-c*w*2.7,pz=q.z+s*w*2.7;if(onRoad(px,pz)&&!inWater(px,pz,.5)){k=w;break}}if(k){X+=-c*k*2.7;Z+=s*k*2.7;vmax=Math.min(vmax,Math.max(5,Math.abs(q.v)+6+f*.4))}else vmax=Math.min(vmax,Math.max(0,Math.abs(q.v)+(f-q.d.len/2-v.d.len/2-1.5)*.7));break}}
-  const dx=X-v.x,dz=Z-v.z,df=dx*s+dz*c,dr=-dx*c+dz*s,ld=HY(df,dr)||1,st=Math.atan2(2*d.L*dr/ld,ld),mu=povrch(v.x,v.z)[0],lim=mu*GRAV*(d.L>3.5?1.02:1.42),mx=Math.min(d.st,Math.atan(d.L*lim*1.12/Math.max(1,v.v*v.v)));v.ovl.s=clamp(st/mx,-1,1)*(v.v<-.5?-1:1);
+  const dx=X-v.x,dz=Z-v.z,df=dx*s+dz*c,dr=-dx*c+dz*s,ld=HY(df,dr)||1,st=Math.atan2(2*d.L*dr/ld,ld),mu=povrch(v.x,v.z)[0],lim=mu*GRAV*(d.L>3.5?1.02:1.42),mx=Math.min(d.st,Math.atan(d.L*v.bok(mu,v.v)*1.12/Math.max(1,v.v*v.v)));v.ovl.s=clamp(st/mx,-1,1)*(v.v<-.5?-1:1);
   /* rychlost podle zatáček před autem */let vm=vmax;l=0;for(let k=bi+1;k<T.length-2&&l<8+v.v*2.6;k++){l+=HY(T[k][0]-T[k-1][0],T[k][1]-T[k-1][1]);const a0=Math.atan2(T[k][0]-T[k-1][0],T[k][1]-T[k-1][1]),a1=Math.atan2(T[k+2][0]-T[k+1][0],T[k+2][1]-T[k+1][1]),w=Math.abs(angd(a1-a0)),len=HY(T[k+1][0]-T[k-1][0],T[k+1][1]-T[k-1][1])||3;if(w<.03)continue;const R=len/w,vz=Math.sqrt(lim*.62*R);vm=Math.min(vm,Math.sqrt(vz*vz+2*mu*6.2*Math.max(0,l-3)))}
   if(df<0)vm=Math.min(vm,5);const e=vm-v.v;v.ovl.g=e>.3?clamp(e*.5,.25,1):0;v.ovl.b=e<-.8?clamp(-e*.28,.15,1):0;v.ovl.h=0;return bd}
 function polJed(v,dt){const h=v.hon,c=kde(),d=HY(c.x-v.x,c.z-v.z),pv=Math.abs(P.vuz?HY(P.vuz.vx||0,P.vuz.vz||0):0),o=v.ovl;v.havar=0;h.t-=dt;
@@ -63,8 +63,8 @@ function policie(dt){const v=vozH(),v0=v?HY(v.vx,v.vz):0;H.klid=Math.max(0,H.kli
     H.cas+=dt;H.rt-=dt;const chci=(H.duv.r||0)+(H.duv.o||0)>=3||H.cas>40?2:1;if(H.rt<0){H.rt=1.6;if(POL.filter(q=>!q.hon.od).length<chci&&!(H.ztr>3))novaPol()}
     let md=1e9,vid=false;const c=kde();for(const q of POL){if(q.hon.od)continue;const d=HY(q.x-c.x,q.z-c.z);md=Math.min(md,d);if(d<120&&q.hon.vid)vid=true}
     if(H.cas>4){if(md>190||md>90&&!vid)H.ztr+=dt*(md>240?1.8:1);else H.ztr=Math.max(0,H.ztr-dt*2.5)}if(H.ztr>13){konec(true);return}
-    if(H.cas>2&&md<(P.vuz?11:6)&&v0<1.7)H.stoj+=dt;else H.stoj=Math.max(0,H.stoj-dt);if(H.stoj>1.7){pokuta();return}
-    const bl=Math.floor(performance.now()/280)%2;box.style.display='block';bA.textContent='POLICIE';bA.style.background=bl?'#1b3f94':'#3f6fe0';bB.textContent=H.stoj>.2?'Zastavují tě…':H.ztr>.5?'Ztrácejí tě z dohledu':md<1e8?`Zastav, nebo ujeď · ${Math.round(md)} m`:'Zastav, nebo ujeď';bC.firstChild.style.width=Math.min(100,(H.stoj>.2?H.stoj/1.7:H.ztr/13)*100)+'%';bC.firstChild.style.background=H.stoj>.2?'#e0473a':'#ffd34d'}
+    if(H.cas>2&&md<(P.vuz?11:6)&&v0<1.7)H.stoj+=dt;else H.stoj=Math.max(0,H.stoj-dt*1.5);if(H.stoj>ZAST){pokuta();return}
+    const bl=Math.floor(performance.now()/280)%2;box.style.display='block';bA.textContent='POLICIE';bA.style.background=bl?'#1b3f94':'#3f6fe0';bB.textContent=H.stoj>.2?`Zastavují tě… ${Math.ceil(ZAST-H.stoj)} s`:H.ztr>.5?'Ztrácejí tě z dohledu':md<1e8?`Zastav, nebo ujeď · ${Math.round(md)} m`:'Zastav, nebo ujeď';bC.firstChild.style.width=Math.min(100,(H.stoj>.2?H.stoj/ZAST:H.ztr/13)*100)+'%';bC.firstChild.style.background=H.stoj>.2?'#e0473a':'#ffd34d'}
   else box.style.display='none';
   for(const q of POL.slice()){if(H.st&&!q.hon.od)polJed(q,dt);else polPryc(q,dt)}
   document.getElementById('rN').style.color=v&&!sluz&&v0>LIM+.3?'#ff6a5a':''}

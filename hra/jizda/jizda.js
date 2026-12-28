@@ -151,7 +151,7 @@ function rid(dt){const v=P.vuz,o=v.ovl,T=INP.t;if(O.stuj>0){O.stuj-=dt;if(v.druh
 /* ===================== KAMERA ===================== */
 const _c=new THREE.Vector3(),_l=new THREE.Vector3();
 function kamera(dt,tvrde){const v=P.vuz,L=v&&v.druh==='letadlo';if(CAM.free>0&&!drag)CAM.free-=dt;const PD=P.pad,D=v?v.d.cam:PD?(PD.st==='let'?[13.5,2.2]:[6.2,1.6]):[3.9,1.75];
-  if(v){/* za vozidlem, plynule dohání směr */const cil=L&&v.rych>8&&!v.zem?Math.atan2(v.v3.x,v.v3.z):v.face+(v.v<-1.2?0:0);if(CAM.free<=0){CAM.y+=angd(cil-CAM.y)*Math.min(1,dt*(L?2.6:Math.abs(v.v)>1?3.4:1.4));CAM.p+=((L?.16:.2)-CAM.p)*Math.min(1,dt*2)}}
+  if(v){/* za vozidlem, plynule dohání směr */const cil=L&&v.rych>8&&!v.zem?Math.atan2(v.v3.x,v.v3.z):v.face+(v.v<-1.2?0:0);if(CAM.free<=0){CAM.y+=angd(cil-CAM.y)*Math.min(1,dt*(L?2.6:Math.abs(v.v)>1?3.6+Math.min(2.4,Math.abs(v.v)*.09):1.4));CAM.p+=((L?.16:.2)-CAM.p)*Math.min(1,dt*2)}}
   else if(PD){if(CAM.free<=0){CAM.y+=angd(P.face-CAM.y)*Math.min(1,dt*2);CAM.p+=((PD.st==='let'?.3:.42)-CAM.p)*Math.min(1,dt*2)}}
   else if(CAM.free<=0&&P.v>.4&&!isTouch)CAM.y+=angd(P.face-CAM.y)*Math.min(1,dt*.9);
   if(tvrde){CAM.y=v?v.face:P.face;CAM.p=.2;CAM.x=undefined}
